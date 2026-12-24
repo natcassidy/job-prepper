@@ -51,5 +51,15 @@ function words(show: Show): string {
       return [show.address, show.title, ...show.lines, show.code].filter(Boolean).join('\n');
     case 'document':
       return [show.title, ...show.rows.map(([label, value]) => `${label}: ${value}`)].join('\n');
+    case 'certificate':
+      return [
+        'The certificate a server shows, opened on this computer',
+        show.warning,
+        `Issued to ${show.issuedTo}. The computer asked for ${show.asked}`,
+        `Issued by ${show.issuedBy}. ${show.trust}`,
+        `Valid from ${show.validFrom} to ${show.validTo}. Today is ${show.today}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
   }
 }

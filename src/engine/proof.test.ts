@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../tickets/cant-connect-from-home';
+import { forClaude } from './claude';
 import { hint } from './moves';
 import { checkOf, type Event, play, type Run, start } from './run';
 
@@ -68,4 +69,13 @@ describe('typing the opposite of a change', () => {
     const run = doing(solo, point('vpn01.centre.test'), point('vpn02.centre.test'));
     expect(run.fixes).toHaveLength(2);
   });
+});
+
+it('copies a certificate for Claude in words, without the cause', () => {
+  for (const { id, label, round } of ticket.causes) {
+    const text = forClaude(ticket, doing(start(ticket, id, round), check('certificate')), '');
+    expect(text).toContain('Issued to vpn');
+    expect(text).toContain('Today is 2026-');
+    expect(text).not.toContain(label);
+  }
 });
