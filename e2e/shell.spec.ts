@@ -29,6 +29,7 @@ test('the fonts come with the app', async ({ page }) => {
 
 test('getting around with the keyboard moves focus to the new page', async ({ page }) => {
   await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // or Tab has nowhere to go
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Notebook' })).toBeFocused();

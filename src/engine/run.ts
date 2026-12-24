@@ -10,7 +10,7 @@ import type {
   Ticket,
   World,
 } from './contract';
-import { fact, matches, teach, workOut } from './learn';
+import { amounts, fact, matches, teach, workOut } from './learn';
 import { hint } from './moves';
 
 /**
@@ -83,7 +83,7 @@ export type Reply =
   | { is: 'marked'; backed: boolean }
   | { is: 'no-evidence'; try?: string; against?: string } // a check to try, or a note that disagrees
   | { is: 'no-proof' }
-  | { is: 'thin'; try?: string }
+  | { is: 'thin'; doubt: string; try?: string } // what's still in doubt, and a check to try
   | { is: 'wrong'; says: string; facts: string[] } // the notes that rule it out
   | { is: 'named' }
   | { is: 'locked' }
@@ -261,6 +261,14 @@ function settling(ticket: Ticket, run: Run, checks: Check[]): string | undefined
   })?.id;
 }
 
+/** A check that shows one particular fact. */
+function source(ticket: Ticket, run: Run, id: string): string | undefined {
+  const start = broken(ticket, causeOf(ticket, run.cause));
+  return ticket.steps
+    .flatMap((step) => step.checks)
+    .find((check) => teach(ticket, perform(start, check.action).observed, []).includes(id))?.id;
+}
+
 function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
   if (run.named) return run;
   const cause = causeOf(ticket, run.cause);
@@ -273,13 +281,16 @@ function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
     const facts = reason.facts.filter((id) => known(run).includes(id));
     return add(run, event, { is: 'wrong', says: reason.says, facts });
   }
-  if (!cause.provenBy.some((set) => set.every((id) => proof.includes(id)))) {
-    const missing = cause.path.find(
-      (move) => 'check' in move && !checked(ticket, run, checkOf(ticket, move.check)),
-    );
+  const shown = amounts(ticket, proof);
+  const [closest = []] = cause.provenBy
+    .map((set) => set.filter((id) => !shown.includes(id)))
+    .sort((a, b) => a.length - b.length);
+  if (closest[0]) {
+    const settles = known(run).includes(closest[0]) ? undefined : source(ticket, run, closest[0]);
     return add(run, event, {
       is: 'thin',
-      ...(missing && 'check' in missing && { try: missing.check }),
+      doubt: cause.doubts[closest[0]] ?? '',
+      ...(settles && { try: settles }),
     });
   }
   return { ...add({ ...run, named: { proof } }, event, { is: 'named' }), stage: 'fix' };

@@ -51,7 +51,13 @@
   font-weight: 600;
 }
 
-.button:disabled {
+.mainButton:disabled {
+  background: none;
+  text-decoration: none;
+}
+
+.button:disabled,
+.mainButton:disabled {
   border-color: var(--line);
   color: var(--ink-2);
   cursor: default;
@@ -71,7 +77,8 @@
 .quietButton:hover,
 .button:enabled:hover,
 a.button:hover,
-.mainButton:hover {
+.mainButton:enabled:hover,
+a.mainButton:hover {
   text-decoration: underline;
 }
 
@@ -110,6 +117,31 @@ a.button:hover,
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.card dl {
+  max-width: 66ch;
+  margin: var(--gap-1) 0 0;
+}
+
+.card dt {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.card dd {
+  margin: 0 0 var(--gap-2);
+  overflow-wrap: anywhere;
 }
 
 .offer,

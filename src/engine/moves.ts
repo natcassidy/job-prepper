@@ -56,7 +56,8 @@ function afterNaming(ticket: Ticket, run: Run): Next {
 
   const inPlace = run.fixes.map((each) => each.fix);
   const notRun = states.indexOf('not run');
-  if (inPlace.length > 0 && notRun >= 0) return { move: 'prove', goal: notRun };
+  const failing = states.includes('failing');
+  if (inPlace.length > 0 && notRun >= 0 && !failing) return { move: 'prove', goal: notRun };
 
   // Something still fails. Carry on with the solution that's furthest along.
   const left = causeOf(ticket, run.cause)

@@ -101,8 +101,18 @@ describe('naming the cause', () => {
 
   it('asks for proof when the evidence is thin', () => {
     const run = doing(found, { do: 'name', cause: 'old-record', proof: ['server-old'] });
-    expect(reply(run)?.is).toBe('thin');
+    expect(reply(run)).toMatchObject({ is: 'thin', doubt: expect.stringContaining('wrong one') });
     expect(run.named).toBeNull();
+  });
+
+  it('takes any notes that prove it: a combined note, its parts, or another set', () => {
+    for (const proof of [
+      ['sent-to-old', 'server-old'],
+      ['moved', 'server-old'],
+      ['answer-old', 'moved', 'server-old'],
+    ]) {
+      expect(reply(doing(found, { do: 'name', cause: 'old-record', proof }))?.is).toBe('named');
+    }
   });
 
   it('gives nothing away without evidence, or with everything ticked', () => {

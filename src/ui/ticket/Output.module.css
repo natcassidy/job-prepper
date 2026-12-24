@@ -15,7 +15,7 @@
 .console pre {
   position: relative; /* so a mark's offset is measured from here */
   overflow-x: auto;
-  padding: 14px;
+  padding: 0 14px 14px;
   font: var(--text-small) / 1.55 var(--mono);
 }
 
@@ -25,7 +25,21 @@
 }
 
 .typed {
+  display: block;
+  padding: 14px 14px 0;
   color: var(--term-dim);
+  font: var(--text-small) / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.out {
+  display: inline-block;
+  padding-right: 14px; /* room after the last column once it's scrolled to */
+}
+
+.word {
+  display: inline-block;
+  max-width: 100%;
 }
 
 .console mark {
@@ -51,6 +65,13 @@
   border-radius: 3px;
   background: var(--mark);
   color: var(--ink);
+}
+
+.where {
+  padding: 8px 14px 0;
+  background: var(--bench);
+  color: var(--ink-2);
+  font-size: var(--text-tiny);
 }
 
 .address {

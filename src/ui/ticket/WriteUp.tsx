@@ -27,7 +27,7 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
       <h2>{compared ? 'Compare the two' : 'Write it up'}</h2>
       {!compared && (
         <p className={parts.quiet}>
-          A sentence each, for whoever sees this next. You’ll keep it in your Notebook.
+          A sentence in each box, for whoever sees this next. It goes in your Notebook.
         </p>
       )}
       <form

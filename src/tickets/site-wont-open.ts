@@ -60,13 +60,13 @@ export const ticket: Ticket = {
           id: 'ask-server',
           label: 'Ask the DNS server directly',
           action: { do: 'run', on: 'caller', command: `nslookup ${NAME} ${DNS}` },
-          why: 'nslookup skips the PC’s saved answers and its own list. If it disagrees with the last check, the problem is on the PC and not on the server.',
+          why: 'This skips everything the PC knows by itself. If the server gives a different answer from the one this PC got, the problem is on the PC. If they give the same one, look at the server.',
         },
         {
           id: 'lookup-priya',
           label: 'Look it up on Priya’s laptop',
           action: { do: 'run', on: 'priya', command: `Resolve-DnsName ${NAME}` },
-          why: 'Comparing a PC that fails with one that works is the fastest way to tell a shared problem from a local one.',
+          why: 'Priya is another instructor, on the same network. Comparing two PCs is the fastest way to tell a shared problem from a local one.',
         },
         {
           id: 'server-list',
@@ -269,11 +269,10 @@ export const ticket: Ticket = {
     },
     {
       id: 'server-old',
-      note: 'The DNS server itself gives out the old address',
-      means: 'The wrong answer comes from the shared record, so everyone who asks will get it.',
+      note: `The DNS server itself gives out ${OLD}`,
+      means: 'So the answer comes from the shared record, and everyone who asks gets the same one.',
       highlight: OLD,
       when: [{ topic: 'dns.answer', via: DNS, address: OLD }],
-      shows: { step: 'dns', state: 'broken' },
     },
     {
       id: 'server-right',
@@ -286,13 +285,14 @@ export const ticket: Ticket = {
     {
       id: 'priya-right',
       note: 'Priya’s laptop gets the right address',
-      means: 'Same network, same name, different answer. Compare the two laptops.',
+      means:
+        'Same network, same name. If the caller’s PC gets something else, the difference is on that PC.',
       highlight: NEW,
       when: [{ topic: 'dns.answer', on: 'priya', via: 'windows', address: NEW }],
     },
     {
       id: 'own-entry',
-      note: 'This laptop has its own entry for the site',
+      note: `This laptop has its own entry for the site: ${OLD}`,
       means: 'Windows uses this line and never asks the DNS server.',
       highlight: OLD,
       when: [{ topic: 'hosts.read', on: 'caller', entries: 1 }],
@@ -464,11 +464,13 @@ export const ticket: Ticket = {
   goal: [
     {
       label: 'Open the site on the caller’s computer',
+      why: 'That’s where it failed, so that’s where it has to work.',
       action: { do: 'look', at: `caller/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'caller', site: NAME, ok: true },
     },
     {
       label: 'Open the site on Priya’s laptop',
+      why: 'Priya is another instructor. If it opens for her too, it isn’t only one PC that works.',
       action: { do: 'look', at: `priya/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'priya', site: NAME, ok: true },
     },
@@ -483,7 +485,7 @@ export const ticket: Ticket = {
       says: 'The learning site just spins. It was fine on Friday.',
       thanks: 'It’s open! I’ll tell the staff room.',
       answers: {
-        who: { says: 'Everyone. The whole staff room is complaining.', facts: ['everyone'] },
+        who: { says: 'Everyone. I’ve had people at my door all morning.', facts: ['everyone'] },
         when: {
           says: 'Friday afternoon. I marked quizzes before I left.',
           facts: ['since-friday'],
@@ -511,10 +513,18 @@ export const ticket: Ticket = {
         { check: 'new-address' },
         { mark: 'firewall', as: 'working' },
       ],
-      provenBy: [['sent-to-old', 'server-old']],
+      provenBy: [
+        ['server-old', 'moved'],
+        ['server-old', 'new-open'],
+      ],
+      doubts: {
+        'server-old': 'Where does that address come from: this PC, or the server everyone asks?',
+        moved: 'How do you know that address is the wrong one?',
+        'new-open': 'How do you know that address is the wrong one?',
+      },
       notThese: {
         'stale-own-entry': {
-          says: 'Everyone has the problem, and the DNS server itself gives out the old address. One laptop’s list couldn’t do that.',
+          says: 'Everyone has the problem, and the DNS server itself gives out that address. One laptop’s list couldn’t do that.',
           facts: ['everyone', 'server-old'],
         },
         'outside-dns': {
@@ -534,11 +544,11 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'update-record',
-          says: 'The record is right now, so anyone who looks the name up gets the new address. This laptop still has the old answer saved, and uses it until it expires.',
+          says: 'The record is right now, so anyone who looks the name up gets the new address. Dana’s laptop still has the old answer saved, and uses it until it expires.',
         },
         {
           after: 'clear-saved',
-          says: 'The laptop asked again and got the same answer as before. Whatever hands out that answer still has the old address.',
+          says: 'Dana’s laptop asked again and got the same answer as before. Whatever hands out that answer still has the old address.',
         },
       ],
       writeUp: {
@@ -590,7 +600,14 @@ export const ticket: Ticket = {
       provenBy: [
         ['own-entry', 'server-right'],
         ['own-entry', 'priya-right'],
+        ['own-entry', 'moved'],
       ],
+      doubts: {
+        'own-entry': 'Where does this laptop get its answer from?',
+        'server-right': 'How do you know that entry is out of date?',
+        'priya-right': 'How do you know that entry is out of date?',
+        moved: 'How do you know that entry is out of date?',
+      },
       notThese: {
         'old-record': {
           says: 'The DNS server gives out the right address, and Priya gets it. The shared record is fine.',
@@ -661,7 +678,17 @@ export const ticket: Ticket = {
         { check: 'dns-servers' },
         { mark: 'dns', as: 'broken' },
       ],
-      provenBy: [['asks-outside', 'server-right']],
+      provenBy: [
+        ['asks-outside', 'server-right'],
+        ['asks-outside', 'answer-none'],
+        ['asks-outside', 'no-address'],
+      ],
+      doubts: {
+        'asks-outside': 'Which DNS server are these PCs asking?',
+        'server-right': 'How do you know that server is the wrong one to ask?',
+        'answer-none': 'How do you know that server is the wrong one to ask?',
+        'no-address': 'How do you know that server is the wrong one to ask?',
+      },
       notThese: {
         'old-record': {
           says: 'The DNS server gives out the right address when you ask it. These PCs aren’t asking it.',

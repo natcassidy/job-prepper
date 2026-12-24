@@ -5,6 +5,7 @@ import { causeOf, checkOf, type Entry, goals, mostProof, same } from '../../engi
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
+import { Command } from './Command';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
@@ -109,10 +110,10 @@ function NameReply() {
       )}
       {reply.is === 'thin' && (
         <p>
-          <b>You may be right. What would prove it?</b>{' '}
+          <b>You may be right. What would prove it?</b> {reply.doubt}{' '}
           {reply.try
-            ? `Those notes fit, but they’d fit something else too. “${checkOf(ticket, reply.try).label}” would help.`
-            : 'Those notes fit, but they’d fit something else too. Pick the ones only this cause can explain.'}
+            ? `“${checkOf(ticket, reply.try).label}” would tell you.`
+            : 'One of your other notes answers that.'}
         </p>
       )}
       {reply.is === 'no-proof' && (
@@ -134,9 +135,12 @@ function Repair() {
     <>
       <div>
         <h2 tabIndex={-1} data-focus="panel">
-          {causeOf(ticket, run.cause).label}
+          Put it right
         </h2>
-        <p className={parts.quiet}>That’s the cause. What proved it: {proven}.</p>
+        <p>
+          <b>The cause:</b> {causeOf(ticket, run.cause).label}.{' '}
+          <span className={parts.quiet}>What proved it: {proven}.</span>
+        </p>
       </div>
       <Proof />
       <RepairReply />
@@ -318,7 +322,9 @@ function Does({ action }: { action: Action }) {
     return (
       <li>
         <span>{run.world.machines?.[action.on]?.label}</span>
-        <code>{action.command}</code>
+        <code>
+          <Command>{action.command}</Command>
+        </code>
       </li>
     );
   }

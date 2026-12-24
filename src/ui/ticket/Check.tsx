@@ -15,6 +15,9 @@ export function Check() {
   const step = stepOf(ticket, run.step);
   if (!step) return null;
 
+  // Once this step is done, the way on is at the end of it.
+  const leaving = next && 'step' in next ? next.step !== step.id : !!next;
+
   const isHere = (entry: Entry) =>
     entry.event.do === 'act' &&
     entry.shown.some((shown) => step.checks.some((check) => same(check.action, shown.action)));
@@ -43,7 +46,7 @@ export function Check() {
         </section>
       )}
 
-      <GuideLine />
+      {!leaving && <GuideLine />}
       <fieldset className={styles.group}>
         <legend>Checks for this step</legend>
         <div className={parts.row}>
@@ -70,6 +73,7 @@ export function Check() {
         </div>
       </fieldset>
       <Judge step={step.id} />
+      {leaving && <GuideLine />}
     </>
   );
 }
@@ -83,6 +87,8 @@ function Judge({ step }: { step: string }) {
     last?.event.do === 'mark' && last.event.step === step && last.reply.is === 'no-evidence'
       ? last.reply
       : null;
+  // In the Guided round there's only ever one suggestion on screen.
+  const settles = next?.move === 'check' && next.step === step ? next.check : refused?.try;
 
   const choice = (as: StepState, label: string) => {
     const isNext = next?.move === 'mark' && next.step === step && next.as === as;
@@ -115,8 +121,8 @@ function Judge({ step }: { step: string }) {
             <b>What tells you that?</b>{' '}
             {refused.against
               ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
-              : refused.try
-                ? `Nothing in your notes shows it yet. “${checkOf(ticket, refused.try).label}” would settle it.`
+              : settles
+                ? `Nothing in your notes shows it yet. ${next ? 'Next:' : 'Try'} “${checkOf(ticket, settles).label}”.`
                 : 'Nothing in your notes shows it. The answer is in another step.'}
           </>
         )}
