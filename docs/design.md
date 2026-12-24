@@ -102,6 +102,8 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **Console.** Always dark, because the ones at work are. It names the machine it's on, such as "Dana's laptop", since where you run a check matters as much as what you run. Output appears at once. No fake typing delay. If the highlighted part is outside the visible width, scroll the console to it, because on a phone it usually will be.
 
+**Certificate.** A table with two columns: “The certificate says” and “On this laptop”. Each row is one of the tests, so the learner compares left with right: the name, the dates, the issuer. The left side uses the words on the General tab of Windows' own window, and the warning Windows gives goes above. In the Guided round, only what fails is marked. It keeps its two columns on a phone.
+
 **Explanation.** Sits directly under the output, in the interface typeface, so the machine's words and ours never blur together. One or two sentences.
 
 **Notes.** Facts collected so far, newest last, in the learner's words where possible. Selecting a note shows the output it came from. The same list becomes the evidence picker in Fix.

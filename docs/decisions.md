@@ -250,3 +250,30 @@ Session 5. A blind playtest of all three rounds, and a fact-check.
 **Because:** the playtester ran out of time without seeing it, found the same change offered twice, and was turned away with sound proof. The fact-checker found eight explanations that claimed too much.
 **Kept:** checks cost nothing once the class is going. That's the reward for getting it going first.
 **To undo:** easy.
+
+## D35. A certificate is shown beside what it's compared with
+Session 6. Your call in the brief.
+**Decided:** the certificate view has two columns, the certificate and this laptop, with one row for each thing to compare. It borrows the words on the left from Windows' own window, and Windows' warning where there is one.
+**Because:** the real window shows one side only. The skill is comparing it with what this computer knows, so the view puts the two next to each other and leaves the comparing to the learner.
+**Instead of:** a copy of the Windows window, or a tick or a cross on each row, which would do the thinking for them.
+**To undo:** easy. It's in `src/ui/ticket/Output.tsx`.
+
+## D36. The lab about the VPN leaves out the VPN
+Session 6. The brief offers this as a fallback.
+**Decided:** its lab uses a web server on one virtual machine.
+**Because:** setting up a VPN server, a second network and a client takes far longer than one sitting, and the lesson doesn't need it. What the learner sees instead comes back in ticket 7.
+**Instead of:** Routing and Remote Access with SSTP.
+**To undo:** easy. Someone who has run the longer one can write it up.
+
+## D37. Labs come after the third round, on a page of their own
+Session 6.
+**Decided:** Today lists a ticket's lab once all three rounds are done. Opening it sooner gives a warning and a choice.
+**Because:** a lab shows every fault, so it would spoil the rounds still to come. And it's read in another window, or on a phone beside the machine, so it needs its own address.
+**Instead of:** showing it at the end of each run.
+**To undo:** easy.
+
+## D38. Every lab says it hasn't been run
+Session 6. Asked for in the brief.
+**Decided:** each lab carries `tried: false`, and the page says so in plain words near the top. Only a person who has done it from start to finish on a real machine changes that.
+**Because:** nothing in the build sessions can run Windows Server. Someone following steps on a real machine should know how far to trust them.
+**To undo:** set it to true, one lab at a time.

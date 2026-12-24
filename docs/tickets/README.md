@@ -27,18 +27,30 @@ The caller, the chain, three causes, the facts already checked, and what still n
 
 ## Quality bar
 
-A ticket is done when all of these are true.
+A ticket is done when all of these are true. `/new-ticket` goes through them in order.
 
-1. **One idea.** You can say what it teaches in a sentence.
+**The puzzle**
+
+1. **One idea.** You can say what it teaches in a sentence, and the playtester says it back after the Guided round without being asked.
 2. **Same opening, different causes.** The caller's first words fit any of the three.
 3. **An early split.** A good question or a cheap check separates the causes quickly. Usually it's who's affected.
-4. **One deciding check per cause.** After it, there's no doubt.
-5. **A tempting wrong answer,** with a reason sensible people fall for it.
+4. **One deciding check per cause.** After it, there's no doubt. One check can decide all three, if what it shows is different each time.
+5. **A tempting wrong answer,** with a reason sensible people fall for it. The same goes for one of the fixes.
 6. **Every wrong answer is ruled out by something on screen,** not by our say-so.
+
+**The truth**
+
 7. **Every technical claim has a source.** Commands, output, codes, menu names and behaviour. Nothing under "Check before building" is left open.
-8. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
-9. **The walkthrough check passes** for every cause.
-10. **The playtester finished the Guided round** without outside knowledge.
+8. **Nothing claims more than it shows.** A second screen turning up makes a bad cable unlikely, not impossible. Most of what the fact-checker finds is of this kind.
+9. **Every line is true whenever it can appear:** in all three rounds, and again after the fix, when the learner checks their work.
+10. **One fault, worked out once.** A message, a log and a certificate about the same fault come from the same rule in `src/world/`, so they can't disagree.
+11. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
+
+**The check**
+
+12. **The walkthrough check passes** for every cause.
+13. **The playtester finished all three rounds** without outside knowledge, and the reasons for anything they got stuck on are fixed or written down.
+14. **The lab has been read through step by step** for gaps, and says whether anyone has run it on a real machine.
 
 ## Checking facts
 
@@ -73,8 +85,11 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | `app01`, `app02` | 10.20.4.60, .61 | Attendance app: live and test |
 | `mail01` | 10.20.4.70 | Mail |
 | `nas01` | 10.20.6.10 | Backup storage |
-| `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test` |
+| `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test`. Known by both names on the internet |
+| Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
 | Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70 |
 | Room 12 | 10.20.12.x | Teaching PC .5, student PCs from .20 |
+
+**Certificates:** `Centre CA` issues them for the centre's own servers. A computer trusts it once it has joined the domain. It's in `src/world/centre.ts`.
 
 Each ticket has its own date and doesn't depend on the others.
