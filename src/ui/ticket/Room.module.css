@@ -160,7 +160,7 @@ div.part {
 }
 
 .room[data-picture="true"] .part[data-part="screen"] {
-  background: var(--term-ink);
+  background: light-dark(var(--panel), var(--term-ink));
   color: var(--term);
 }
 

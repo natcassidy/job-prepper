@@ -29,8 +29,8 @@ export function Room({ during, still }: { during?: VideoRoom | undefined; still?
   if (!now) return null;
   const room = during ?? now;
   const looked = seen(run);
-  const describe = (part: Part) =>
-    state(part, room, looked.has(part) || part === touched(now, room));
+  const known = (part: Part) => looked.has(part) || part === touched(now, room);
+  const describe = (part: Part) => state(part, room, known(part));
   const isOn = (part: Part) =>
     typing ? part === chosen : stepWith(ticket, part)?.id === run.step && !still;
 
@@ -41,7 +41,7 @@ export function Room({ during, still }: { during?: VideoRoom | undefined; still?
         {partsOfRoom.map((part) => {
           const inside = (
             <>
-              <Art part={part} room={room} known={looked.has(part) || !!during} />
+              <Art part={part} room={room} known={known(part)} />
               <span className={styles.name}>{partNames[part]}</span>
               <span className={styles.state}>{describe(part)}</span>
             </>

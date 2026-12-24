@@ -14,6 +14,8 @@ export function ClassClock() {
   const now = time(ticket, run);
   if (!clock || !now || run.closed) return null;
   const { left, began } = now;
+  // Something that was only tried. When a fix did it, there's nothing left to carry on with.
+  const early = run.log[run.began ?? -1]?.reply.is === 'shown';
 
   /** Tries one of the ways, on the step it belongs to, so its result shows in the usual place. */
   function go(id: string) {
@@ -48,7 +50,7 @@ export function ClassClock() {
         )}
       </div>
       <div role="status" className={styles.says}>
-        {began && (
+        {early && (
           <p>
             {caller.name}: “{clock.started}”
             {!run.named &&
