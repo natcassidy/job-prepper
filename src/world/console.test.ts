@@ -62,6 +62,16 @@ describe('asking for a name', () => {
   });
 });
 
+it('looks a name up the ordinary way with -DnsOnly, which doesn’t skip the hosts file', () => {
+  const left = structuredClone(world);
+  const caller = left.machines?.caller;
+  if (caller) caller.hosts = { 'lms.centre.test': '10.20.4.99' };
+  const found = (more: string) => type(left, 'caller', `Resolve-DnsName lms.centre.test ${more}`);
+  expect(found('-DnsOnly').text).toContain('10.20.4.99');
+  expect(found('-DnsOnly').observed).toEqual(found('').observed);
+  expect(found('-NoHostsFile').text).not.toContain('10.20.4.99');
+});
+
 describe('pipes', () => {
   it('teach only what’s left on the screen', () => {
     const store = 'Get-ChildItem Cert:\\LocalMachine\\My';

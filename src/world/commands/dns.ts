@@ -31,7 +31,9 @@ export const commands: Command[] = [
         return { text: '', note: 'This console only looks up addresses, which are type A.' };
       }
 
-      const server = get('Server') ?? (has('DnsOnly') ? dnsServers(machine)[0] : undefined);
+      // -DnsOnly leaves out LLMNR and NetBIOS, which nothing here uses. It says nothing about the
+      // saved answers or the hosts file, so it's an ordinary lookup.
+      const server = get('Server');
       const ip = server && addressOf(world, server);
       const withoutHosts = has('NoHostsFile') ? { ...machine, hosts: {} } : machine;
       let answer = ip ? ask(world, ip, name) : resolve(world, withoutHosts, name);

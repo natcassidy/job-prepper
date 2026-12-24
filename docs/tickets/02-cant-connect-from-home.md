@@ -30,18 +30,19 @@ One check, opening the certificate the server shows, decides all three. All thre
 
 ## Checked
 
-Everything here was read as a search extract, not on the page. The network here blocks the sites themselves.
+The pages on learn.microsoft.com were read in full. Richard Hicks's blog and Microsoft's list of roots were read as search extracts.
 
-- **What each code means:** `0x800B0101` the certificate has expired, `0x800B0109` the issuer's root isn't installed on the client, `0x800B010F` the name doesn't match. Both ends use the *computer's* store. [Microsoft RRAS blog](https://learn.microsoft.com/en-us/archive/blogs/rrasblog/how-to-debug-sstp-specific-connection-failures)
-- **The words for each code:** [Microsoft](https://learn.microsoft.com/en-us/windows/win32/seccrypto/certificate-and-trust-return-values)
+- **What each code means:** `0x800B0101` the certificate has expired, `0x800B0109` the issuer's root isn't installed on the client, `0x800B010F` the name doesn't match. The issuer has to be in the *computer's* store, and joining the domain normally puts it there. [Microsoft RRAS blog](https://learn.microsoft.com/en-us/archive/blogs/rrasblog/how-to-debug-sstp-specific-connection-failures)
+- **The words for each code,** letter for letter: [the three certificate ones](https://learn.microsoft.com/en-us/windows/win32/com/com-error-codes-4), [a refused connection](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1000-1299-) and [a name that isn't found](https://learn.microsoft.com/en-us/windows/win32/rras/routing-and-remote-access-error-codes)
 - **The event:** Application log, source RasClient, ID 20227, with the code as an ordinary signed number. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc733854(v=ws.10)), and [Richard Hicks](https://directaccess.richardhicks.com/tag/routing-and-remote-access-service/page/6/) for -2146762495
+- **The name on it is the one people connect to,** which can differ from the server's own. [Microsoft](https://learn.microsoft.com/en-us/windows-server/remote/remote-access/tutorial-aovpn-deploy-create-certificates)
 - **The certificate is checked before anyone signs in.** [Microsoft RRAS blog](https://learn.microsoft.com/en-us/archive/blogs/rrasblog/how-sstp-based-vpn-connection-works)
 - **Choosing the certificate:** Routing and Remote Access > the server's Properties > Security > SSL Certificate Binding. It takes a restart of the `RemoteAccess` service. [Richard Hicks](https://directaccess.richardhicks.com/2022/02/10/always-on-vpn-sstp-certificate-renewal)
-- **That restart disconnects people.** [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/dd897119(v=ws.10))
+- **That restart disconnects people.** [Microsoft](https://learn.microsoft.com/en-us/previous-versions/tn-archive/dd897119(v=technet.10))
 - **On Windows Server 2025 it can hang** once someone has connected. One well-known specialist reports this, and Microsoft's own list of known issues doesn't have it. [Richard Hicks](https://directaccess.richardhicks.com/2026/03/03/remoteaccess-service-hangs-in-windows-server-2025/)
 - **Request New Certificate** is under All Tasks on Personal, in the computer's certificates. A name of your choosing needs a template that allows it. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/ff625722(v=ws.10))
 - **"Windows does not have enough information to verify this certificate"** goes with an issuer Windows can't find. [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/2196170/certificate-issue-windows-does-not-have-enough-inf)
-- **Signing in fails when a clock is more than five minutes out,** by default. That's the Kerberos limit.
+- **Signing in fails when a clock is more than five minutes out,** by default. That's the Kerberos limit. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization)
 - **The two Microsoft roots** in the trusted list have their real thumbprints and end dates. [Microsoft](https://microsoft.com/pkiops/docs/repository.htm)
 
 ## True here, not everywhere
@@ -57,5 +58,6 @@ Nothing a learner decides depends on these. They'd be worth ten minutes with a W
 - The exact words on the Windows 11 VPN page. "Can't connect to" and the message are both real, but not seen together on that page.
 - "This certificate has expired or is not yet valid" at the top of the certificate window. Close variants were seen.
 - The certificate window says nothing about a wrong name. It isn't told which name was asked for, so it can't. No source says so in words.
+- That "not enough information to verify" means an unknown issuer. The answer on Microsoft's own forum points there without saying it outright.
 - What `Import-Certificate` prints, and the error when a VPN connection's name is wrong.
 - In the lab: that IIS Manager offers a certificate that's about to run out, and what `certutil -error` prints for these three codes.

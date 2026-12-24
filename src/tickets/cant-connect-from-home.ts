@@ -1063,8 +1063,8 @@ export const ticket: Ticket = {
       checks: 'What each of the three codes means, and which certificate stores matter',
     },
     {
-      title: 'Certificate and trust return values',
-      url: 'https://learn.microsoft.com/en-us/windows/win32/seccrypto/certificate-and-trust-return-values',
+      title: 'COM error codes, security and setup',
+      url: 'https://learn.microsoft.com/en-us/windows/win32/com/com-error-codes-4',
       checks: 'The exact words for each code',
     },
     {
