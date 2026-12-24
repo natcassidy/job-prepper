@@ -1,0 +1,152 @@
+# Product
+
+What the app does and why. Items marked **[fixed]**, **[default]** or **[your call]** use the levels in `CLAUDE.md`. Unmarked items are defaults.
+
+## Who it's for
+
+A software developer with a few years' experience. They can debug code, read logs and reason about systems. They haven't run Windows servers, managed certificates or stood in a classroom while a projector says "No signal". They have about 20 minutes a day, in a browser, usually on a laptop.
+
+**The test of success:** a week later, facing the same kind of fault with a different cause, they find it alone and can explain it in plain words.
+
+## The idea: a chain with one broken step [fixed]
+
+Every ticket is a list of steps that all have to work, in order. One is broken.
+
+- For Dana to open the site: get online, find the address, get through the firewall, trust the certificate, get an answer.
+- For the class to see the slides: the laptop sends a picture, the cable carries it, the switcher passes it on, the projector shows it.
+
+This is how good troubleshooters think, and it solves the biggest interface problem too. A beginner facing an empty console has no idea what to type. A beginner facing five labelled steps can always pick one and test it. The chain is the map, the navigation, the progress bar and the lesson.
+
+## One run, stage by stage [fixed]
+
+A run is one ticket, about 20 minutes.
+
+### Ask
+
+The caller's opening words are vague, as real ones are. The learner picks from three to five questions. Answers go into the notes when they matter.
+
+The most useful question is almost always "Is it only you?" One person points to their computer or account. One room points to what that room shares. Everyone points to a server or something else shared. Teach this in every ticket.
+
+Nothing here is scored, and the learner can move on or come back at any time.
+
+### Check
+
+Choose a step in the chain. The checks that belong to that step appear, and nothing else. Running one shows realistic output, with the line that matters highlighted. What it proved goes into the notes.
+
+The learner then marks the step Working or Broken. If nothing in their notes supports the mark, the app asks "What tells you that?" and points at the kind of check that would settle it.
+
+### Fix
+
+1. **Name the cause.** Choose from a short list and pick the notes that prove it.
+   - Wrong cause: the app says which note rules it out. No penalty.
+   - Right cause, thin evidence: "You may be right. What would prove it?"
+2. **Choose a fix.** Each one shows exactly what it will run, what else it could affect and how to undo it.
+3. **Prove it worked.** The learner re-runs the check that failed. The ticket can't close until that passes.
+
+Some fixes work but shouldn't be used, such as turning the firewall off. The app lets the learner try them, explains the damage, and asks them to undo it before closing.
+
+### Write up
+
+Three short fields: what was wrong, what fixed it, how to stop it happening again. Then the model answer appears beside theirs, with a list of points to tick off. The learner judges their own answer. Their version is saved to the Notebook.
+
+## Three rounds [fixed]
+
+Each round hides a different cause behind the same opening, so an answer can't be memorised.
+
+| | Guided | With hints | On your own |
+|---|---|---|---|
+| What to do next | Highlighted, with the reason | The learner decides | The learner decides |
+| Running a check | Buttons that show the command they run | Buttons that show the command they run | Typed commands and real controls. No check buttons |
+| Explanations | Under every result | When asked | In the review at the end |
+| Hints | Not needed | Three levels | Same three levels, but using one means "done with help" |
+| Marking a step with no evidence | Asks for evidence | Asks for evidence | Allowed, and shown in the review |
+
+**Hints** have three levels: a nudge ("You haven't tested the name yet"), a narrower one ("Compare what this PC gets with what the DNS server says"), then the exact check. They come from the cause's `path`, so most need no extra writing.
+
+**Why this order:** beginners learn fault-finding better when they see a solved example first, and keep more of it when help is removed gradually. Sources are in `docs/decisions.md`, D2.
+
+## Classroom tickets
+
+Same screen, two differences.
+
+**A story clock.** "Class starts in 10 minutes." The clock moves when the learner acts, not while they read or think. Looking at a screen costs half a minute. Restarting a projector costs four. The lesson is to try cheap checks first, without the stress of a real countdown. Running out isn't failure: the class starts late, the caller says so, and the review shows where the minutes went.
+
+**Get the class going first. [fixed]** In a server ticket you diagnose, then fix. With a room full of people you restore service first, by any harmless means, and find the cause afterwards. So "Get the class going" is available from the start. Once the class is running, the clock stops and the learner carries on to the real cause.
+
+## The three screens
+
+### Today
+
+One recommendation with one button. Below it, what else is waiting. Nothing else competes.
+
+Today picks the first that applies:
+
+1. An unfinished run
+2. A review that's two or more days overdue
+3. A new ticket, if fewer than three tickets are in progress
+4. Whatever has been due longest
+
+When there's a choice, alternate between servers and classrooms. The learner can always open any ticket from the full list.
+
+With three tickets and one run a day, this brings each ticket back three days later, which is the spacing we want.
+
+### Ticket
+
+The run itself. See `docs/design.md`.
+
+### Notebook
+
+Everything the learner has collected, searchable:
+
+- **Write-ups:** their own words, by ticket
+- **Commands:** every command they've met, what it answers, and where they used it
+- **Terms:** plain definitions, added as they come up
+- **Skills:** each marked Not started, Done with help or Done alone
+
+It's a cheat sheet they wrote themselves. It should be useful to open at work.
+
+## When things come back
+
+| After | It returns |
+|---|---|
+| Guided | With hints, the next day at the earliest |
+| With hints | On your own, two days later |
+| On your own, no help | A review in 7 days, then 21, then 60 |
+| On your own, with help, or two wrong causes | Again in 2 days, with a different cause |
+
+A review is an "On your own" run with the cause seen least recently.
+
+**Status.** A ticket is Done alone when its latest "On your own" run was finished without hints. A later run that needs help moves it back to Done with help. A skill takes the lowest status among its tickets that have been started.
+
+## Skills
+
+Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Directory, Windows desktops, Windows servers, patching, storage, backup and recovery, classroom video, classroom audio, working with callers, write-ups.
+
+**Not covered yet,** and the Notebook says so: disk imaging, virtual machines, learning management systems, SQL, Power Apps, mobile devices. An honest gap is more useful than a hidden one.
+
+## Help inside a run
+
+- **Terms:** any underlined word opens two sentences in terms a developer knows. "DNS turns a name into an address, like service discovery with a cache."
+- **Ask why:** every check has a written reason. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
+- **Lab:** server tickets end with an optional exercise on a real Windows Server. The app teaches what to check and why. The lab gives the feel of the real tools.
+
+## Voice
+
+Plain, short and calm, like a good colleague at the next desk.
+
+| Instead of | Say |
+|---|---|
+| Incorrect! | Not this time. Priya is in the site right now, so the server is up. |
+| Great job! You crushed it! | Closed. Everyone can get in again. |
+| Execute diagnostic | Look up the name |
+| Error: insufficient evidence | You may be right. What would prove it? |
+| You failed to meet the deadline | The class started four minutes late. Restarting the projector took most of it. |
+
+- Say what happened and what it means. Don't praise or scold.
+- Plain words first, technical term second.
+- Callers sound like people: busy, vague, sometimes wrong. Never stupid, and never the joke.
+- Canadian spelling.
+
+## Not building
+
+Accounts, leaderboards, marking by AI, connections to real machines, or a full copy of Windows. If a feature doesn't help someone find the broken step, explain it or remember it, leave it out.

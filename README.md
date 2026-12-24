@@ -1,0 +1,39 @@
+# Job Prepper
+
+Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
+
+A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it. Twelve tickets cover servers, networks, accounts, backups and classroom equipment.
+
+**Where it's at:** planned, not built yet. See [progress](docs/progress.md).
+
+> **Spoilers:** `docs/tickets/`, `docs/reference/` and `src/tickets/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
+
+## Building it
+
+The app is built in 13 sessions with [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). Each session has a brief, builds one working piece, checks it and opens a pull request.
+
+1. Open a terminal in this folder and start `claude`.
+2. Type `/next-session`.
+3. Read the pull request, try the app, and merge when you're happy.
+4. Write anything that bothered you in [feedback](docs/feedback.md). The next session starts there.
+5. Start a fresh Claude Code session for the next one, so it begins with a clear head.
+
+You can play the first ticket after session 3, and use the app every day after session 8. To run a particular session, add its number: `/next-session 5`.
+
+### How much it decides for itself
+
+Sessions make their own calls about how things look, read and work. They log the ones that matter in [decisions](docs/decisions.md). A short list of fixed points in [CLAUDE.md](CLAUDE.md) needs your say first. To give them more or less freedom, edit that list.
+
+Each session also runs separate checkers: one compares technical claims with official documentation, and one plays the tickets as a beginner. They use some extra tokens.
+
+## What's in here
+
+| | |
+|---|---|
+| [Product](docs/product.md) | What the app does and why |
+| [Design](docs/design.md) | How it looks and behaves. The [sketch](docs/design/sketch.html) shows the main screen: open it in a browser |
+| [Architecture](docs/architecture.md) | How it's put together |
+| [Sessions](docs/sessions) | The 13 briefs. Mild hints |
+| [Decisions](docs/decisions.md) | What was decided and why |
+
+Everyone and everything in the tickets is invented.

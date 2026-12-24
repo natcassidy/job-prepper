@@ -1,0 +1,80 @@
+# Tickets
+
+**Spoilers.** This folder holds the answers. If you're here to play, stop reading.
+
+## The twelve
+
+| # | Ticket | Group | The idea it teaches | Session |
+|---|---|---|---|---|
+| 1 | The learning site won't open | Can't reach it | Who's affected tells you where to look | 2 to 4 |
+| 2 | I can't connect from home | Can't reach it | A certificate has to pass three tests | 6 |
+| 3 | Nothing on the projector | Classroom | Follow the picture, cheapest check first | 5 |
+| 4 | I get an error when I log in | Can't reach it | One symptom, three causes: test from both ends | 9 |
+| 5 | My account keeps locking | Can't get in | Find who's still using the old password | 10 |
+| 6 | This classroom PC won't let me in | Can't get in | "Won't let me in" to what, exactly? | 10 |
+| 7 | It says the site isn't safe | Can't get in | The error code names the test that failed | 9 |
+| 8 | Attendance died overnight | Broke overnight | What changed is a lead, not proof | 11 |
+| 9 | Nobody can upload anything | Broke overnight | "No space" can mean three different things | 11 |
+| 10 | Our course folder is gone | Broke overnight | How old is the copy, and what's missing from it? | 11 |
+| 11 | Remote students hear themselves | Classroom | Whoever hears the echo isn't causing it | 12 |
+| 12 | Remote students can't hear me | Classroom | Split the chain in half with one question | 12 |
+
+## What each brief gives you
+
+The caller, the chain, three causes, the facts already checked, and what still needs checking. It doesn't give you every line of text. Writing the caller, the checks and the explanations is **your call**, within the quality bar below. So is replacing a cause with a better one, if you log it.
+
+`docs/reference/site-wont-open.ts` (later `src/tickets/`) shows how much detail a finished ticket needs.
+
+## Quality bar
+
+A ticket is done when all of these are true.
+
+1. **One idea.** You can say what it teaches in a sentence.
+2. **Same opening, different causes.** The caller's first words fit any of the three.
+3. **An early split.** A good question or a cheap check separates the causes quickly. Usually it's who's affected.
+4. **One deciding check per cause.** After it, there's no doubt.
+5. **A tempting wrong answer,** with a reason sensible people fall for it.
+6. **Every wrong answer is ruled out by something on screen,** not by our say-so.
+7. **Every technical claim has a source.** Commands, output, codes, menu names and behaviour. Nothing under "Check before building" is left open.
+8. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
+9. **The walkthrough check passes** for every cause.
+10. **The playtester finished the Guided round** without outside knowledge.
+
+## Checking facts
+
+"Checked" in a brief means the linked source said so when this was planned, in December 2026. Some pages were read in full and others only as search extracts, so open the page before you rely on its exact wording. "Check before building" means it comes from general knowledge and could be wrong.
+
+- Microsoft Learn and vendor documentation settle a claim. Forum posts and blogs can support one.
+- Watch for version differences. We assume Windows Server 2025 and Windows 11.
+- If something can't be confirmed, change the ticket so it doesn't rely on it.
+- Update numbers and app names are invented. Make sure an invented KB number isn't a real one.
+
+## The shared world
+
+Reuse these, so the place feels consistent. Nothing here is real. `.test` names can't exist on the internet, and `203.0.113.x` is reserved for examples.
+
+**The place:** a training centre. Never give it a full name.
+
+| Person | Role | Sounds like |
+|---|---|---|
+| Dana | Instructor | Friendly, brief, usually between classes |
+| Priya | Instructor | Precise. Notices details and mentions them if asked |
+| Marcus | Course coordinator | Helpful. Tends to have already tried something |
+| Elena | Instructor, teaches from home | Patient, a bit apologetic |
+| Sam | Your team lead | Who you'd escalate to |
+
+| Machine | Address | What it is |
+|---|---|---|
+| `dns01` | 10.20.0.10 | DNS server |
+| `dc01` | 10.20.0.11 | Domain controller |
+| `lms01` | 10.20.4.32 | Learning site, `lms.centre.test`. Was 10.20.4.15 |
+| `db01` | 10.20.4.40 | Database for the learning site |
+| `files01` | 10.20.4.50 | Shared folders |
+| `app01`, `app02` | 10.20.4.60, .61 | Attendance app: live and test |
+| `mail01` | 10.20.4.70 | Mail |
+| `nas01` | 10.20.6.10 | Backup storage |
+| `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test` |
+| Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70 |
+| Room 12 | 10.20.12.x | Teaching PC .5, student PCs from .20 |
+
+Each ticket has its own date and doesn't depend on the others.

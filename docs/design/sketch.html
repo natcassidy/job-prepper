@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Job Prepper: ticket screen sketch</title>
+<!--
+  The visual reference for docs/design.md. A still picture in HTML: nothing here works.
+  It shows the Guided round of the first ticket, partway through Check.
+  Copy the look, not the code.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bench:light-dark(#ECEDEE,#121416);--panel:light-dark(#FFF,#1C1F22);
+  --ink:light-dark(#1A1C1E,#ECEEF0);--ink-2:light-dark(#565B61,#A7ADB4);
+  --line:light-dark(#D3D6D9,#33383D);--edge:light-dark(#7D838A,#757C84);
+  --cable:light-dark(#3B3FD8,#A3A8FF);--cable-tint:light-dark(#ECECFC,#262A4D);--on-cable:light-dark(#FFF,#121416);
+  --good:light-dark(#19703A,#7ED49A);
+  --term:light-dark(#15171A,#0B0C0E);--term-ink:#E9EBED;--term-dim:#A3A9B0;--term-mark:#6A5200;
+  --sans:"Atkinson Hyperlegible Next",system-ui,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:var(--bench);color:var(--ink);font:16px/1.5 var(--sans)}
+h1,h2,h3,p,ol,ul,pre{margin:0}
+.wrap{max-width:1180px;margin:auto;padding-inline:24px}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-block:14px}
+h1{font-size:22px;line-height:1.25;font-weight:600}
+.stages{display:flex;gap:4px;list-style:none;padding:0;color:var(--ink-2);font-size:14px}
+.stages li{padding:6px 12px;border-radius:6px}
+.stages [aria-current]{background:var(--cable-tint);color:var(--cable);font-weight:600}
+
+.path{padding-block:20px 8px}
+.path>p{color:var(--ink-2);font-size:14px;margin-bottom:12px}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0}
+.chain li{position:relative;padding:12px 14px 14px;border-radius:10px}
+.chain li::before{content:"";position:absolute;z-index:1;top:12px;left:14px;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge);background:var(--bench)}
+.chain li:not(:last-child)::after{content:"";position:absolute;z-index:1;top:21px;left:34px;right:-14px;border-top:2px dashed var(--edge)}
+.chain b{display:block;margin-top:30px;font-weight:600;line-height:1.3}
+.chain span{display:block;color:var(--ink-2);font-size:14px}
+.chain em{display:flex;align-items:center;gap:6px;margin-top:6px;font-style:normal;font-size:14px;color:var(--ink-2)}
+.chain svg{width:16px;height:16px;flex:none}
+.chain .works::before{background:var(--cable);border-color:var(--cable)}
+.chain .works::after{top:19px!important;border-top:6px solid var(--cable)!important}
+.chain .works em{color:var(--good)}
+.chain .open{background:var(--cable-tint)}
+.chain .open::before{z-index:2;top:9px;left:11px;width:26px;height:26px;border:6px solid var(--cable);background:var(--panel)}
+.chain .open em{color:var(--cable);font-weight:600}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding-block:12px 40px;align-items:start}
+section,aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+h2{font-size:20px;line-height:1.3;font-weight:600}
+h3{font-size:14px;font-weight:600}
+.about{color:var(--ink-2);max-width:62ch}
+.about u{text-decoration:underline dotted;text-underline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;gap:8px}
+button svg{width:16px;height:16px;color:var(--good)}
+.main{background:var(--cable);color:var(--on-cable);border-color:var(--cable);font-weight:600}
+.quiet{border-color:transparent;color:var(--cable);padding-inline:8px}
+.checks{margin:16px 0}
+.console{background:var(--term);color:var(--term-ink);border-radius:8px;overflow:hidden}
+.console p{padding:8px 14px;color:var(--term-dim);font-size:13px;border-bottom:1px solid #2B2F34}
+.console pre{padding:14px;overflow-x:auto;font:14px/1.55 var(--mono)}
+.console mark{background:var(--term-mark);color:var(--term-ink);border-radius:3px;padding:1px 3px;margin:0 -3px}
+.means{margin:14px 0 20px;max-width:62ch}
+.judge{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+aside{display:grid;gap:18px;font-size:15px}
+aside ul{padding-left:18px;margin-top:4px;display:grid;gap:6px}
+aside .new{color:var(--cable);font-weight:600}
+small{color:var(--ink-2);font-size:14px}
+
+@media (max-width:999px){main{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:699px){
+  .wrap{padding-inline:16px}
+  .stages li{padding:6px 10px}
+  .chain{display:block}
+  .chain li{padding:10px 12px 12px 48px}
+  .chain li::before{top:12px;left:16px}
+  .chain .open::before{top:9px;left:13px}
+  .chain li:not(:last-child)::after,.chain .works::after{top:32px!important;bottom:-12px;left:25px;right:auto;border-top:0!important;border-left:2px dashed var(--edge)}
+  .chain .works::after{left:23px!important;border-left:6px solid var(--cable)!important}
+  .chain b{margin-top:0}
+  .chain span{display:inline}
+  .chain em{margin-top:2px}
+  section,aside{padding:16px}
+  button{min-height:44px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>The learning site won’t open</h1>
+  <ol class="stages"><li>Ask</li><li aria-current="step">Check</li><li>Fix</li><li>Write up</li></ol>
+</div></header>
+
+<div class="wrap path">
+  <p>For Dana to open the site, each of these has to work</p>
+  <ol class="chain">
+    <li class="works"><b>Get online</b><span>Network</span><em><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Working</em></li>
+    <li class="open" aria-current="true"><b>Find the address</b><span>DNS</span><em>Checking</em></li>
+    <li><b>Get through</b><span>Firewall</span><em>Not checked</em></li>
+    <li><b>Trust the site</b><span>Certificate</span><em>Not checked</em></li>
+    <li><b>Get an answer</b><span>Web server</span><em>Not checked</em></li>
+  </ol>
+</div>
+
+<main class="wrap">
+  <section>
+    <h2>Find the address</h2>
+    <p class="about"><u>DNS</u> turns a site’s name into its server’s address, like service discovery with a cache.</p>
+    <div class="row checks">
+      <button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Look up the name</button>
+      <button class="main">Open the server list</button>
+      <button>Ask the DNS server directly</button>
+      <button>Read the PC’s own address list</button>
+    </div>
+    <div class="console">
+      <p>Dana’s laptop</p>
+<pre>PS&gt; Resolve-DnsName lms.centre.test
+
+Name              Type TTL   Section IPAddress
+----              ---- ---   ------- ---------
+lms.centre.test   A    2911  Answer  <mark>10.20.4.15</mark></pre>
+    </div>
+    <p class="means">That’s where the browser is going. Now find out whether it’s the right place. The server list has the address it should be. <button class="quiet" style="min-height:0;padding:0;font-size:inherit">Ask why</button></p>
+    <div class="judge"><span>Is this step working?</span><div class="row"><button>Working</button><button>Broken</button></div></div>
+  </section>
+  <aside>
+    <div><h3>Dana, instructor</h3><p>“The learning site just spins. It was fine on Friday.”</p></div>
+    <div><h3>Notes</h3><ul><li>Every instructor has the problem</li><li>It last worked on Friday</li><li>Other sites open normally</li><li class="new">On this PC the name points to 10.20.4.15</li></ul></div>
+    <div><button>Hint</button></div>
+  </aside>
+</main>
+<script>
+// The part that matters has to be in view, even when the console is narrower than its output.
+const out = document.querySelector('.console pre'), hit = out.querySelector('mark');
+out.scrollLeft = hit.offsetLeft + hit.offsetWidth + 14 - out.offsetLeft - out.clientWidth;
+</script>
+</body>
+</html>

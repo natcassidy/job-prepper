@@ -1,0 +1,150 @@
+# Design
+
+How the app looks and behaves. `docs/design/sketch.html` shows the main screen in this style: open it in a browser. The levels **[fixed]**, **[default]** and **[your call]** are explained in `CLAUDE.md`.
+
+## What it should feel like
+
+A well-kept workbench. Quiet, legible, everything within reach. It looks like a tool someone would use at work, not a game and not a hacker film.
+
+One thing is allowed to be loud: the cable that runs through the chain. Everything else stays quiet so the cable can speak.
+
+## The cable [default]
+
+The chain is drawn as a signal path. A cable runs through the steps from left to right.
+
+- **Live:** thick, solid and coloured. It runs out of every step proven to work and into the next one.
+- **Unknown:** thin, grey and dashed everywhere else.
+- **Broken:** it stops at the broken step, with a visible gap after it.
+- **Fixed:** the gap closes and the whole cable goes live. This is the only moment of celebration in the app.
+
+The cable shows how far the signal gets, which is exactly what the learner is trying to find out. It's information, not decoration.
+
+Steps can be proven out of order. Only draw a live cable out of a step that has been tested. Never fill in one that hasn't.
+
+## Colour
+
+CSS custom properties, with light and dark values. Contrast was measured: text pairs are at least 4.5:1 and control outlines at least 3:1.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bench` | `#ECEDEE` | `#121416` | Page |
+| `--panel` | `#FFFFFF` | `#1C1F22` | Work surfaces |
+| `--ink` | `#1A1C1E` | `#ECEEF0` | Text |
+| `--ink-2` | `#565B61` | `#A7ADB4` | Secondary text |
+| `--line` | `#D3D6D9` | `#33383D` | Dividers |
+| `--edge` | `#7D838A` | `#757C84` | Control outlines |
+| `--cable` | `#3B3FD8` | `#A3A8FF` | The cable, the main button, focus, the selected step |
+| `--cable-tint` | `#ECECFC` | `#262A4D` | Behind the selected step |
+| `--on-cable` | `#FFFFFF` | `#121416` | Text on the main button |
+| `--good` / `--good-tint` | `#19703A` / `#E2F2E7` | `#7ED49A` / `#17321F` | Working |
+| `--bad` / `--bad-tint` | `#B3231A` / `#FBE8E6` | `#FF9C92` / `#40201D` | Broken |
+| `--clock` / `--clock-tint` | `#7E5200` / `#FBEFD6` | `#F0C267` / `#3A2C10` | Class clock |
+| `--mark` | `#FFE48A` | `#5C4A00` | The part of a document that matters |
+| `--term` | `#15171A` | `#0B0C0E` | Console, dark in both themes |
+| `--term-ink` / `--term-dim` | `#E9EBED` / `#A3A9B0` | same | Console text |
+| `--term-mark` | `#6A5200` | same | The part of the output that matters |
+
+Rules:
+
+- Green, red and amber mean working, broken and time. Don't use them for anything else.
+- Status always has an icon and a word as well as a colour. **[fixed]**
+- `--cable` marks the one thing to do next. One main button per screen.
+
+## Type
+
+- **Interface:** Atkinson Hyperlegible Next. **Console:** Atkinson Hyperlegible Mono. Both are open source. Host them with the app, for example through Fontsource. Fall back to `system-ui` and `ui-monospace`.
+- They were designed for low vision, so `l`, `1` and `I`, and `0` and `O`, are easy to tell apart. That matters in an app full of server names and addresses.
+- Sizes: 28 page title, 20 step title, 16 body, 14 secondary and console, 13 smallest. Line height 1.5 for text, 1.55 in the console.
+- Weights: 400 and 600. No all-caps labels and no letter-spaced headings.
+
+## Shape and space
+
+- 4px grid. Gaps of 8, 12, 16, 24 and 32.
+- Corners: 6px for controls, 10px for panels.
+- 1px lines. No shadows except on something that floats, such as a term's definition.
+
+## The Ticket screen
+
+Wide (1000px and up):
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ The learning site won't open          Ask  [Check]  Fix  Write up │
+├──────────────────────────────────────────────────────────────────┤
+│ For Dana to open the site, each of these has to work              │
+│  ●━━━━━━━━━━━━◉ ─ ─ ─ ─ ─ ○ ─ ─ ─ ─ ─ ○ ─ ─ ─ ─ ─ ○              │
+│  Get online   Find the    Get through  Trust the   Get an         │
+│  Network      address DNS Firewall     site        answer         │
+│  Working      Checking    Not checked  Not checked Not checked    │
+├───────────────────────────────────────────┬──────────────────────┤
+│ Find the address                          │ Dana, instructor     │
+│ DNS turns a site's name into...           │ "It just spins..."   │
+│ [Look up the name] [Open the server list] │                      │
+│ ┌───────────────────────────────────────┐ │ Notes                │
+│ │ PS> Resolve-DnsName lms.centre.test   │ │ - Everyone has it    │
+│ │ ...                       10.20.4.15  │ │ - Other sites open   │
+│ └───────────────────────────────────────┘ │ - Name points to...  │
+│ That's where the browser is going...      │                      │
+│ Is this step working? [Working] [Broken]  │ [Hint]               │
+└───────────────────────────────────────────┴──────────────────────┘
+```
+
+- **700 to 999px:** notes move below the work area.
+- **Under 700px:** the chain becomes a vertical list with the cable down the left side. The open step expands in place. Notes and the caller sit behind a button that shows how many notes there are. Reading and reviewing must be comfortable on a phone. Typing commands there only has to be possible.
+
+Nothing scrolls sideways except console output, inside its own box.
+
+## Parts
+
+**Chain step.** States: not checked, selected, working, broken. Plain label, technical term under it, status under that. The whole step is one button.
+
+**Check button.** Says what it answers, such as "Look up the name". After it runs it keeps a small tick and can be run again. In the Guided and With hints rounds the console shows the command being entered, so clicking teaches typing.
+
+**Console.** Always dark, because the ones at work are. It names the machine it's on, such as "Dana's laptop", since where you run a check matters as much as what you run. Output appears at once. No fake typing delay. If the highlighted part is outside the visible width, scroll the console to it, because on a phone it usually will be.
+
+**Explanation.** Sits directly under the output, in the interface typeface, so the machine's words and ours never blur together. One or two sentences.
+
+**Notes.** Facts collected so far, newest last, in the learner's words where possible. Selecting a note shows the output it came from. The same list becomes the evidence picker in Fix.
+
+**Naming the cause.** Radio list of causes, then "What proves it?" with the notes as tick boxes. One button: "Name the cause".
+
+**Fix card.** What it does, the exact command or control, what else it could affect, how to undo it. The button repeats the action: "Point the record at the new server".
+
+**The room.** Classroom tickets replace the console with a drawing of the room. Everything the learner could touch in real life is a control: the laptop, the cable, the wall panel, the projector, the mixer. Drawing style is **[your call]** in Session 5. No real product look-alikes.
+
+**Hint.** One button. Each press goes one level further and says how far it went.
+
+**Write-up.** Three fields with real questions as labels. After saving, theirs and the model sit side by side, or stacked when narrow.
+
+## Behaviour
+
+- **Focus** moves to the new output after a check, and to the first field when a stage opens. It never jumps to the top.
+- **Keyboard:** everything works without a mouse. Arrow keys move along the chain. `/` jumps to the console. `?` lists shortcuts. No drag-only controls anywhere. **[fixed]**
+- **Undo:** marks, evidence and fixes can all be changed until the ticket closes.
+- **Motion:** the cable extending (about 250ms) and panels opening. Nothing moves unless the learner did something. Off under `prefers-reduced-motion`.
+- **Leaving:** a run saves after every action. Coming back lands on the same step.
+
+## Accessibility [fixed]
+
+WCAG 2.2 AA, checked by automated tests and by hand with a keyboard and a screen reader. A lot of workplace software has accessibility rules of its own, so this is part of the subject as well as good practice.
+
+- The chain is an ordered list. Each step's name, term and status are read together.
+- New output and explanations are announced politely, once.
+- The room has a text description that updates as things change.
+- Touch targets are at least 44px on phones.
+- Works at 200% zoom without losing anything.
+
+## Moments to get right
+
+| Moment | What it should do |
+|---|---|
+| First visit | One sentence on how it works, then Start. No tour |
+| Nothing due | Say so, and offer the next new ticket or a review early |
+| Closing a ticket | The cable goes live, the caller confirms, then straight to the write-up |
+| Giving up | "Show me" walks through the rest as a guided run. Counts as done with help |
+| Unknown command | The real PowerShell error, then one line from us on what works here |
+| Saved data can't be read | Say so, keep the original, offer to export it. Never start fresh silently |
+
+## Yours to design
+
+How the next move is highlighted in the Guided round, the end-of-run review, the Today and Notebook layouts, the room, icons, and any transition not listed above. Keep the cable the only loud thing on screen.

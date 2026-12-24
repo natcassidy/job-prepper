@@ -1,0 +1,378 @@
+import type { Ticket } from './contract';
+
+/**
+ * SPOILERS: this file holds the answers.
+ *
+ * A complete ticket in the contract's shape, with all three causes. It is the model for how much
+ * detail a ticket needs. Session 2 moves it to src/tickets/. Command output is drawn by the engine
+ * from `healthy` and `change`, so no output text is stored here.
+ */
+
+const NAME = 'lms.centre.test';
+const OLD = '10.20.4.15';
+const NEW = '10.20.4.32';
+const DNS = '10.20.0.10';
+
+export const siteWontOpen: Ticket = {
+  id: 'site-wont-open',
+  title: 'The learning site won’t open',
+  group: 'reach',
+  skills: ['DNS', 'Networks', 'Working with callers'],
+  caller: { name: 'Dana', role: 'Instructor' },
+  chainIntro: 'For Dana to open the site, each of these has to work',
+
+  steps: [
+    {
+      id: 'network',
+      label: 'Get online',
+      term: 'Network',
+      about: 'The PC needs a working connection before anything else matters.',
+      checks: [
+        {
+          id: 'other-site',
+          label: 'Open a different site',
+          action: { do: 'look', at: 'caller/browser/any-other-site' },
+          why: 'One quick test clears this whole step. If other sites open, the PC, the network and the way out all work.',
+        },
+        {
+          id: 'browser-error',
+          label: 'Read the browser’s error',
+          action: { do: 'look', at: `caller/browser/${NAME}` },
+          why: 'The wording tells you how far the browser got. “Took too long to respond” means it had an address to try. “Address could not be found” means it never got one.',
+        },
+      ],
+    },
+    {
+      id: 'dns',
+      label: 'Find the address',
+      term: 'DNS',
+      about: 'DNS turns a site’s name into its server’s address, like service discovery with a cache.',
+      checks: [
+        {
+          id: 'lookup',
+          label: 'Look up the name',
+          action: { do: 'run', on: 'caller', command: `Resolve-DnsName ${NAME}` },
+          why: 'This asks the way Windows apps ask: saved answers first, then the PC’s own list, then the DNS server. You see what the browser sees.',
+        },
+        {
+          id: 'ask-server',
+          label: 'Ask the DNS server directly',
+          action: { do: 'run', on: 'caller', command: `nslookup ${NAME} ${DNS}` },
+          why: 'nslookup skips the PC’s saved answers and its own list. If it disagrees with the last check, the problem is on the PC and not on the server.',
+        },
+        {
+          id: 'lookup-priya',
+          label: 'Look it up on Priya’s laptop',
+          action: { do: 'run', on: 'priya', command: `Resolve-DnsName ${NAME}` },
+          why: 'Comparing a PC that fails with one that works is the fastest way to tell a shared problem from a local one.',
+        },
+        {
+          id: 'server-list',
+          label: 'Open the server list',
+          action: { do: 'look', at: 'server list' },
+          why: 'You can’t call an address wrong until you know the right one.',
+        },
+        {
+          id: 'own-list',
+          label: 'Read the PC’s own address list',
+          action: { do: 'run', on: 'caller', command: 'Get-Content C:\\Windows\\System32\\drivers\\etc\\hosts' },
+          why: 'Windows trusts this file before it asks a DNS server, and nobody remembers editing it.',
+        },
+        {
+          id: 'dns-servers',
+          label: 'See which DNS server the PC asks',
+          action: { do: 'run', on: 'caller', command: 'ipconfig /all' },
+          why: 'An internal name only exists on the internal DNS server. A PC that asks somewhere else will never find it.',
+        },
+      ],
+    },
+    {
+      id: 'firewall',
+      label: 'Get through',
+      term: 'Firewall',
+      about: 'A firewall can drop traffic to one address or port while everything else works.',
+      checks: [
+        {
+          id: 'new-address',
+          label: 'Try the new address',
+          action: { do: 'run', on: 'caller', command: `Test-NetConnection ${NEW} -Port 443` },
+          why: 'Using the address skips DNS. If this succeeds, the way to the new server is open.',
+        },
+        {
+          id: 'old-address',
+          label: 'Try the old address',
+          action: { do: 'run', on: 'caller', command: `Test-NetConnection ${OLD} -Port 443` },
+          why: 'This tells you what happens to anyone who is still sent there.',
+        },
+      ],
+    },
+    {
+      id: 'certificate',
+      label: 'Trust the site',
+      term: 'Certificate',
+      about: 'The browser checks the site’s certificate before it shows anything. A bad one gives a warning page, not an endless wait.',
+      checks: [
+        {
+          id: 'site-certificate',
+          label: 'Check the site’s certificate',
+          action: { do: 'run', on: 'lms01', command: 'Get-ChildItem Cert:\\LocalMachine\\My | Select-Object Subject, NotAfter' },
+          why: 'A certificate needs the right name, an end date in the future and an issuer the PC trusts.',
+        },
+      ],
+    },
+    {
+      id: 'server',
+      label: 'Get an answer',
+      term: 'Web server',
+      about: 'The web service has to be running on the server, or there is nothing to answer.',
+      checks: [
+        {
+          id: 'web-service',
+          label: 'Check the web service',
+          action: { do: 'run', on: 'lms01', command: 'Get-Service W3SVC' },
+          why: 'W3SVC is the Windows web server, IIS. Stopped would explain everything on its own.',
+        },
+      ],
+    },
+  ],
+
+  questions: [
+    { id: 'who', text: 'Is it only you, or other people too?' },
+    { id: 'when', text: 'When did it last work?' },
+    { id: 'message', text: 'What does the screen say?' },
+    { id: 'changed', text: 'Has anything changed on your computer?' },
+  ],
+
+  facts: [
+    { id: 'everyone', note: 'Every instructor has the problem', means: 'When everyone is affected, look at what they share: a server, a DNS record, a network link.' },
+    { id: 'only-dana', note: 'Only Dana has the problem', means: 'When one person is affected, look at their computer or account first. The shared parts are probably fine.' },
+    { id: 'one-room', note: 'Only the PCs in Room 12 have the problem', means: 'When one room is affected, look at what those PCs share and the rest of the building doesn’t.' },
+    { id: 'since-friday', note: 'It last worked on Friday', means: 'Something changed between Friday and this morning. What changed is a lead, not yet a cause.' },
+    { id: 'was-tester', note: 'Dana helped test the site before it launched', means: 'Test set-ups often leave something behind.' },
+    { id: 'room-refreshed', note: 'Room 12’s PCs were set up again last week', means: 'New set-up on exactly the PCs that fail is worth following.' },
+
+    { id: 'online', note: 'Other sites open normally', means: 'The PC, the network and the way out all work. You can rule this step out.', when: [{ topic: 'site.opened', on: 'caller', site: 'any-other-site', ok: true }], shows: { step: 'network', state: 'working' } },
+    { id: 'timed-out', note: 'The browser has an address, but nothing answers there', means: 'It got past the name and is waiting on a server. Either the address is wrong or the server isn’t answering.', highlight: 'took too long to respond', when: [{ topic: 'site.opened', on: 'caller', site: NAME, error: 'timed out' }] },
+    { id: 'no-address', note: 'The browser can’t find an address for the site', means: 'It never got as far as a server. The name lookup itself is failing.', highlight: 'address could not be found', when: [{ topic: 'site.opened', on: 'caller', site: NAME, error: 'no address' }], shows: { step: 'dns', state: 'broken' } },
+
+    { id: 'answer-old', note: `On this PC the name points to ${OLD}`, means: 'That’s where the browser is going. Now find out whether it’s the right place.', highlight: OLD, when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: OLD }] },
+    { id: 'answer-new', note: `On this PC the name points to ${NEW}`, means: 'That’s the server’s current address.', highlight: NEW, when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: NEW }], shows: { step: 'dns', state: 'working' } },
+    { id: 'answer-none', note: 'This PC can’t find the name at all', means: 'Whoever this PC asks has never heard of the site.', highlight: 'DNS name does not exist', when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: 'none' }], shows: { step: 'dns', state: 'broken' } },
+    { id: 'moved', note: `The site moved to ${NEW} on Friday night`, means: 'Anything still using the old address will fail from now on.', highlight: NEW, when: [{ topic: 'document.read', id: 'server list' }] },
+    { id: 'sent-to-old', note: 'This PC is being sent to the old server', means: 'The name works, but its answer is out of date. This is the broken step.', from: ['answer-old', 'moved'], shows: { step: 'dns', state: 'broken' } },
+    { id: 'server-old', note: 'The DNS server itself gives out the old address', means: 'The wrong answer comes from the shared record, so everyone who asks will get it.', highlight: OLD, when: [{ topic: 'dns.answer', via: DNS, address: OLD }], shows: { step: 'dns', state: 'broken' } },
+    { id: 'server-right', note: 'The DNS server gives out the right address', means: 'The shared record is fine. If this PC gets something else, the difference is on the PC.', highlight: NEW, when: [{ topic: 'dns.answer', via: DNS, address: NEW }] },
+    { id: 'priya-right', note: 'Priya’s laptop gets the right address', means: 'Same network, same name, different answer. Compare the two laptops.', highlight: NEW, when: [{ topic: 'dns.answer', on: 'priya', via: 'windows', address: NEW }] },
+    { id: 'own-entry', note: 'This laptop has its own entry for the site', means: 'Windows uses this line and never asks the DNS server.', highlight: OLD, when: [{ topic: 'hosts.read', on: 'caller', entries: 1 }], shows: { step: 'dns', state: 'broken' } },
+    { id: 'no-own-entry', note: 'The PC has no entry of its own for the site', means: 'So its answer comes from a saved answer or from a DNS server.', when: [{ topic: 'hosts.read', on: 'caller', entries: 0 }] },
+    { id: 'asks-outside', note: 'This PC asks 8.8.8.8, a public DNS server', means: 'Public servers know the internet. They don’t know names that exist only inside the centre.', highlight: '8.8.8.8', when: [{ topic: 'dns.servers', on: 'caller', first: '8.8.8.8' }], shows: { step: 'dns', state: 'broken' } },
+    { id: 'asks-inside', note: 'This PC asks the centre’s own DNS server', means: 'It’s asking the right place, so look at the answer it gets.', highlight: DNS, when: [{ topic: 'dns.servers', on: 'caller', first: DNS }] },
+
+    { id: 'new-open', note: 'The new server answers on port 443', means: 'The way to the new server is open, so the firewall isn’t the problem.', highlight: 'True', when: [{ topic: 'tcp.test', ip: NEW, port: 443, ok: true }], shows: { step: 'firewall', state: 'working' } },
+    { id: 'old-silent', note: 'Nothing answers at the old address', means: 'The old server has been switched off. Anyone sent there will wait and then fail.', highlight: 'False', when: [{ topic: 'tcp.test', ip: OLD, port: 443, ok: false }] },
+    { id: 'cert-good', note: 'The site’s certificate is in date and has the right name', means: 'Browsers will trust the new server.', highlight: '2026-11-14', when: [{ topic: 'cert.read', subject: `CN=${NAME}`, inDate: true }], shows: { step: 'certificate', state: 'working' } },
+    { id: 'web-running', note: 'The web service is running', means: 'The site itself is up.', highlight: 'Running', when: [{ topic: 'service.read', name: 'W3SVC', status: 'Running' }], shows: { step: 'server', state: 'working' } },
+  ],
+
+  decoys: [
+    { id: 'firewall-blocks', label: 'The firewall blocks the new server' },
+    { id: 'site-down', label: 'The web server is down' },
+  ],
+
+  fixes: [
+    {
+      id: 'update-record',
+      label: 'Point the DNS record at the new server',
+      actions: [
+        { do: 'run', on: 'dns01', command: 'Remove-DnsServerResourceRecord -ZoneName centre.test -Name lms -RRType A -Force' },
+        { do: 'run', on: 'dns01', command: `Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address ${NEW}` },
+      ],
+      risk: 'Everyone who uses the name is affected, so check the address before you press Enter.',
+      undo: `Add the record again with ${OLD}.`,
+    },
+    {
+      id: 'clear-saved',
+      label: 'Clear this PC’s saved DNS answers',
+      actions: [{ do: 'run', on: 'caller', command: 'ipconfig /flushdns' }],
+      risk: 'Almost none. The next few lookups take slightly longer.',
+      undo: 'Nothing to undo. Answers are saved again as they are used.',
+    },
+    {
+      id: 'remove-own-entry',
+      label: 'Remove the laptop’s own entry for the site',
+      actions: [{ do: 'set', thing: 'caller hosts file', control: NAME, to: 'removed' }],
+      risk: 'Someone may have added it on purpose. Ask first, and keep a copy of the line.',
+      undo: 'Put the line back.',
+    },
+    {
+      id: 'reset-dns',
+      label: 'Set the PC back to the centre’s DNS server',
+      actions: [{ do: 'run', on: 'caller', command: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses' }],
+      risk: 'A PC can have a fixed DNS server for a reason. Find out who set it.',
+      undo: 'Set the previous address again.',
+    },
+    {
+      id: 'add-own-entry',
+      label: 'Add the new address to this PC’s own list',
+      actions: [{ do: 'set', thing: 'caller hosts file', control: NAME, to: NEW }],
+      risk: 'It only helps this one PC.',
+      undo: 'Remove the line.',
+      harm: 'It hides the real fault, and it will break this PC again the next time the site moves.',
+    },
+  ],
+
+  healthy: {
+    now: '2026-03-09T08:40',
+    machines: {
+      caller: { label: 'Dana’s laptop', ip: '10.20.8.51', dns: [DNS] },
+      priya: { label: 'Priya’s laptop', ip: '10.20.8.64', dns: [DNS] },
+      dns01: { label: 'DNS server', ip: DNS, dns: [DNS] },
+      lms01: { label: 'Learning site server', ip: NEW, dns: [DNS], services: { W3SVC: 'Running' }, certificates: [{ subject: `CN=${NAME}`, issuer: 'CN=Centre Issuing CA', notAfter: '2026-11-14 23:59:59' }] },
+    },
+    dnsServers: { [DNS]: { label: 'dns01.centre.test', records: { [NAME]: { address: NEW, ttl: 3600 } } }, '8.8.8.8': { label: 'dns.google', records: {} } },
+    listeners: [{ ip: NEW, port: 443, label: 'Learning site', site: NAME }],
+    documents: {
+      'server list': {
+        title: 'Server list',
+        rows: [
+          ['Learning site', `${NAME}, ${NEW}. Moved Friday 6 March, 21:30. Was ${OLD}.`],
+          ['DNS server', `dns01.centre.test, ${DNS}`],
+        ],
+      },
+    },
+  },
+
+  goal: [
+    { label: 'The caller can open the site', action: { do: 'look', at: `caller/browser/${NAME}` }, expect: { topic: 'site.opened', ok: true } },
+    { label: 'So can Priya', action: { do: 'look', at: `priya/browser/${NAME}` }, expect: { topic: 'site.opened', ok: true } },
+  ],
+
+  causes: [
+    {
+      id: 'old-record',
+      round: 'guided',
+      label: 'The DNS record still has the old address',
+      breaks: 'dns',
+      says: 'The learning site just spins. It was fine on Friday.',
+      answers: {
+        who: { says: 'Everyone. The whole staff room is complaining.', facts: ['everyone'] },
+        when: { says: 'Friday afternoon. I marked quizzes before I left.', facts: ['since-friday'] },
+        message: { says: '“This site can’t be reached. It took too long to respond.”', facts: ['timed-out'] },
+        changed: { says: 'Not on mine, no.' },
+      },
+      change: (world) => {
+        world.dnsServers![DNS]!.records[NAME]!.address = OLD;
+        world.machines!.caller!.dnsCache = { [NAME]: OLD };
+      },
+      path: [
+        { ask: 'who' }, { ask: 'when' }, { ask: 'message' },
+        { check: 'other-site' }, { mark: 'network', as: 'working' },
+        { check: 'lookup' }, { check: 'server-list' }, { check: 'ask-server' }, { mark: 'dns', as: 'broken' },
+        { check: 'new-address' }, { mark: 'firewall', as: 'working' },
+      ],
+      provenBy: [['sent-to-old', 'server-old']],
+      notThese: {
+        'stale-own-entry': 'Everyone has the problem, and the DNS server itself gives out the old address. One laptop’s list couldn’t do that.',
+        'outside-dns': 'This PC asks the centre’s own server and gets an answer. The answer is just out of date.',
+        'firewall-blocks': 'The new server answers on port 443, so nothing is blocking the way to it.',
+        'site-down': 'The new server answers. People just aren’t being sent to it.',
+      },
+      solvedBy: [['update-record', 'clear-saved']],
+      writeUp: {
+        cause: 'The site moved to a new server on Friday night, but its DNS record still had the old address, so everyone was sent to a server that no longer answers.',
+        fix: 'Pointed the DNS record at 10.20.4.32, then cleared the saved answer on Dana’s laptop.',
+        prevent: 'Put the DNS change on the server-move checklist. Shorten the record’s lifetime (TTL) the day before a move, so saved answers expire quickly.',
+        mention: ['The record still had the old address', 'PCs keep saved answers until they expire', 'A change to how the next move is done'],
+      },
+    },
+    {
+      id: 'stale-own-entry',
+      round: 'hints',
+      label: 'The laptop has its own out-of-date entry for the site',
+      breaks: 'dns',
+      says: 'I can’t get into the learning site. Everyone else seems to be working away happily.',
+      answers: {
+        who: { says: 'Just me. Priya’s in it right now, next to me.', facts: ['only-dana'] },
+        when: { says: 'Friday. I had no trouble on Friday.', facts: ['since-friday'] },
+        message: { says: '“This site can’t be reached. It took too long to respond.”', facts: ['timed-out'] },
+        changed: { says: 'Nothing lately. Marcus did set something up on it when I helped test the site, before it launched.', facts: ['was-tester'] },
+      },
+      change: (world) => { world.machines!.caller!.hosts = { [NAME]: OLD }; },
+      path: [
+        { ask: 'who' }, { ask: 'changed' },
+        { check: 'other-site' }, { mark: 'network', as: 'working' },
+        { check: 'lookup' }, { check: 'ask-server' }, { check: 'lookup-priya' }, { check: 'own-list' }, { mark: 'dns', as: 'broken' },
+      ],
+      provenBy: [['own-entry', 'server-right'], ['own-entry', 'priya-right']],
+      notThese: {
+        'old-record': 'The DNS server gives out the right address, and Priya gets it. The shared record is fine.',
+        'outside-dns': 'This laptop does get an address. A server that didn’t know the site would give none.',
+        'firewall-blocks': 'Priya is on the same network and gets in, so the way to the server is open.',
+        'site-down': 'Priya is using the site right now.',
+      },
+      solvedBy: [['remove-own-entry']],
+      writeUp: {
+        cause: 'Dana’s laptop had its own entry for the site in the hosts file, left from testing. Windows used it instead of asking DNS, so it kept going to the old server after the move.',
+        fix: 'Checked with Marcus that the entry wasn’t needed, then removed it.',
+        prevent: 'Give testers a separate test name instead of editing their hosts file, or note the entry so it’s removed at launch.',
+        mention: ['The entry was on one laptop only', 'Windows uses the hosts file before DNS', 'How to stop test settings being left behind'],
+      },
+    },
+    {
+      id: 'outside-dns',
+      round: 'solo',
+      label: 'These PCs ask a DNS server that doesn’t know the site',
+      breaks: 'dns',
+      says: 'I’m in Room 12 and the learning site won’t come up on the teaching PC.',
+      answers: {
+        who: { says: 'It’s the PCs in this room. It works on my own laptop.', facts: ['one-room'] },
+        when: { says: 'I haven’t taught in here since last month. It was fine then.' },
+        message: { says: '“This site can’t be reached. The server’s address could not be found.”', facts: ['no-address'] },
+        changed: { says: 'Somebody was in here setting the PCs up again last week.', facts: ['room-refreshed'] },
+      },
+      change: (world) => { Object.assign(world.machines!.caller!, { label: 'Room 12 teaching PC', ip: '10.20.12.5', dns: ['8.8.8.8'] }); },
+      path: [
+        { ask: 'who' }, { ask: 'message' }, { ask: 'changed' },
+        { check: 'other-site' }, { mark: 'network', as: 'working' },
+        { check: 'lookup' }, { check: 'ask-server' }, { check: 'dns-servers' }, { mark: 'dns', as: 'broken' },
+      ],
+      provenBy: [['asks-outside', 'server-right']],
+      notThese: {
+        'old-record': 'The DNS server gives out the right address when you ask it. These PCs aren’t asking it.',
+        'stale-own-entry': 'A leftover entry would give a wrong address. These PCs get no address at all.',
+        'firewall-blocks': 'The browser never gets an address, so it never reaches the firewall.',
+        'site-down': 'It opens on Dana’s own laptop.',
+      },
+      solvedBy: [['reset-dns']],
+      writeUp: {
+        cause: 'When Room 12’s PCs were set up again, they were given a public DNS server by hand. It knows the internet but not names that exist only inside the centre.',
+        fix: 'Set the PCs back to getting their DNS server automatically, and confirmed the site opens.',
+        prevent: 'Fix the set-up steps or image that added the public server, and check one internal name before handing a room back.',
+        mention: ['Internet sites worked but internal names didn’t', 'Every PC in the room needs the change', 'The set-up steps need fixing too'],
+      },
+    },
+  ],
+
+  lab: {
+    minutes: 25,
+    needs: ['A Windows Server VM with the DNS role', 'A second Windows VM that uses it as its DNS server'],
+    breakIt: [
+      'Create the zone centre.test and an A record named lms that points at the second VM.',
+      'Look the name up once from the second VM, so it saves the answer.',
+      'Change the record to an address that nothing uses.',
+    ],
+    findIt: [
+      'Look the name up again. Which answer do you get, and why isn’t it the new one yet?',
+      'Clear the saved answers and look once more.',
+      'Compare Resolve-DnsName with nslookup at each stage.',
+    ],
+    putItBack: ['Correct the record, clear the saved answers and confirm both tools agree.'],
+  },
+
+  sources: [
+    { title: 'Resolve-DnsName', url: 'https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname', checks: 'Options and output columns' },
+    { title: 'Troubleshoot DNS client resolution issues', url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues', checks: 'Order of lookup, hosts file behaviour, exact output' },
+    { title: 'Resolve-DnsName vs. nslookup in Windows', url: 'https://techcommunity.microsoft.com/blog/networkingblog/resolve-dnsname-vs-nslookup-in-windows/4483858', checks: 'Why the two can disagree' },
+    { title: 'Test-NetConnection', url: 'https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection', checks: 'Port tests and output fields' },
+  ],
+};

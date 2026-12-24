@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo
+
+# Secrets and local settings
+.env
+.env.*
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Personal notes. This repo is public, so anything private goes here and stays on your computer.
+private/
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
