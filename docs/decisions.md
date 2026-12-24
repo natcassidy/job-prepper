@@ -232,7 +232,7 @@ Session 5. Your call in the brief.
 
 ## D32. A part says “Not looked at” until someone looks
 Session 5.
-**Decided:** the drawing shows only what anyone could see from the door. Which button is lit, or what the laptop is set to, appears once the learner has looked.
+**Decided:** the drawing shows only what anyone could see from the door. The rest appears once the learner has looked.
 **Because:** otherwise the drawing would give away the answer, and looking would be pointless.
 **Instead of:** drawing the true state of everything.
 **To undo:** easy.
@@ -246,7 +246,7 @@ Session 5. Session 7 replaces it.
 
 ## D34. What the first classroom playtest changed
 Session 5. A blind playtest of all three rounds, and a fact-check.
-**Decided:** each result says what it took and how long is left, because the clock may have scrolled away. Looking at a part and changing it are two separate groups of buttons. Doing something in the room says what's on the big screen straight after. A change held back earlier is offered last, and only if it isn't one of the cards. The projector's own sockets are HDMI and VGA, so they can't be mixed up with buttons 1 and 2. What a check proves is worded no more strongly than the evidence: finding a second screen makes a bad cable unlikely, not impossible.
+**Decided:** each result says what it took and how long is left, because the clock may have scrolled away. Looking at a part and changing it are two separate groups of buttons. Doing something in the room says what's on the big screen straight after. A change held back earlier is offered last, and only if it isn't one of the cards. The projector's own sockets are HDMI and VGA, so they can't be mixed up with buttons 1 and 2. What a check proves is worded no more strongly than the evidence.
 **Because:** the playtester ran out of time without seeing it, found the same change offered twice, and was turned away with sound proof. The fact-checker found eight explanations that claimed too much.
 **Kept:** checks cost nothing once the class is going. That's the reward for getting it going first.
 **To undo:** easy.
