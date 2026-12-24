@@ -19,7 +19,7 @@ export const commands: Command[] = [
       { name: 'UseBasicParsing', isSwitch: true },
     ],
     errorId: 'Microsoft.PowerShell.Commands.InvokeWebRequestCommand',
-    run: ({ world, on, machine, line, get }) => {
+    run: ({ world, on, machine, line, get, has }) => {
       const uri = get('Uri') ?? '';
       const [, scheme = 'http', site = ''] = /^(?:(https?):\/\/)?([^/:]+)/i.exec(uri) ?? [];
       if (!site) return { text: '', note: 'Give it an address, such as https://lms.centre.test.' };
@@ -28,6 +28,12 @@ export const commands: Command[] = [
       const found = addresses
         .map((ip) => listener(world, ip, port))
         .find((entry) => entry?.site === site);
+      if (found && !has('UseBasicParsing')) {
+        return {
+          text: '',
+          note: 'It would stop to warn you that code in the page might run. Add -UseBasicParsing to avoid that.',
+        };
+      }
       if (found) {
         return {
           text: list([{ StatusCode: '200', StatusDescription: 'OK' }]),

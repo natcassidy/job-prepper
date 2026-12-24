@@ -158,7 +158,7 @@ export const commands: Command[] = [
           observed: [...observed, { topic: 'ping', on, ip, ok: replies }],
         };
       }
-      // It only pings when the port doesn't answer, so a success is shorter.
+      // It shows the ping when the port doesn't answer, so a success is shorter.
       const ok = !!listener(world, ip, port);
       const result = {
         ComputerName: target,

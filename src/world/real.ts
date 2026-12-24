@@ -10,6 +10,6 @@ export const real = new Set(
   powershell quser reg regedit register-dnsclient remove-item repadmin restart-computer robocopy
   route runas sc schtasks set-content add-content set-item set-itemproperty sfc shutdown
   sort-object where-object start-process stop-process systeminfo taskkill tasklist taskmgr telnet
-  test-computersecurechannel test-connection test-path tracert tree w32tm wf whoami winrm wmic
+  test-computersecurechannel test-connection test-path tracert tree w32tm wf whoami winrm
   write-host write-output xcopy`.split(/\s+/),
 );

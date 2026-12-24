@@ -1,6 +1,6 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { type Answer, ask, clean, dnsServers, resolve } from '../names';
+import { type Answer, ask, clean, dnsServers, HOSTS_TTL, resolve } from '../names';
 import { psError } from '../powershell/errors';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
@@ -37,6 +37,17 @@ export const commands: Command[] = [
       if (has('CacheOnly') && answer.from !== 'saved') answer = { ...answer, addresses: [] };
       const via = ip ?? (has('NoHostsFile') || has('CacheOnly') ? 'part' : 'windows');
 
+      if (answer.from === 'silence') {
+        return {
+          text: psError({
+            from: 'Resolve-DnsName',
+            message: `${name} : This operation returned because the timeout period expired`,
+            line,
+            about: `OperationTimeout: (${name}:String) [Resolve-DnsName], Win32Exception`,
+            id: 'ERROR_TIMEOUT,Microsoft.DnsClient.Commands.ResolveDnsName',
+          }),
+        };
+      }
       if (answer.addresses.length === 0) {
         return {
           text: psError({
@@ -87,12 +98,27 @@ export const commands: Command[] = [
       const ip = addressOf(world, server);
       const label = world.dnsServers?.[ip]?.label ?? 'UnKnown';
       const answer = ask(world, ip, name);
+      if (answer.from === 'silence') {
+        const wait = ['DNS request timed out.', '    timeout was 2 seconds.'];
+        return {
+          text: [
+            ...wait,
+            `Server:  ${label}`,
+            `Address:  ${ip}`,
+            '',
+            ...[...wait, ...wait],
+            `*** Request to ${label} timed-out`,
+            '',
+          ].join('\n'),
+        };
+      }
       const [first, ...rest] = answer.addresses;
       return {
         text: [
           `Server:  ${label}`,
           `Address:  ${ip}`,
           '',
+          ...(first && answer.from === 'elsewhere' ? ['Non-authoritative answer:'] : []),
           ...(first
             ? rest.length
               ? [
@@ -204,11 +230,7 @@ export const commands: Command[] = [
     example: 'Get-DnsServerResourceRecord -ZoneName centre.test -Name lms',
     source: `${learn}/dnsserver/get-dnsserverresourcerecord`,
     on: isDnsServer,
-    params: [
-      { name: 'ZoneName', position: 0 },
-      { name: 'Name', position: 1 },
-      { name: 'RRType', position: 2 },
-    ],
+    params: [{ name: 'ZoneName', position: 0 }, { name: 'Name', position: 1 }, { name: 'RRType' }],
     run: ({ world, on, machine, line, get }) => {
       const zone = get('ZoneName');
       if (!zone) return prompts('ZoneName');
@@ -218,7 +240,7 @@ export const commands: Command[] = [
           (!get('Name') || name === full(get('Name') ?? '', zone)),
       );
       if (records.length === 0)
-        return missing('Get-DnsServerResourceRecord', get('Name') ?? '', zone, line);
+        return missing('Get-DnsServerResourceRecord', get('Name') ?? '', zone, machine, line);
       return {
         objects: {
           items: records.flatMap(([name, { addresses, ttl }]) =>
@@ -250,12 +272,14 @@ export const commands: Command[] = [
     source: `${learn}/dnsserver/add-dnsserverresourcerecorda`,
     on: isDnsServer,
     params: [
-      { name: 'Name', position: 0 },
-      { name: 'ZoneName' },
-      { name: 'IPv4Address' },
+      { name: 'ZoneName', position: 0 },
+      { name: 'Name', position: 1 },
+      { name: 'IPv4Address', position: 2 },
       { name: 'TimeToLive' },
       { name: 'CreatePtr', isSwitch: true },
       { name: 'AllowUpdateAny', isSwitch: true },
+      { name: 'AgeRecord', isSwitch: true },
+      { name: 'PassThru', isSwitch: true },
     ],
     run: ({ machine, all, get }) => {
       const [name, zone] = [get('Name'), get('ZoneName')];
@@ -283,8 +307,8 @@ export const commands: Command[] = [
     on: isDnsServer,
     params: [
       { name: 'ZoneName', position: 0 },
-      { name: 'RRType', position: 1 },
-      { name: 'Name', position: 2 },
+      { name: 'Name', position: 1 },
+      { name: 'RRType', position: 2 },
       { name: 'RecordData', position: 3 },
       { name: 'Force', isSwitch: true },
     ],
@@ -295,7 +319,7 @@ export const commands: Command[] = [
       if (!name) return prompts('Name');
       const key = full(name, zone);
       if (!world.dnsServers?.[machine.ip]?.records[key]) {
-        return missing('Remove-DnsServerResourceRecord', name, zone, line);
+        return missing('Remove-DnsServerResourceRecord', name, zone, machine, line);
       }
       if (!has('Force')) {
         return {
@@ -330,7 +354,11 @@ function full(name: string, zone: string): string {
  */
 export function savedAnswers(machine: Machine) {
   return [
-    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({ name, address, ttl: 0 })),
+    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({
+      name,
+      address,
+      ttl: HOSTS_TTL,
+    })),
     ...Object.entries(machine.dnsCache ?? {}).map(([name, answer]) => ({ name, ...answer })),
   ];
 }
@@ -378,11 +406,11 @@ function prompts(param: string): Output {
   return { text: '', note: `It would stop to ask for ${param}. Give it on the same line instead.` };
 }
 
-function missing(from: string, name: string, zone: string, line: string): Output {
+function missing(from: string, name: string, zone: string, server: Machine, line: string): Output {
   return {
     text: psError({
       from,
-      message: `Failed to get ${name} record in ${zone} zone on this server.`,
+      message: `Failed to get ${name} record in ${zone} zone on ${server.host} server.`,
       line,
       about: `ObjectNotFound: (${name}:root/Microsoft/...rResourceRecord) [${from}], CimException`,
       id: `WIN32 9714,${from}`,

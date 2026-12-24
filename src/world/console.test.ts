@@ -48,12 +48,26 @@ describe('errors', () => {
   });
 });
 
+describe('asking for a name', () => {
+  it('times out where no DNS server lives, instead of saying there’s no such name', () => {
+    expect(say('nslookup lms.centre.test 10.20.4.32').text).toContain('timed-out');
+    expect(say('Resolve-DnsName lms.centre.test -Server 10.20.4.32').text).toContain('timeout');
+    expect(say('nslookup lms.centre.test 8.8.8.8').text).toContain('Non-existent domain');
+  });
+
+  it('finds internet names from any server, and says the answer was passed on', () => {
+    expect(say('nslookup www.example.com').text).toContain('Non-authoritative answer:');
+    expect(say('nslookup lms.centre.test').text).not.toContain('Non-authoritative');
+    expect(say('Resolve-DnsName www.example.com').text).toContain('203.0.113.80');
+  });
+});
+
 describe('pipes', () => {
   it('teach only what’s left on the screen', () => {
     const store = 'Get-ChildItem Cert:\\LocalMachine\\My';
     expect(say(store, 'lms01').observed).toEqual([]);
     expect(say(`${store} | select Subject`, 'lms01').observed).toEqual([]);
-    expect(say(`${store} | select subject, notafter`, 'lms01').observed).toHaveLength(1);
+    expect(say(`${store} | select dnsnamelist, notafter`, 'lms01').observed).toHaveLength(1);
     expect(say(`${store} | fl`, 'lms01').observed).toHaveLength(1);
   });
 });

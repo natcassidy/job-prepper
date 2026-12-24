@@ -54,11 +54,11 @@ const same: Record<string, { on: string; button: string; typed: string[] }> = {
   },
   'reading certificates': {
     on: 'lms01',
-    button: 'Get-ChildItem Cert:\\LocalMachine\\My | Select-Object Subject, NotAfter',
+    button: 'Get-ChildItem Cert:\\LocalMachine\\My | Select-Object DnsNameList, NotAfter',
     typed: [
-      'dir cert:\\localmachine\\my|select subject,notafter',
-      'gci Cert:\\LocalMachine\\My | select-object Subject , NotAfter',
-      'ls Cert:\\LocalMachine\\My | Select Subject,NotAfter',
+      'dir cert:\\localmachine\\my|select DnsNameList, notafter',
+      'gci Cert:\\LocalMachine\\My | select-object DnsNameList, NotAfter',
+      'ls Cert:\\LocalMachine\\My | Select DnsNameList, NotAfter',
     ],
   },
   'reading network settings': {
