@@ -20,8 +20,15 @@ export const commands: Command[] = [
           change: forget(on),
         };
       }
+      if (option === '/displaydns') {
+        const saved = savedAnswers(machine);
+        return {
+          text: `\nWindows IP Configuration\n${saved.map(savedAnswer).join('')}`,
+          observed: saved.map(({ name, address }) => ({ topic: 'dns.saved', on, name, address })),
+        };
+      }
       if (option === '/all') return { text: everything(machine), observed: [servers(on, machine)] };
-      if (option) return { text: '', note: 'This console knows ipconfig, /all and /flushdns.' };
+      if (option) return { text: '', note: 'This console knows /all, /displaydns and /flushdns.' };
       return {
         text: [
           ...['', 'Windows IP Configuration', '', '', 'Ethernet adapter Ethernet:', ''],
@@ -32,6 +39,39 @@ export const commands: Command[] = [
         ].join('\n'),
       };
     },
+  },
+  {
+    name: 'Get-NetIPConfiguration',
+    aliases: ['gip'],
+    summary: 'See a PC’s address, its way out and the DNS server it asks',
+    example: 'Get-NetIPConfiguration',
+    source: 'https://learn.microsoft.com/powershell/module/nettcpip/get-netipconfiguration',
+    params: [
+      { name: 'InterfaceAlias', position: 0 },
+      { name: 'Detailed', isSwitch: true },
+    ],
+    run: ({ on, machine }) => ({
+      text: list([
+        {
+          InterfaceAlias: 'Ethernet',
+          InterfaceIndex: '6',
+          InterfaceDescription: 'Gigabit Ethernet Adapter',
+          'NetProfile.Name': 'centre.test',
+          IPv4Address: machine.ip,
+          IPv6DefaultGateway: '',
+          IPv4DefaultGateway: router(machine),
+          DNSServer: dnsServers(machine).join('\n                       '),
+        },
+      ]),
+      observed: [servers(on, machine)],
+    }),
+  },
+  {
+    name: 'hostname',
+    summary: 'See which computer you’re on',
+    example: 'hostname',
+    source: 'https://learn.microsoft.com/windows-server/administration/windows-commands/hostname',
+    run: ({ machine }) => ({ text: machine.host }),
   },
   {
     name: 'ping',
@@ -155,6 +195,29 @@ function awake(world: Parameters<typeof resolve>[0], ip: string): boolean {
     !!world.listeners?.some((entry) => entry.ip === ip) ||
     Object.values(world.machines ?? {}).some((machine) => machine.ip === ip)
   );
+}
+
+/** What a PC would answer without asking anyone. Lines in its own list are loaded with the rest. */
+function savedAnswers(machine: Machine) {
+  return [
+    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({ name, address, ttl: 0 })),
+    ...Object.entries(machine.dnsCache ?? {}).map(([name, answer]) => ({ name, ...answer })),
+  ];
+}
+
+function savedAnswer({ name, address, ttl }: { name: string; address: string; ttl: number }) {
+  return [
+    '',
+    `    ${name}`,
+    '    ----------------------------------------',
+    `    Record Name . . . . . : ${name}`,
+    '    Record Type . . . . . : 1',
+    `    Time To Live  . . . . : ${ttl}`,
+    '    Data Length . . . . . : 4',
+    '    Section . . . . . . . : Answer',
+    `    A (Host) Record . . . : ${address}`,
+    '',
+  ].join('\n');
 }
 
 function router(machine: Machine): string {

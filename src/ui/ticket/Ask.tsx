@@ -5,6 +5,12 @@ import { Proved } from './Findings';
 import { GuideLine } from './GuideLine';
 import styles from './ticket.module.css';
 
+const about = {
+  hints:
+    'Something else is wrong this time, and you decide what to check. There’s a hint on every screen if you want one.',
+  solo: 'Something else is wrong this time, and there are no check buttons. You have a console on each computer, and help lists its commands.',
+};
+
 /** The first stage: what the caller says, and what they say when asked. */
 export function Ask() {
   const { ticket, cause, run, send, next } = usePlaying();
@@ -18,6 +24,9 @@ export function Ask() {
       <h2 tabIndex={-1} data-focus="panel">
         {name}, {role.toLowerCase()}
       </h2>
+      {run.log.length === 0 && run.round !== 'guided' && (
+        <p className={parts.quiet}>{about[run.round]}</p>
+      )}
       <p className={styles.opening}>“{cause.says}”</p>
 
       {answers.length > 0 && (

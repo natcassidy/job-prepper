@@ -299,6 +299,13 @@ export const ticket: Ticket = {
       shows: { step: 'dns', state: 'broken' },
     },
     {
+      id: 'saved-old',
+      note: `This PC has ${OLD} saved for the site`,
+      means: 'Windows uses a saved answer until it expires, without asking anyone.',
+      highlight: OLD,
+      when: [{ topic: 'dns.saved', on: 'caller', address: OLD }],
+    },
+    {
       id: 'no-own-entry',
       note: 'The PC has no entry of its own for the site',
       means: 'So its answer comes from a saved answer or from a DNS server.',

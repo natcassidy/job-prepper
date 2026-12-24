@@ -35,6 +35,7 @@ export const commands: Command[] = [
     example: 'Get-Content C:\\Windows\\System32\\drivers\\etc\\hosts -Tail 4',
     source:
       'https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-content',
+    paths: ['C:\\Windows\\System32\\drivers\\etc\\hosts'],
     params: [
       { name: 'Path', position: 0 },
       { name: 'Tail', aliases: ['Last'] },

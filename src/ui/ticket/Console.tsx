@@ -1,0 +1,147 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { fact } from '../../engine/learn';
+import type { Entry } from '../../engine/run';
+import { complete } from '../../world/complete';
+import parts from '../parts/parts.module.css';
+import { usePlaying } from './context';
+import styles from './Console.module.css';
+import proved from './ticket.module.css';
+
+type Typed = { entry: Entry; at: number; on: string; command: string };
+
+/** The console of the On your own round: one computer at a time, with everything typed on it. */
+export function Console() {
+  const { ticket, run, send, on, moveTo } = usePlaying();
+  const [line, setLine] = useState('');
+  const [from, setFrom] = useState(0); // `cls` hides everything before this
+  const [back, setBack] = useState(0); // how far back in the history
+  const tab = useRef<{ options: string[]; at: number } | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  const typed: Typed[] = run.log.flatMap((entry, at) =>
+    entry.event.do === 'act' && entry.event.typed && entry.event.action.do === 'run'
+      ? [{ entry, at, on: entry.event.action.on, command: entry.event.action.command }]
+      : [],
+  );
+  const here = typed.filter((each) => each.on === on && each.at >= from);
+  const last = typed.at(-1);
+  const newest = last && last.at === run.log.length - 1 && last.on === on ? last.entry : null;
+  const machines = Object.entries(run.world.machines ?? {});
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new output, new place to scroll to
+  useLayoutEffect(() => {
+    if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
+  }, [run.log.length, on]);
+
+  function write(text: string) {
+    setLine(text);
+    tab.current = null;
+  }
+
+  function enter() {
+    const command = line.trim();
+    write('');
+    setBack(0);
+    if (!command) return;
+    if (/^(cls|clear|clear-host)$/i.test(command)) setFrom(run.log.length);
+    else send({ do: 'act', action: { do: 'run', on, command }, typed: true });
+  }
+
+  function keys(event: React.KeyboardEvent<HTMLInputElement>) {
+    const plain = !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+    if (!plain) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const to = Math.max(0, Math.min(typed.length, back + (event.key === 'ArrowUp' ? 1 : -1)));
+      setBack(to);
+      write(to ? (typed.at(-to)?.command ?? '') : '');
+    } else if (event.key === 'Escape') {
+      write('');
+      setBack(0);
+    } else if (event.key === 'Tab') {
+      const { options, at } = tab.current ?? { options: complete(run.world, on, line), at: -1 };
+      const found = options[(at + 1) % options.length];
+      if (!found) return; // nothing to add, so Tab moves on as usual
+      event.preventDefault();
+      setLine(found);
+      tab.current = options.length > 1 ? { options, at: (at + 1) % options.length } : null;
+    }
+  }
+
+  return (
+    <div>
+      <div className={styles.console}>
+        <div className={styles.head}>
+          <label htmlFor={`${id}on`}>Computer</label>
+          <select id={`${id}on`} value={on} onChange={({ target }) => moveTo(target.value)}>
+            {machines.map(([key, machine]) => (
+              <option key={key} value={key}>
+                {machine.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so it has to take focus */}
+        <div ref={screen} className={styles.screen} role="log" aria-label="Output" tabIndex={0}>
+          {here.map(({ entry, at, command }) => (
+            <pre key={at}>
+              <span className={styles.typed}>PS&gt; {command}</span>
+              {'\n'}
+              {text(entry)}
+            </pre>
+          ))}
+        </div>
+        <form
+          className={styles.line}
+          onSubmit={(event) => {
+            event.preventDefault();
+            enter();
+          }}
+        >
+          <label htmlFor={id}>
+            PS&gt;<span className={parts.hidden}> Command</span>
+          </label>
+          <input
+            id={id}
+            data-focus="console"
+            value={line}
+            onChange={({ target }) => write(target.value)}
+            onKeyDown={keys}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            aria-describedby={`${id}keys`}
+          />
+          <button type="submit">Run</button>
+        </form>
+      </div>
+      <div className={proved.proved} role="status">
+        {newest?.reply.is === 'held' && (
+          <p>
+            <b>That would change something.</b> What do you think is wrong first? Name the cause, and
+            you can run it from Fix.
+          </p>
+        )}
+        {newest?.shown[0]?.note && <p>{newest.shown[0].note}</p>}
+        {newest && 'fresh' in newest.reply && newest.reply.fresh.length > 0 && (
+          <p>
+            <b>In your notes now:</b>{' '}
+            {newest.reply.fresh.map((each) => fact(ticket, each).note).join('. ')}.
+          </p>
+        )}
+      </div>
+      <p id={`${id}keys`} className={styles.keys}>
+        help lists the commands. Tab finishes a word, ↑ brings back the last line and Esc clears it.
+      </p>
+    </div>
+  );
+}
+
+function text(entry: Entry): string {
+  return entry.shown
+    .map(({ show }) => (show.as === 'terminal' ? show.text.replace(/\s+$/, '') : ''))
+    .join('\n');
+}

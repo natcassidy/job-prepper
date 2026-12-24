@@ -4,6 +4,7 @@ import { bind } from './powershell/bind';
 import { notRecognized } from './powershell/errors';
 import { type Column, list, realName, table } from './powershell/format';
 import { parse, type Stage } from './powershell/parse';
+import { real } from './real';
 
 // Each file adds its own commands, so a new one never means editing a shared list.
 const files = import.meta.glob<{ commands: Command[] }>(['./commands/*.ts', '!**/*.test.ts'], {
@@ -42,6 +43,15 @@ export function type(world: World, on: string, typed: string): Ran {
   const command = find(first.name, commandsOn(world, on));
   if (!command) {
     const elsewhere = find(first.name, all);
+    // Never call a real command unknown. That would teach something false.
+    if (!elsewhere && real.has(first.name.toLowerCase().replace(/\.exe$/, ''))) {
+      return {
+        text: '',
+        observed: [],
+        known: false,
+        note: `${first.name} is a real command, but this console doesn’t have it. Type help for what works here.`,
+      };
+    }
     return {
       text: notRecognized(first.name, line),
       observed: [],

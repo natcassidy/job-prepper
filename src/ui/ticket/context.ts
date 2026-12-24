@@ -4,15 +4,20 @@ import type { Next } from '../../engine/moves';
 import type { Event, Run } from '../../engine/run';
 
 /** Where focus goes next. Whatever should take it carries the same name in `data-focus`. */
-export type Focus = 'panel' | 'answer' | 'output' | 'reply';
+export type Focus = 'panel' | 'answer' | 'output' | 'reply' | 'console' | 'help';
 
 export interface Playing {
   ticket: Ticket;
   cause: Cause;
   run: Run;
   send: (event: Event, focus?: Focus) => void;
-  /** The next move, in the Guided round. Everywhere else the learner decides. */
+  /** The next move, in the Guided round or after “Show me”. Otherwise the learner decides. */
   next: Next | null;
+  /** On your own: commands are typed, and there are no check buttons. */
+  typing: boolean;
+  /** The computer the console is on, by its key in the world. */
+  on: string;
+  moveTo: (on: string) => void;
   /** The log entry the learner chose to look back at, from their notes. */
   view: number | null;
   look: (entry: number) => void;

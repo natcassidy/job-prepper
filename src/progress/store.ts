@@ -1,5 +1,5 @@
 import type { Round } from '../engine/contract';
-import type { Run, WriteUp } from '../engine/run';
+import { helped, type Run, type WriteUp } from '../engine/run';
 
 /**
  * Everything the app keeps, under one key in the learner's browser.
@@ -12,7 +12,7 @@ export interface Saved {
   current: Record<string, Run>; // unfinished runs, by ticket
   runs: Finished[]; // oldest first
   writeUps: SavedWriteUp[];
-  settings: Record<string, never>;
+  settings: { shortcuts?: false }; // single-key shortcuts can be turned off
 }
 
 /** A finished run is kept as its result. Only an unfinished one keeps its log. */
@@ -154,7 +154,7 @@ export function finish(run: Run, at: string) {
       cause,
       round,
       at,
-      helped: log.some((entry) => entry.reply.is === 'hinted'),
+      helped: helped(run),
       wrong: log.filter((entry) => entry.reply.is === 'wrong').length,
     };
     return {
