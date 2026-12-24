@@ -26,7 +26,7 @@ The full ticket is written: `src/tickets/site-wont-open.ts`. This page is the th
 - Chrome's wording and codes come from Chromium's own text. Edge says "Hmm… can't reach this page" instead.
 - Browsers check the certificate's list of names and ignore its subject, so the check shows the list. [Eric Lawrence](https://textslashplain.com/2017/03/10/chrome-deprecates-subject-cn-matching/)
 
-The pages on learn.microsoft.com were read in full in session 6. The two blogs, and what Chrome and Edge say, are from search extracts.
+The pages on learn.microsoft.com were opened in session 6, and each line checked against them. The two blogs, and what Chrome and Edge say, are from search extracts.
 
 ## Not confirmed
 

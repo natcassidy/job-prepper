@@ -36,7 +36,7 @@ Briefs are in `docs/sessions/`.
 - What each playtest changed is in `docs/decisions.md`, from D21 on.
 - Renaming an id in a ticket breaks unfinished runs. Changing its wording doesn't. See D20.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
-- learn.microsoft.com opens from the build machine now, and the pages the first two tickets rest on have been read. Most other sites still don't, including Microsoft's support pages. Each ticket's brief says what that left open.
+- learn.microsoft.com opens from the build machine now, and the first two tickets have been checked against its pages. Most other sites still don't, including Microsoft's support pages. Each ticket's brief says what that left open.
 
 ## Questions for the owner
 

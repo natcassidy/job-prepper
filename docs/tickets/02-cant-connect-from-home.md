@@ -30,7 +30,7 @@ One check, opening the certificate the server shows, decides all three. All thre
 
 ## Checked
 
-The pages on learn.microsoft.com were read in full. Richard Hicks's blog and Microsoft's list of roots were read as search extracts.
+The pages on learn.microsoft.com were opened, and each line checked against them. Richard Hicks's blog and Microsoft's list of roots were read as search extracts.
 
 - **What each code means:** `0x800B0101` the certificate has expired, `0x800B0109` the issuer's root isn't installed on the client, `0x800B010F` the name doesn't match. The issuer has to be in the *computer's* store, and joining the domain normally puts it there. [Microsoft RRAS blog](https://learn.microsoft.com/en-us/archive/blogs/rrasblog/how-to-debug-sstp-specific-connection-failures)
 - **The words for each code,** letter for letter: [the three certificate ones](https://learn.microsoft.com/en-us/windows/win32/com/com-error-codes-4), [a refused connection](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1000-1299-) and [a name that isn't found](https://learn.microsoft.com/en-us/windows/win32/rras/routing-and-remote-access-error-codes)
