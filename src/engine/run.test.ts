@@ -4,6 +4,7 @@ import { next } from './moves';
 import {
   checkOf,
   type Event,
+  fits,
   goals,
   helped,
   known,
@@ -201,9 +202,16 @@ describe('a saved run', () => {
       ...prove,
       { do: 'close' },
       { do: 'write', writeUp: { cause: 'a', fix: 'b', prevent: 'c', ticked: [0] } },
+      { do: 'compare' },
     );
-    expect(done.writeUp?.ticked).toEqual([0]);
+    expect(done).toMatchObject({ writeUp: { cause: 'a', ticked: [0] }, compared: true });
   });
+});
+
+it('notices when a ticket has changed under a saved run', () => {
+  expect(fits(ticket, named)).toBe(true);
+  expect(fits({ ...ticket, facts: ticket.facts.slice(12) }, named)).toBe(false);
+  expect(fits({ ...ticket, causes: [] }, named)).toBe(false);
 });
 
 describe('hints', () => {

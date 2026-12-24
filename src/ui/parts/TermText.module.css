@@ -1,0 +1,35 @@
+.word {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.word:hover {
+  text-decoration-style: solid;
+}
+
+.box {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
+  margin: 0;
+  padding: var(--gap-2) var(--gap-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
+  font-size: var(--text-small);
+}
+
+.box b,
+.box span {
+  display: block;
+}

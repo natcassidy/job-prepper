@@ -9,7 +9,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 |---|---|---|---|
 | 1 | Foundation | Done, 2026-12-24, [PR 1](https://github.com/natcassidy/job-prepper/pull/1) | Open the empty app |
 | 2 | Engine | In progress | Nothing new to see |
-| 3 | First playable ticket | Not started | **Play the first ticket, Guided round** |
+| 3 | First playable ticket | In progress | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Not started | Play the first ticket in all three rounds |
 | 5 | The classroom | Not started | Play the projector ticket |
 | 6 | Connecting from home | Not started | Play the VPN ticket |

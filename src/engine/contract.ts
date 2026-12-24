@@ -99,7 +99,7 @@ export interface Ticket {
   caller: { name: string; role: string };
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
   steps: Step[];
-  questions: { id: string; text: string }[];
+  questions: { id: string; text: string; why: string }[]; // `why` is what asking it tells you
   facts: Fact[];
   decoys: { id: string; label: string }[]; // causes that are offered but never true here
   fixes: Fix[];

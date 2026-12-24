@@ -1,26 +1,35 @@
 import { Notebook } from './notebook/Notebook';
-import { parseRoute, useHash } from './route';
+import { parseRoute, type Route, useHash } from './route';
 import { ErrorBoundary } from './shell/ErrorBoundary';
 import { Header } from './shell/Header';
 import styles from './shell/shell.module.css';
 import { Unknown } from './shell/Unknown';
+import { Ticket } from './ticket/Ticket';
 import { Today } from './today/Today';
 
-const screens = { today: Today, notebook: Notebook, unknown: Unknown };
+function screen(route: Route) {
+  switch (route.page) {
+    case 'today':
+      return <Today />;
+    case 'notebook':
+      return <Notebook />;
+    case 'ticket':
+      return <Ticket ticket={route.ticket} />;
+    case 'unknown':
+      return <Unknown />;
+  }
+}
 
 export function App() {
   const hash = useHash();
-  const { page } = parseRoute(hash);
-  const Screen = screens[page];
+  const route = parseRoute(hash);
 
   return (
     <>
-      <Header page={page} />
+      <Header page={route.page} />
       <main className={styles.main}>
         {/* The key means that going somewhere else always clears an error. */}
-        <ErrorBoundary key={hash}>
-          <Screen />
-        </ErrorBoundary>
+        <ErrorBoundary key={hash}>{screen(route)}</ErrorBoundary>
       </main>
     </>
   );

@@ -1,0 +1,126 @@
+import type { StepState } from '../../engine/contract';
+import { fact } from '../../engine/learn';
+import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
+import { Icon } from '../parts/Icon';
+import parts from '../parts/parts.module.css';
+import { TermText } from '../parts/TermText';
+import { usePlaying } from './context';
+import { Findings } from './Findings';
+import { GuideLine } from './GuideLine';
+import styles from './ticket.module.css';
+
+/** The second stage: one step of the chain, its checks, and what the last one showed. */
+export function Check() {
+  const { ticket, run, send, next, view } = usePlaying();
+  const step = stepOf(ticket, run.step);
+  if (!step) return null;
+
+  const isHere = (entry: Entry) =>
+    entry.event.do === 'act' &&
+    entry.shown.some((shown) => step.checks.some((check) => same(check.action, shown.action)));
+  const chosen = view === null ? undefined : run.log[view];
+  const latest = chosen && isHere(chosen) ? chosen : run.log.findLast(isHere);
+
+  return (
+    <>
+      <div>
+        <h2 tabIndex={-1} data-focus="panel">
+          {step.label}
+        </h2>
+        <p className={parts.quiet}>
+          <TermText>{step.about}</TermText>
+        </p>
+      </div>
+
+      {latest && (
+        <section
+          key={run.log.indexOf(latest)}
+          tabIndex={-1}
+          data-focus="output"
+          aria-label={`Result: ${step.checks.find((check) => same(check.action, latest.shown[0]?.action))?.label}`}
+        >
+          <Findings entry={latest} />
+        </section>
+      )}
+
+      <GuideLine />
+      <fieldset className={styles.group}>
+        <legend>Checks for this step</legend>
+        <div className={parts.row}>
+          {step.checks.map((check) => {
+            const isNext = next?.move === 'check' && next.check === check.id;
+            const done = ran(run, check.action);
+            return (
+              <button
+                key={check.id}
+                type="button"
+                className={isNext ? parts.mainButton : parts.button}
+                onClick={() => send({ do: 'act', action: check.action }, 'output')}
+              >
+                {done && (
+                  <span className={isNext ? undefined : styles.done}>
+                    <Icon name="working" />
+                    <span className={parts.hidden}>Done:</span>
+                  </span>
+                )}
+                {check.label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <Judge step={step.id} />
+    </>
+  );
+}
+
+/** Marks the step. Without evidence, says what would settle it. */
+function Judge({ step }: { step: string }) {
+  const { ticket, run, send, next } = usePlaying();
+  const marked = run.marks[step];
+  const last = run.log.at(-1);
+  const refused =
+    last?.event.do === 'mark' && last.event.step === step && last.reply.is === 'no-evidence'
+      ? last.reply
+      : null;
+
+  const choice = (as: StepState, label: string) => {
+    const isNext = next?.move === 'mark' && next.step === step && next.as === as;
+    const on = marked === as;
+    return (
+      <button
+        type="button"
+        className={isNext ? parts.mainButton : parts.button}
+        aria-pressed={on}
+        data-state={as}
+        onClick={() => send({ do: 'mark', step, as: on ? null : as })}
+      >
+        <Icon name={as} />
+        {label}
+      </button>
+    );
+  };
+
+  return (
+    <div className={styles.judge}>
+      <p id="judge">Is this step working?</p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset can't sit on one line with its question */}
+      <div className={parts.row} role="group" aria-labelledby="judge">
+        {choice('working', 'Working')}
+        {choice('broken', 'Broken')}
+      </div>
+      <p className={styles.reply} role="status">
+        {refused && (
+          <>
+            <b>What tells you that?</b>{' '}
+            {refused.against
+              ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
+              : refused.try
+                ? `Nothing in your notes shows it yet. “${checkOf(ticket, refused.try).label}” would settle it.`
+                : 'Nothing in your notes shows it. The answer is in another step.'}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

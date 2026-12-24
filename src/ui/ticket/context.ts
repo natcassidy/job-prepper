@@ -1,0 +1,30 @@
+import { createContext, useContext } from 'react';
+import type { Cause, Ticket } from '../../engine/contract';
+import type { Next } from '../../engine/moves';
+import type { Event, Run } from '../../engine/run';
+
+/** Where focus goes next. Whatever should take it carries the same name in `data-focus`. */
+export type Focus = 'panel' | 'answer' | 'output' | 'reply';
+
+export interface Playing {
+  ticket: Ticket;
+  cause: Cause;
+  run: Run;
+  send: (event: Event, focus?: Focus) => void;
+  /** The next move, in the Guided round. Everywhere else the learner decides. */
+  next: Next | null;
+  /** The log entry the learner chose to look back at, from their notes. */
+  view: number | null;
+  look: (entry: number) => void;
+  /** The cause and notes picked so far, kept while the learner goes back to check something. */
+  picked: { cause: string; proof: string[] };
+  pick: (picked: Playing['picked']) => void;
+}
+
+export const PlayingContext = createContext<Playing | null>(null);
+
+export function usePlaying(): Playing {
+  const playing = useContext(PlayingContext);
+  if (!playing) throw new Error('used outside a ticket');
+  return playing;
+}

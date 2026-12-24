@@ -148,10 +148,26 @@ export const ticket: Ticket = {
   ],
 
   questions: [
-    { id: 'who', text: 'Is it only you, or other people too?' },
-    { id: 'when', text: 'When did it last work?' },
-    { id: 'message', text: 'What does the screen say?' },
-    { id: 'changed', text: 'Has anything changed on your computer?' },
+    {
+      id: 'who',
+      text: 'Is it only you, or other people too?',
+      why: 'One person points to their computer or account. One room points to what that room shares. Everyone points to something they all use, such as a server.',
+    },
+    {
+      id: 'when',
+      text: 'When did it last work?',
+      why: 'If it used to work, something changed since then. Knowing when tells you which changes to look at.',
+    },
+    {
+      id: 'message',
+      text: 'What does the screen say?',
+      why: 'The exact words tell you how far the computer got before it gave up.',
+    },
+    {
+      id: 'changed',
+      text: 'Has anything changed on your computer?',
+      why: 'People don’t always think to mention a change. Ask, then check it yourself.',
+    },
   ],
 
   facts: [
@@ -440,12 +456,12 @@ export const ticket: Ticket = {
 
   goal: [
     {
-      label: 'The caller can open the site',
+      label: 'Open the site on the caller’s computer',
       action: { do: 'look', at: `caller/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'caller', site: NAME, ok: true },
     },
     {
-      label: 'So can Priya',
+      label: 'Open the site on Priya’s laptop',
       action: { do: 'look', at: `priya/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'priya', site: NAME, ok: true },
     },

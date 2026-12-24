@@ -32,7 +32,8 @@ export interface Run {
   changedAt: number; // the log's length when the world last changed
   hint: { about: string; level: Level } | null;
   closed: boolean;
-  writeUp: WriteUp | null;
+  writeUp: WriteUp; // saved as it's typed
+  compared: boolean; // true once the model answer has been shown beside it
 }
 
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
@@ -69,7 +70,8 @@ export type Event =
   | { do: 'undo'; entry: number }
   | { do: 'hint' }
   | { do: 'close' }
-  | { do: 'write'; writeUp: WriteUp };
+  | { do: 'write'; writeUp: WriteUp }
+  | { do: 'compare' };
 
 /** What came back. The interface turns these into words. */
 export type Reply =
@@ -89,7 +91,7 @@ export type Reply =
   | { is: 'not-proven' }
   | { is: 'harm'; fix: string }
   | { is: 'closed' }
-  | { is: 'written' };
+  | { is: 'compared' };
 
 export interface Entry {
   event: Event;
@@ -125,7 +127,8 @@ export function start(ticket: Ticket, cause: string, round: Round): Run {
     changedAt: 0,
     hint: null,
     closed: false,
-    writeUp: null,
+    writeUp: { cause: '', fix: '', prevent: '', ticked: [] },
+    compared: false,
   };
 }
 
@@ -138,11 +141,11 @@ export function broken(ticket: Ticket, cause: Cause): World {
 
 /** The next run. An event that makes no sense here returns the same object. */
 export function play(ticket: Ticket, run: Run, event: Event): Run {
-  if (event.do === 'write') {
-    if (!run.closed) return run;
-    return add({ ...run, writeUp: event.writeUp }, event, { is: 'written' });
+  if (run.closed) {
+    if (event.do === 'write') return { ...run, writeUp: event.writeUp };
+    if (event.do !== 'compare' || run.compared) return run;
+    return add({ ...run, compared: true }, event, { is: 'compared' });
   }
-  if (run.closed) return run;
 
   switch (event.do) {
     case 'go':
@@ -171,7 +174,23 @@ export function play(ticket: Ticket, run: Run, event: Event): Run {
     }
     case 'close':
       return close(ticket, run, event);
+    default:
+      return run;
   }
+}
+
+/** False when the ticket has changed so much that a saved run no longer makes sense. */
+export function fits(ticket: Ticket, run: Run): boolean {
+  const cause = ticket.causes.find(({ id }) => id === run.cause);
+  const has = (items: { id: string }[], id: string) => items.some((item) => item.id === id);
+  return (
+    !!cause &&
+    has(ticket.steps, run.step) &&
+    Object.keys(run.marks).every((step) => has(ticket.steps, step)) &&
+    run.notes.every((note) => has(ticket.facts, note.fact)) &&
+    asked(run).every((question) => has(ticket.questions, question)) &&
+    run.fixes.every(({ fix }) => !fix || has(ticket.fixes, fix))
+  );
 }
 
 type Of<Kind extends Event['do']> = Extract<Event, { do: Kind }>;

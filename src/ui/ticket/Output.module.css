@@ -1,0 +1,106 @@
+.console {
+  overflow: hidden;
+  border-radius: var(--round-panel);
+  background: var(--term);
+  color: var(--term-ink);
+}
+
+.console p {
+  padding: 8px 14px;
+  border-bottom: 1px solid #2b2f34;
+  color: var(--term-dim);
+  font-size: var(--text-tiny);
+}
+
+.console pre {
+  position: relative; /* so a mark's offset is measured from here */
+  overflow-x: auto;
+  padding: 14px;
+  font: var(--text-small) / 1.55 var(--mono);
+}
+
+.console pre:focus-visible {
+  outline: 3px solid #a3a8ff;
+  outline-offset: -3px;
+}
+
+.typed {
+  color: var(--term-dim);
+}
+
+.console mark {
+  margin: 0 -3px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--term-mark);
+  color: var(--term-ink);
+}
+
+.browser,
+.document {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.browser mark,
+.document mark {
+  margin: 0 -3px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--mark);
+  color: var(--ink);
+}
+
+.address {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bench);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.sheet,
+.document {
+  padding: 14px;
+}
+
+.sheet {
+  display: grid;
+  gap: 6px;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.code {
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.document dl {
+  display: grid;
+  gap: var(--gap-1);
+  margin: var(--gap-1) 0 0;
+}
+
+.document dt {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.document dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: var(--gap-1);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
