@@ -42,9 +42,19 @@ export function ask(world: World, server: string | undefined, name: string): Ans
   return { addresses: outside ? [outside] : [], ttl: outside ? 300 : 0, from: 'elsewhere' };
 }
 
-/** Names ignore case and a dot at the end. */
+/** Names ignore case and a dot at the end. Windows adds the centre's own ending to a short name. */
 export function clean(name: string): string {
-  return name.toLowerCase().replace(/\.$/, '');
+  const plain = name.toLowerCase().replace(/\.$/, '');
+  return /[.:]/.test(plain) || !plain ? plain : `${plain}.${SUFFIX}`;
+}
+
+/** What `ipconfig` calls the connection-specific DNS suffix. */
+export const SUFFIX = 'centre.test';
+
+/** True when a name is made up, or mistyped: no DNS server in the story has it. */
+export function isUnheard(world: World, name: string): boolean {
+  const known = [internet, ...Object.values(world.dnsServers ?? {}).map((each) => each.records)];
+  return !known.some((names) => pick(names as Record<string, unknown>, name));
 }
 
 function pick<T>(from: Record<string, T> | undefined, name: string): T | undefined {

@@ -219,12 +219,21 @@ function Repair() {
 }
 
 function RepairReply() {
-  const reply = usePlaying().run.log.at(-1)?.reply.is;
+  const { ticket, run } = usePlaying();
+  const reply = run.log.at(-1)?.reply.is;
+  const states = goals(ticket, run);
+  const left = states.includes('passing') && ticket.goal.find((_, i) => states[i] !== 'passing');
   if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
   return (
     <div className={styles.message} tabIndex={-1} data-focus="reply">
       {reply === 'undone' && <p>Undone. Everything is back as it was before that change.</p>}
-      {reply === 'not-proven' && (
+      {reply === 'not-proven' && left && (
+        <p>
+          <b>Nearly.</b> It works where it failed. {left.why} There’s one more to see: “{left.label}
+          ”.
+        </p>
+      )}
+      {reply === 'not-proven' && !left && (
         <p>
           <b>Not yet.</b> Run what failed at the start, and see it work, before you close the
           ticket.

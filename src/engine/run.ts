@@ -35,6 +35,7 @@ export interface Run {
   writeUp: WriteUp; // saved as it's typed
   compared: boolean; // true once the model answer has been shown beside it
   showing?: true; // the learner asked to be shown the rest
+  on?: string; // the computer the console is on, by its key in the world
 }
 
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
@@ -63,6 +64,7 @@ export interface WriteUp {
 export type Event =
   | { do: 'go'; stage: Stage }
   | { do: 'open'; step: string }
+  | { do: 'move'; to: string } // the console, to another computer
   | { do: 'ask'; question: string }
   | { do: 'act'; action: Action; typed?: true }
   | { do: 'mark'; step: string; as: StepState | null }
@@ -155,6 +157,8 @@ export function play(ticket: Ticket, run: Run, event: Event): Run {
       return event.stage === 'write' ? run : { ...run, stage: event.stage };
     case 'open':
       return stepOf(ticket, event.step) ? { ...run, step: event.step } : run;
+    case 'move':
+      return run.world.machines?.[event.to] ? { ...run, on: event.to } : run;
     case 'ask':
       return ask(ticket, run, event);
     case 'act':

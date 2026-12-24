@@ -33,7 +33,11 @@ export function Today() {
         </Page>
       ) : first && next ? (
         <Page title={saved.runs.length < 3 ? 'Same complaint, different cause' : 'Keep it fresh'}>
-          <p className={parts.reading}>{after[next.round]}</p>
+          <p className={parts.reading}>
+            {saved.runs.length < 3
+              ? after[next.round]
+              : 'You’ve seen all three faults. This time it could be any of them, so go by what you find.'}
+          </p>
           <Offer ticket={first} round={next.round} label="Start" />
         </Page>
       ) : (
@@ -54,13 +58,13 @@ const after: Record<Round, string> = {
   guided: '',
   hints:
     'The next round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
-  solo: 'This round has the same caller and a different fault again. You type the commands yourself. Hints are still there.',
+  solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',
 };
 
 const about: Record<Round, string> = {
   guided: 'Guided: every step is explained.',
   hints: 'With hints: you choose what to check.',
-  solo: 'On your own: you type the commands.',
+  solo: 'On your own: you type the checks.',
 };
 
 function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: string }) {

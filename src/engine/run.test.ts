@@ -183,7 +183,40 @@ describe('fixing and closing', () => {
   });
 });
 
+describe('typing the wrong name', () => {
+  it('leaves nothing in the notes, and says to check the spelling', () => {
+    const run = doing(guided, type('Resolve-DnsName lsm.centre.test'), type('nslookup lsm'));
+    // The last line does show which server this PC asks, and that's true whatever was asked.
+    expect(known(run)).toEqual(['asks-inside']);
+    expect(run.log.map(({ shown }) => shown[0]?.note?.includes('spelling'))).toEqual([true, true]);
+  });
+
+  it('still counts the short name, because Windows adds the rest', () => {
+    expect(known(doing(guided, type('Resolve-DnsName LMS')))).toContain('answer-old');
+  });
+});
+
 describe('typed fixes', () => {
+  it('aren’t finished while a second computer still has the fault', () => {
+    const reset = 'Set-DnsClientServerAddress Ethernet -ResetServerAddresses';
+    const solo = doing(start(ticket, 'outside-dns', 'solo'), type('nslookup lms.centre.test'), {
+      do: 'name',
+      cause: 'outside-dns',
+      proof: ['asks-outside', 'answer-none'],
+    });
+    const seen = doing(solo, type('Resolve-DnsName lms.centre.test'));
+    const one = doing({ ...seen, named: { proof: [] } }, type(reset), ...prove);
+    expect(goals(ticket, one)).toEqual(['passing', 'failing']);
+    const both = doing(
+      { ...seen, named: { proof: [] } },
+      type(reset),
+      type(reset, 'other'),
+      ...prove,
+    );
+    expect(goals(ticket, both)).toEqual(['passing', 'passing']);
+    expect(both.fixes.map((each) => each.fix)).toEqual(['reset-dns']);
+  });
+
   it('are held until the cause is named', () => {
     const run = doing(found, type('ipconfig /flushdns'));
     expect(reply(run)?.is).toBe('held');
@@ -225,6 +258,12 @@ it('notices when a ticket has changed under a saved run', () => {
 });
 
 describe('hints', () => {
+  it('go straight to naming once the notes prove it, however they were found', () => {
+    const lines = ['nslookup lms', 'Resolve-DnsName lms'].map((line) => type(line));
+    const run = doing(start(ticket, 'outside-dns', 'solo'), ...lines);
+    expect(next(ticket, run)).toEqual({ move: 'name' });
+  });
+
   it('go one level further each time, and start again on a new move', () => {
     const levels = (run: Run) =>
       run.log.flatMap(({ reply: r }) => (r.is === 'hinted' ? [r.level] : []));

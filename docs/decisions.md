@@ -166,3 +166,45 @@ Session 3, after the first playtest.
 **Because:** the reason came first, and the playtester acted on the reason.
 **Instead of:** the reason alone.
 **To undo:** easy.
+
+## D23. Hints come from the next useful move
+Session 4. Your call in the brief.
+**Decided:** each press of Hint goes one level further on the same move: a nudge, something narrower, then the exact thing to do. Once a learner's notes prove a cause, the hint is to name it, however they got there. “Show me the rest” turns the run into a guided one from that point.
+**Because:** the engine already knows the next move, so most hints need no extra writing and can't go out of date.
+**Instead of:** hand-written hints for every check in every round.
+**To undo:** easy.
+
+## D24. What the console will and won't do
+Session 4.
+**Decided:** it says when a real command is missing, instead of calling it unknown. Tab finishes commands, parameters and paths, but never a name, an address or a service. Its own remarks sit under the line they belong to and stay there. A mistyped name says so and adds no note. The prompt names the computer, the way a remote PowerShell session does.
+**Because:** calling a real command unknown would teach something false, and completing an address would give away what to look for. The second playtester lost remarks that disappeared, collected a false note from a typing slip, and typed on the wrong computer.
+**Instead of:** a fuller imitation of PowerShell.
+**To undo:** easy.
+
+## D25. On your own explains nothing until the end
+Session 4.
+**Decided:** results aren't highlighted or explained, and there's no “Ask why”. New notes are still listed. The explanations come in the review, beside what the learner did.
+**Because:** a highlight says which part matters, and working that out is the skill in this round.
+**Instead of:** the same output as the other rounds.
+**To undo:** easy.
+
+## D26. A typed change waits for a cause
+Session 4. The rule was already in the plan. This is how it looks.
+**Decided:** a command that would change something is held, and the reply asks what's wrong first. Once the cause is named, Fix offers to run it. The fix cards are still there in this round, with their buttons.
+**Because:** the held command was often right, so making someone type it again would feel like a punishment. The cards show the risk of each change and how to undo it, which a console doesn't.
+**Instead of:** refusing it, or hiding the cards.
+**To undo:** easy.
+
+## D27. Every fix is seen on a second computer
+Session 4, after the second playtest. Changes the first ticket.
+**Decided:** the ticket's second check runs on a computer that shares whatever is broken. If one is fixed and the other isn't, the ticket stays open.
+**Because:** it used to be a laptop that had never failed in some rounds, so it proved nothing. Both the playtester and the fact-checker said so.
+**Instead of:** saying in the write-up that other computers need the change too.
+**To undo:** easy.
+
+## D28. The last new fault can be guessed
+Session 4. A known limit.
+**Decided:** leave it, and add another wrong answer to the first ticket's list. After the three rounds, any of the faults can come back, and the app says so.
+**Because:** each round has a cause of its own, so by the third a careful player has crossed two off. The evidence step still makes them prove it.
+**Instead of:** more causes per ticket, which would be a lot of writing for one guess.
+**To undo:** easy.

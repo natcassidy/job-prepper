@@ -31,6 +31,14 @@ export function commandsOn(world: World, on: string): Command[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** `ipconfig/all` works in the old Command Prompt, but PowerShell needs the space. */
+function space(typed: string, world: World, on: string): string | undefined {
+  const [, name = '', option = ''] = /^([\w-]+)(\/\w+)$/.exec(typed) ?? [];
+  return find(name, commandsOn(world, on))
+    ? `PowerShell needs a space before the option: ${name} ${option}`
+    : undefined;
+}
+
 /** Types one line on one machine. */
 export function type(world: World, on: string, typed: string): Ran {
   const machine = world.machines?.[on];
@@ -58,7 +66,7 @@ export function type(world: World, on: string, typed: string): Ran {
       known: false,
       note: elsewhere
         ? `${machine.label} doesn’t have that command. Another machine might.`
-        : tryHelp,
+        : (space(first.name, world, on) ?? tryHelp),
     };
   }
 

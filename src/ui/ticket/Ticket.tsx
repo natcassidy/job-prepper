@@ -76,7 +76,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
   const screen = useRef<HTMLDivElement>(null);
   const next = isGuided(run) ? nextMove(ticket, run) : null;
   const typing = run.round === 'solo' && !next;
-  const [on, moveTo] = useState(() => lastOn(run));
+  const on = run.on ?? lastOn(run);
+  const moveTo = (to: string) => send({ do: 'move', to });
 
   // After the screen has changed, so there's something to move to.
   useEffect(() => {
@@ -95,7 +96,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     if (after !== before) store.update(keep(after));
     if (event.do !== 'write') setView(null);
     // A stage that has just been unlocked opens at its top.
-    if (focus) setTarget({ focus: after.stage === before.stage ? focus : 'panel' });
+    const opened = after.stage !== before.stage || !!after.named !== !!before.named;
+    if (focus) setTarget({ focus: opened ? 'panel' : focus });
   }
 
   function look(entry: number) {

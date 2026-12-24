@@ -25,6 +25,7 @@ const same: Record<string, { on: string; button: string; typed: string[] }> = {
       `Resolve-DnsName “${NAME}”`,
       `Resolve-DnsName –Name ‘${NAME}’`,
       `PS C:\\Users\\dana> Resolve-DnsName ${NAME}`,
+      `[LT-DANA]: PS> Resolve-DnsName ${NAME}`,
     ],
   },
   'testing a port': {
@@ -102,6 +103,10 @@ describe('Tab', () => {
       expect(tab(line), line).toEqual([]);
     }
   });
+});
+
+it('says when PowerShell needs a space', () => {
+  expect(type(world, 'caller', 'ipconfig/all').note).toContain('ipconfig /all');
 });
 
 it('calls a real command real when it isn’t one of ours', () => {

@@ -29,6 +29,7 @@ export function Console() {
   const last = typed.at(-1);
   const newest = last && last.at === run.log.length - 1 && last.on === on ? last.entry : null;
   const machines = Object.entries(run.world.machines ?? {});
+  const host = run.world.machines?.[on]?.host;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new output, new place to scroll to
   useLayoutEffect(() => {
@@ -88,9 +89,16 @@ export function Console() {
           {here.map(({ entry, at, command }) => (
             <div key={at}>
               <code>
-                PS&gt; <Command>{command}</Command>
+                [{host}]: PS&gt; <Command>{command}</Command>
               </code>
-              <pre>{text(entry)}</pre>
+              <pre data-wrap={/^\s*(help|man|get-help)\b/i.test(command)}>{text(entry)}</pre>
+              {entry.reply.is === 'held' && (
+                <p>
+                  That would change something, so it hasn’t run. What do you think is wrong first?
+                  Name the cause, and you can run it from Fix.
+                </p>
+              )}
+              {entry.shown[0]?.note && <p>{entry.shown[0].note}</p>}
             </div>
           ))}
         </div>
@@ -102,7 +110,7 @@ export function Console() {
           }}
         >
           <label htmlFor={id}>
-            PS&gt;<span className={parts.hidden}> Command</span>
+            [{host}]: PS&gt;<span className={parts.hidden}> Command</span>
           </label>
           <input
             id={id}
@@ -121,13 +129,6 @@ export function Console() {
         </form>
       </div>
       <div className={proved.proved} role="status">
-        {newest?.reply.is === 'held' && (
-          <p>
-            <b>That would change something.</b> What do you think is wrong first? Name the cause,
-            and you can run it from Fix.
-          </p>
-        )}
-        {newest?.shown[0]?.note && <p>{newest.shown[0].note}</p>}
         {newest && 'fresh' in newest.reply && newest.reply.fresh.length > 0 && (
           <p>
             <b>In your notes now:</b>{' '}

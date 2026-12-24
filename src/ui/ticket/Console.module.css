@@ -34,6 +34,7 @@
 
 .screen {
   overflow: auto;
+  scrollbar-color: #757c84 transparent;
   max-height: 24rem;
   padding: 14px;
   font: var(--text-small) / 1.55 var(--mono);
@@ -59,6 +60,21 @@
   font: inherit;
 }
 
+.screen pre[data-wrap="true"] {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Our words, not the machine's, so they never look like output. */
+.screen p {
+  padding-left: 10px;
+  border-left: 2px solid #a3a8ff;
+  margin-top: 6px;
+  max-width: 60ch;
+  font-family: var(--sans);
+}
+
 .line {
   display: flex;
   align-items: center;
@@ -66,6 +82,10 @@
   padding: 8px 14px;
   border-top: 1px solid #2b2f34;
   font: var(--text-small) / 1.55 var(--mono);
+}
+
+.line label {
+  white-space: nowrap;
 }
 
 .line input {
@@ -102,6 +122,14 @@
   .line input,
   .line button {
     min-height: 44px;
+  }
+
+  .line {
+    flex-wrap: wrap;
+  }
+
+  .line label {
+    flex-basis: 100%;
   }
 
   /* Anything smaller makes a phone zoom in when the learner starts to type. */

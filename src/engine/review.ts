@@ -68,7 +68,8 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     case 'act': {
       if (isHelp(entry)) return null;
       const aside = wasted(run, entry, at);
-      return { ...named(ticket, run, event.action), learned, ...(aside && { aside }) };
+      const after = run.log.slice(0, at).some((each) => each.reply.is === 'named');
+      return { ...named(ticket, run, event.action, after), learned, ...(aside && { aside }) };
     }
     case 'mark': {
       if (event.as === null) return null;
@@ -117,8 +118,14 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
   }
 }
 
-function named(ticket: Ticket, run: Run, action: Action): Pick<Line, 'did' | 'command'> {
-  const known = [...ticket.steps.flatMap((step) => step.checks), ...ticket.goal].find((each) =>
+function named(
+  ticket: Ticket,
+  run: Run,
+  action: Action,
+  after: boolean, // once the cause is named, opening the site is proof and not a check
+): Pick<Line, 'did' | 'command'> {
+  const checks = ticket.steps.flatMap((step) => step.checks);
+  const known = (after ? [...ticket.goal, ...checks] : [...checks, ...ticket.goal]).find((each) =>
     same(each.action, action),
   );
   if (action.do !== 'run') return { did: known?.label ?? 'Looked at something' };
@@ -130,7 +137,11 @@ function named(ticket: Ticket, run: Run, action: Action): Pick<Line, 'did' | 'co
 function wasted(run: Run, entry: Entry, at: number): string | undefined {
   if (entry.reply.is === 'held') return 'That would have changed something, so it was held.';
   if (entry.reply.is !== 'shown' || entry.reply.fresh.length > 0) return undefined;
-  if (run.log.slice(0, at).some(({ reply }) => reply.is === 'named')) return undefined;
+  if (run.log.slice(0, at).some(({ reply }) => reply.is === 'named')) {
+    // A change that didn't take looks the same as one that did, so say what was missing.
+    const [one] = entry.shown;
+    return one?.show.as === 'terminal' && !one.show.text ? one.note : undefined;
+  }
   if (entry.shown.some((one) => !one.known)) return 'This console doesn’t have that command.';
   const repeat = entry.shown.every((one) =>
     run.log.slice(0, at).some((each) => each.shown.some((old) => same(old.action, one.action))),

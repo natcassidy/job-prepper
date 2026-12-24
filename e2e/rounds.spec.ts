@@ -30,7 +30,7 @@ async function writeUp(page: Page) {
   await page.getByRole('button', { name: 'Save and compare' }).click();
 }
 
-const console = (page: Page) => page.getByRole('textbox', { name: 'PS> Command' });
+const console = (page: Page) => page.getByRole('textbox', { name: /PS> Command$/ });
 
 async function type(page: Page, command: string) {
   await console(page).fill(command);
@@ -81,13 +81,13 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await press(/Remove the laptop’s own entry for the site/);
   await press('Do it: Remove the laptop’s own entry for the site');
   await press('Open the site on the caller’s computer');
-  await press('Open the site on Priya’s laptop');
+  await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
   await expect(page.getByRole('heading', { name: 'Looking back' })).toBeVisible();
   await look('review');
   await press('Finish');
-  await expect(page.getByText('You type the commands yourself.')).toBeVisible();
+  await expect(page.getByText('You type the checks yourself.')).toBeVisible();
 });
 
 test('On your own: the whole round, typed, with the keyboard only', async ({ page }) => {
@@ -128,7 +128,10 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
 
   const change = 'Set-DnsClientServerAddress –InterfaceAlias “Ethernet” –Reset';
   await type(page, change);
-  await expect(page.getByText('That would change something.')).toBeVisible();
+  await expect(page.getByRole('log')).toContainText('That would change something');
+  // What the console said about a line stays with it, after the next one too.
+  await type(page, 'hostname');
+  await expect(page.getByRole('log')).toContainText('That would change something');
 
   // Allowed without evidence here, and remembered.
   await press(/^Get online/);
@@ -140,11 +143,21 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await page.getByLabel('This PC asks 8.8.8.8, a public DNS server').check();
   await page.getByLabel('The DNS server gives out 10.20.4.32').check();
   await press('Name the cause');
+  const right = page.getByRole('heading', { name: 'Put it right' });
+  await expect(right).toBeFocused();
+  await expect(right).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'You typed this earlier' })).toBeVisible();
   await look('fix');
   await press('Run it now');
   await press('Open the site on the caller’s computer');
-  await press('Open the site on Priya’s laptop');
+  await press('Close the ticket');
+  await expect(page.getByText('It works where it failed.')).toBeVisible();
+  await page.getByLabel('Computer').selectOption('Room 12 student PC');
+  await page.reload();
+  await expect(page.getByLabel('Computer')).toHaveValue('other');
+  await type(page, change);
+  await press('Open the site on the caller’s computer');
+  await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
   await expect(page.getByText('Done alone.')).toBeVisible();

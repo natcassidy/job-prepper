@@ -54,19 +54,21 @@ export const ticket: Ticket = {
           id: 'lookup',
           label: 'Look up the name',
           action: { do: 'run', on: 'caller', command: `Resolve-DnsName ${NAME}` },
+          hint: 'What address does this computer get for the site?',
           why: 'This asks the way Windows apps ask: saved answers first, then the PC’s own list, then the DNS server. Browsers usually get the same answer, but they can keep answers of their own too.',
         },
         {
           id: 'ask-server',
           label: 'Ask the DNS server directly',
           action: { do: 'run', on: 'caller', command: `nslookup ${NAME} ${DNS}` },
+          hint: 'Compare what this computer gets with what the DNS server itself says.',
           why: 'This skips everything the PC knows by itself. If the server gives a different answer from the one this PC got, the problem is on the PC. If they give the same one, look at the server.',
         },
         {
-          id: 'lookup-priya',
-          label: 'Look it up on Priya’s laptop',
-          action: { do: 'run', on: 'priya', command: `Resolve-DnsName ${NAME}` },
-          why: 'Priya is another instructor, on the same network. Comparing two PCs is the fastest way to tell a shared problem from a local one.',
+          id: 'lookup-other',
+          label: 'Look it up on a second computer',
+          action: { do: 'run', on: 'other', command: `Resolve-DnsName ${NAME}` },
+          why: 'Comparing two computers is the fastest way to tell a shared problem from a local one.',
         },
         {
           id: 'server-list',
@@ -108,6 +110,7 @@ export const ticket: Ticket = {
           id: 'old-address',
           label: 'Try the old address',
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${OLD} -Port 443` },
+          hint: 'What happens to anyone who’s sent to the old address?',
           why: 'This tells you what happens to anyone who is still sent there.',
         },
       ],
@@ -198,7 +201,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'was-tester',
-      note: 'Dana helped test the site before it launched',
+      note: 'Marcus set something up on this laptop for testing',
       means: 'Test set-ups often leave something behind.',
     },
     {
@@ -236,14 +239,14 @@ export const ticket: Ticket = {
       note: `On this PC the name points to ${OLD}`,
       means: 'That’s where the browser is going. Now find out whether it’s the right place.',
       highlight: OLD,
-      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: OLD }],
+      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: OLD }],
     },
     {
       id: 'answer-new',
       note: `On this PC the name points to ${NEW}`,
       means: 'That’s the server’s current address.',
       highlight: NEW,
-      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: NEW }],
+      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: NEW }],
       shows: { step: 'dns', state: 'working' },
     },
     {
@@ -251,7 +254,7 @@ export const ticket: Ticket = {
       note: 'This PC can’t find the name at all',
       means: 'Whoever this PC asks has never heard of the site.',
       highlight: 'DNS name does not exist',
-      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', address: 'none' }],
+      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: 'none' }],
       shows: { step: 'dns', state: 'broken' },
     },
     {
@@ -273,7 +276,7 @@ export const ticket: Ticket = {
       note: `The DNS server itself gives out ${OLD}`,
       means: 'So the answer comes from the shared record, and everyone who asks gets the same one.',
       highlight: OLD,
-      when: [{ topic: 'dns.answer', via: DNS, address: OLD }],
+      when: [{ topic: 'dns.answer', via: DNS, name: NAME, address: OLD }],
     },
     {
       id: 'server-right',
@@ -281,15 +284,29 @@ export const ticket: Ticket = {
       means:
         'That’s the new server, so the shared record is fine. If this PC gets something else, the difference is on the PC.',
       highlight: NEW,
-      when: [{ topic: 'dns.answer', via: DNS, address: NEW }],
+      when: [{ topic: 'dns.answer', via: DNS, name: NAME, address: NEW }],
     },
     {
-      id: 'priya-right',
-      note: `Priya’s laptop gets ${NEW}`,
-      means:
-        'Same network, same name. If the caller’s PC gets something else, the difference is on that PC.',
+      id: 'other-right',
+      note: `A second computer gets ${NEW}`,
+      means: 'Same name, different answer. So the difference is on the caller’s computer.',
       highlight: NEW,
-      when: [{ topic: 'dns.answer', on: 'priya', via: 'windows', address: NEW }],
+      when: [{ topic: 'dns.answer', on: 'other', via: 'windows', name: NAME, address: NEW }],
+    },
+    {
+      id: 'other-old',
+      note: `A second computer gets ${OLD} too`,
+      means: 'Two computers, one wrong answer. Look at whatever they both ask.',
+      highlight: OLD,
+      when: [{ topic: 'dns.answer', on: 'other', via: 'windows', name: NAME, address: OLD }],
+    },
+    {
+      id: 'other-none',
+      note: 'A second computer can’t find the name either',
+      means: 'Two computers, one fault. Look at what they share.',
+      highlight: 'DNS name does not exist',
+      when: [{ topic: 'dns.answer', on: 'other', via: 'windows', name: NAME, address: 'none' }],
+      shows: { step: 'dns', state: 'broken' },
     },
     {
       id: 'own-entry',
@@ -304,7 +321,7 @@ export const ticket: Ticket = {
       note: `This PC has ${OLD} saved for the site`,
       means: 'Windows uses a saved answer until it expires, without asking anyone.',
       highlight: OLD,
-      when: [{ topic: 'dns.saved', on: 'caller', address: OLD }],
+      when: [{ topic: 'dns.saved', on: 'caller', name: NAME, address: OLD }],
     },
     {
       id: 'no-own-entry',
@@ -367,6 +384,7 @@ export const ticket: Ticket = {
   decoys: [
     { id: 'firewall-blocks', label: 'The firewall blocks the new server' },
     { id: 'site-down', label: 'The web server is down' },
+    { id: 'bad-certificate', label: 'The site’s certificate has expired' },
   ],
 
   fixes: [
@@ -400,20 +418,18 @@ export const ticket: Ticket = {
       id: 'remove-own-entry',
       label: 'Remove the laptop’s own entry for the site',
       actions: [{ do: 'set', thing: 'caller hosts file', control: NAME, to: 'removed' }],
-      risk: 'Someone may have added it on purpose. Ask first, and keep a copy of the line.',
+      risk: 'Someone may have added it on purpose, so keep a copy of the line and tell them.',
       undo: 'Put the line back.',
     },
     {
       id: 'reset-dns',
-      label: 'Set the PC back to the centre’s DNS server',
-      actions: [
-        {
-          do: 'run',
-          on: 'caller',
-          command: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
-        },
-      ],
-      risk: 'A PC can have a fixed DNS server for a reason, so find out who set it. This changes one PC. If others have the same setting, each of them needs it. It has to be run as administrator.',
+      label: 'Set these computers back to the centre’s DNS server',
+      actions: ['caller', 'other'].map((on) => ({
+        do: 'run' as const,
+        on,
+        command: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
+      })),
+      risk: 'A PC can have a fixed DNS server for a reason, so find out who set it. Every computer with the same setting needs this, and it has to be run as administrator.',
       undo: 'Set the previous address again.',
     },
     {
@@ -430,7 +446,7 @@ export const ticket: Ticket = {
     now: '2026-03-09T08:40',
     machines: {
       caller: { label: 'Dana’s laptop', host: 'LT-DANA', ip: '10.20.8.51', dns: [DNS] },
-      priya: { label: 'Priya’s laptop', host: 'LT-PRIYA', ip: '10.20.8.64', dns: [DNS] },
+      other: { label: 'Priya’s laptop', host: 'LT-PRIYA', ip: '10.20.8.64', dns: [DNS] },
       dns01: { label: 'DNS server', host: 'DNS01', ip: DNS, dns: [DNS] },
       lms01: {
         label: 'Learning site server',
@@ -473,10 +489,10 @@ export const ticket: Ticket = {
       expect: { topic: 'site.opened', on: 'caller', site: NAME, ok: true },
     },
     {
-      label: 'Open the site on Priya’s laptop',
-      why: 'Priya is another instructor. If it opens for her too, it isn’t only one PC that works.',
-      action: { do: 'look', at: `priya/browser/${NAME}` },
-      expect: { topic: 'site.opened', on: 'priya', site: NAME, ok: true },
+      label: 'Open the site on a second computer',
+      why: 'One computer that works doesn’t show that everyone’s does, or that nothing else broke.',
+      action: { do: 'look', at: `other/browser/${NAME}` },
+      expect: { topic: 'site.opened', on: 'other', site: NAME, ok: true },
     },
   ],
 
@@ -530,7 +546,7 @@ export const ticket: Ticket = {
       notThese: {
         'stale-own-entry': {
           says: 'Everyone has the problem, and the DNS server itself gives out that address. One laptop’s list couldn’t do that.',
-          facts: ['everyone', 'server-old'],
+          facts: ['everyone', 'server-old', 'other-old'],
         },
         'outside-dns': {
           says: 'This PC asks the centre’s own server and gets an answer. The answer is just out of date.',
@@ -543,6 +559,10 @@ export const ticket: Ticket = {
         'site-down': {
           says: 'The new server answers. People just aren’t being sent to it.',
           facts: ['new-open', 'web-running'],
+        },
+        'bad-certificate': {
+          says: 'A bad certificate gives a warning straight away. This browser is still waiting for a server.',
+          facts: ['timed-out', 'cert-good'],
         },
       },
       solvedBy: [['update-record', 'clear-saved']],
@@ -598,25 +618,25 @@ export const ticket: Ticket = {
         { mark: 'network', as: 'working' },
         { check: 'lookup' },
         { check: 'ask-server' },
-        { check: 'lookup-priya' },
+        { check: 'lookup-other' },
         { check: 'own-list' },
         { mark: 'dns', as: 'broken' },
       ],
       provenBy: [
         ['own-entry', 'server-right'],
-        ['own-entry', 'priya-right'],
+        ['own-entry', 'other-right'],
         ['own-entry', 'moved'],
       ],
       doubts: {
         'own-entry': 'Where does this laptop get its answer from?',
         'server-right': 'How do you know that entry is out of date?',
-        'priya-right': 'How do you know that entry is out of date?',
+        'other-right': 'How do you know that entry is out of date?',
         moved: 'How do you know that entry is out of date?',
       },
       notThese: {
         'old-record': {
           says: 'The DNS server gives out the right address, and Priya gets it. The shared record is fine.',
-          facts: ['server-right', 'priya-right'],
+          facts: ['server-right', 'other-right'],
         },
         'outside-dns': {
           says: 'This laptop does get an address. A server that didn’t know the site would give none.',
@@ -630,12 +650,16 @@ export const ticket: Ticket = {
           says: 'Priya is using the site right now.',
           facts: ['only-dana', 'web-running'],
         },
+        'bad-certificate': {
+          says: 'A bad certificate gives a warning straight away. This browser is still waiting for a server.',
+          facts: ['timed-out', 'cert-good'],
+        },
       },
       solvedBy: [['remove-own-entry']],
       writeUp: {
         cause:
           'Dana’s laptop had its own entry for the site in the hosts file, left from testing. Windows used it instead of asking DNS, so it kept going to the old server after the move.',
-        fix: 'Checked with Marcus that the entry wasn’t needed, then removed it.',
+        fix: 'Removed the entry, kept a copy of the line, and told Marcus.',
         prevent:
           'Give testers a separate test name instead of editing their hosts file, or note the entry so it’s removed at launch.',
         mention: [
@@ -669,6 +693,12 @@ export const ticket: Ticket = {
           label: 'Room 12 teaching PC',
           host: 'RM12-TEACH',
           ip: '10.20.12.5',
+          dnsSet: ['8.8.8.8'],
+        });
+        Object.assign(need(world.machines?.other, 'other'), {
+          label: 'Room 12 student PC',
+          host: 'RM12-PC01',
+          ip: '10.20.12.20',
           dnsSet: ['8.8.8.8'],
         });
       },
@@ -708,6 +738,10 @@ export const ticket: Ticket = {
           facts: ['no-address', 'answer-none'],
         },
         'site-down': { says: 'It opens on Dana’s own laptop.', facts: ['one-room', 'web-running'] },
+        'bad-certificate': {
+          says: 'A bad certificate gives a warning straight away. This browser never found a server to ask.',
+          facts: ['no-address', 'cert-good'],
+        },
       },
       solvedBy: [['reset-dns']],
       writeUp: {
