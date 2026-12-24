@@ -1,6 +1,7 @@
 /**
  * Windows PowerShell 5.1's error layout, the version that comes with Windows 11 and Server 2025.
- * https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_command_not_found
+ * There are real ones, as printed, on this page:
+ * https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues
  */
 export function psError(error: {
   from: string; // the command that failed, or what was typed if there's no such command
