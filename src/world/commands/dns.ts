@@ -320,7 +320,7 @@ export const commands: Command[] = [
       { name: 'ZoneName', position: 0 },
       { name: 'Name', position: 1 },
       { name: 'RRType', position: 2 },
-      { name: 'RecordData', position: 3 },
+      { name: 'RecordData' },
       { name: 'Force', isSwitch: true },
     ],
     run: ({ world, machine, line, all, get, has }) => {

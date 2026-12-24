@@ -45,6 +45,8 @@ describe('errors', () => {
   it('names a parameter that doesn’t exist, or could be two', () => {
     expect(say('Resolve-DnsName lms -Colour blue').text).toContain("parameter name 'Colour'");
     expect(say('Resolve-DnsName lms -N x').text).toContain('-Name -NoHostsFile');
+    const remove = 'Remove-DnsServerResourceRecord centre.test lms A 10.20.4.15';
+    expect(say(remove, 'dns01').text).toContain('positional parameter');
   });
 });
 
