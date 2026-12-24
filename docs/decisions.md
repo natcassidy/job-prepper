@@ -218,7 +218,7 @@ Session 5. Changes the ticket format, at the last cheap moment.
 
 ## D30. Getting the class going means trying something and putting it back
 Session 5.
-**Decided:** the same two ways are offered in every round. Each is a check: do it, see what shows, and leave the room as it was. The class can start as soon as anything shows, and the clock stops for good.
+**Decided:** the same two ways are offered in every round. Each is a check: do it, see what shows, and leave the room as it was. The class can start as soon as anything shows, and the clock stops for good. In the story, the class keeps that picture between checks.
 **Because:** the class has to come first, and a changed room would spoil the evidence for the cause. Offering the same two ways every time gives nothing away. Swapping one thing and swapping it back is also how a careful person tests a part.
 **Instead of:** leaving the change in place, or a workaround written for each cause.
 **To undo:** easy.
@@ -237,9 +237,16 @@ Session 5.
 **Instead of:** drawing the true state of everything.
 **To undo:** easy.
 
-## D33. Today lists the other tickets
+## D33. Today offers the ticket last played, and lists the others
 Session 5. Session 7 replaces it.
-**Decided:** under the main offer there's a plain list of the other tickets.
-**Because:** there are two now, and the second has to be reachable.
+**Decided:** Today offers the next round of the ticket last played until its three rounds are done, then the first ticket with rounds left. Under that is a plain list of the others.
+**Because:** there are two now, and both have to be reachable.
 **Instead of:** building the schedule early.
+**To undo:** easy.
+
+## D34. What the first classroom playtest changed
+Session 5. A blind playtest of all three rounds, and a fact-check.
+**Decided:** each result says what it took and how long is left, because the clock may have scrolled away. Looking at a part and changing it are two separate groups of buttons. Doing something in the room says what's on the big screen straight after. A change held back earlier is offered last, and only if it isn't one of the cards. The projector's own sockets are HDMI and VGA, so they can't be mixed up with buttons 1 and 2. What a check proves is worded no more strongly than the evidence: finding a second screen makes a bad cable unlikely, not impossible.
+**Because:** the playtester ran out of time without seeing it, found the same change offered twice, and was turned away with sound proof. The fact-checker found eight explanations that claimed too much.
+**Kept:** checks cost nothing once the class is going. That's the reward for getting it going first.
 **To undo:** easy.

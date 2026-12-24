@@ -75,11 +75,20 @@ export function Room({ during, still }: { during?: VideoRoom | undefined; still?
           which lights the big screen.{' '}
           {partsOfRoom.map((part) => `${partNames[part]}: ${describe(part)}.`).join(' ')}
         </span>
-        {during && 'This is while you were trying it. Everything is back the way it was now.'}
+        {during &&
+          (run.began !== undefined && picture(during).screen === 'a picture'
+            ? 'This is what the class has between your checks.'
+            : 'This is while you were trying it. Everything is back the way it was now.')}
       </figcaption>
     </figure>
   );
 }
+
+/** Looking leaves the room as it was. Changing something doesn't, so the two are kept apart. */
+const kinds = [
+  { kind: 'look', legend: 'Look, or try and put back' },
+  { kind: 'set', legend: 'Change it' },
+] as const;
 
 /** On your own: everything that can be done with the chosen part of the room. */
 export function Controls() {
@@ -93,30 +102,38 @@ export function Controls() {
       <h3 id="controls" tabIndex={-1} data-focus="console">
         {partNames[part]}
       </h3>
-      <div className={parts.row}>
-        {controlsNow(room)
-          .filter((control) => control.part === part)
-          .map(({ label, action }) => (
-            <button
-              key={label}
-              type="button"
-              className={parts.button}
-              onClick={() => {
-                const focus = action.do === 'set' && !run.named ? undefined : 'output';
-                send({ do: 'act', action }, focus);
-              }}
-            >
-              {label}
-              <Cost actions={[action]} />
-            </button>
-          ))}
-      </div>
+      {kinds.map(({ kind, legend }) => {
+        const mine = controlsNow(room).filter((each) => each.part === part);
+        const offered = mine.filter(({ action }) => action.do === kind);
+        if (offered.length === 0) return null;
+        return (
+          <fieldset key={kind} className={shared.group}>
+            <legend>{legend}</legend>
+            <div className={parts.row}>
+              {offered.map(({ label, action }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={parts.button}
+                  onClick={() => {
+                    const focus = action.do === 'set' && !run.named ? undefined : 'output';
+                    send({ do: 'act', action }, focus);
+                  }}
+                >
+                  {label}
+                  <Cost actions={[action]} />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
       <p role="status" className={shared.message}>
         {held && (
           <>
             <b>That would change the room, so you haven’t done it yet.</b> What do you think is
-            wrong first? Name the cause, and you can do it from Fix. If the class can’t wait, use
-            “Get the class going”.
+            wrong first? Name the cause, and you can do it from Fix.
+            {run.began === undefined && ' If the class can’t wait, use “Get the class going”.'}
           </>
         )}
       </p>
@@ -170,10 +187,10 @@ function state(part: Part, room: VideoRoom, known: boolean): string {
 }
 
 const wide = {
-  up: 'M37 34V9H68',
-  pc: 'M87 95H50V34H37',
+  up: 'M37 34V9H70',
+  pc: 'M87 83V69H47V34H37',
   cable: 'M12 76H37V34',
-  beam: 'M68 14 45 27V65H91V27Z',
+  beam: 'M70 14 49 27V65H91V27Z',
 };
 const tall = {
   up: 'M20 19V6H70',

@@ -17,7 +17,7 @@ export function picture(room: VideoRoom): Picture {
   if (projector.power === 'off') return { from: 'none', screen: 'dark' };
   if (projector.muted) return { from: 'none', screen: 'blank' };
   const nothing: Picture = { from: 'none', screen: 'no signal' };
-  if (projector.source !== 'HDMI 1') return nothing;
+  if (projector.source !== 'HDMI') return nothing;
   if (panel.input === room.laptop.pluggedInto) {
     if (room.laptop.mode === 'PC screen only' || !room.cable.good) return nothing;
     // Extend adds the wall as extra space, so the slides stay where they were.
@@ -92,7 +92,7 @@ export const controls: Control[] = [
   ),
   look('cable', 'Check both ends', 'cable/ends'),
   look('cable', 'Unplug it, wait five seconds and plug it back in', 'cable/reseat'),
-  look('cable', 'Try the other cable, then put this one back', 'cable/spare'),
+  look('cable', 'Try the spare cable, then put this one back', 'cable/spare'),
   set('cable', 'Swap in the spare, and leave it in', 'in use', 'spare'),
   set('cable', 'Go back to the first cable', 'in use', 'first'),
   set('cable', 'Plug it into socket 1', 'socket', '1'),
@@ -100,11 +100,11 @@ export const controls: Control[] = [
   look('panel', 'Look at its buttons', 'panel'),
   set('panel', 'Press 1', 'input', '1'),
   set('panel', 'Press 2', 'input', '2'),
-  look('pc', 'Put its picture up, then set things back', 'pc'),
+  look('pc', 'Show it on the big screen, then set things back', 'pc'),
   look('projector', 'Check its light and source', 'projector'),
   look('projector', 'Turn it off and on', 'projector/restart'),
-  set('projector', 'Switch its source to HDMI 1', 'source', 'HDMI 1'),
-  set('projector', 'Switch its source to HDMI 2', 'source', 'HDMI 2'),
+  set('projector', 'Switch its source to HDMI', 'source', 'HDMI'),
+  set('projector', 'Switch its source to VGA', 'source', 'VGA'),
   look('screen', 'Read what it says', 'screen'),
 ];
 
@@ -113,10 +113,11 @@ export const controls: Control[] = [
  * would say what it is. Which cable is in is no secret.
  */
 export function controlsNow(room: VideoRoom): Control[] {
-  return controls.filter(
-    ({ action }) =>
-      action.do === 'look' || action.control !== 'in use' || action.to !== room.cable.name,
-  );
+  return controls.filter(({ action }) => {
+    if (action.do === 'look')
+      return action.at !== 'room/cable/spare' || room.cable.name === 'first';
+    return action.control !== 'in use' || action.to !== room.cable.name;
+  });
 }
 
 /** Which part of the room an action is about, if it's about the room at all. */

@@ -25,7 +25,9 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
           <b>{ticket.caller.name}:</b> “{cause.thanks}”
         </p>
       </div>
-      <h2>{compared ? 'Compare the two' : 'Write it up'}</h2>
+      <h2 tabIndex={-1} data-focus="answer">
+        {compared ? 'Compare the two' : 'Write it up'}
+      </h2>
       {!compared && (
         <p className={parts.quiet}>
           A sentence in each box, for whoever sees this next. It goes in your Notebook.
@@ -61,7 +63,7 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
       </form>
       {compared && (
         <>
-          <fieldset className={styles.group} tabIndex={-1} data-focus="answer">
+          <fieldset className={styles.group}>
             <legend>Which of these did yours say?</legend>
             {cause.writeUp.mention.map((point, i) => (
               <label key={point} className={styles.option}>

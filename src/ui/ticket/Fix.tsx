@@ -199,9 +199,8 @@ function Repair() {
         </fieldset>
       )}
 
-      <Held />
       <section aria-labelledby="fixes" className={styles.group}>
-        <h3 id="fixes">{run.fixes.length > 0 ? 'Changes' : 'What would you change?'}</h3>
+        <h3 id="fixes">What you could change</h3>
         <ul className={styles.cards}>
           {ticket.fixes.map((fix) => (
             <Card key={fix.id} fix={fix} />
@@ -213,6 +212,7 @@ function Repair() {
             ))}
         </ul>
       </section>
+      <Held />
       {typing && ticket.clock && <Controls />}
       {typing && !ticket.clock && (
         <section aria-label="Console">
@@ -240,7 +240,7 @@ function RepairReply() {
       )}
       {reply === 'not-proven' && !left && (
         <p>
-          <b>Not yet.</b> Run what failed at the start, and see it work, before you close the
+          <b>Not yet.</b> Check what failed at the start, and see it work, before you close the
           ticket.
         </p>
       )}
@@ -311,13 +311,21 @@ function Held() {
   const held = run.log.flatMap(({ event, reply }) =>
     event.do === 'act' && reply.is === 'held' ? [event.action] : [],
   );
+  // One that's also on a card above is only offered there.
+  const listed = ticket.fixes.flatMap(({ actions }) => (actions.length === 1 ? actions : []));
   const waiting = held.filter(
-    (action, i) => !ran(run, action) && held.findIndex((each) => same(each, action)) === i,
+    (action, i) =>
+      !ran(run, action) &&
+      !(ticket.clock && listed.some((each) => same(each, action))) &&
+      held.findIndex((each) => same(each, action)) === i,
   );
   if (waiting.length === 0) return null;
   return (
     <section aria-labelledby="held" className={styles.group}>
-      <h3 id="held">{ticket.clock ? 'You wanted to do this earlier' : 'You typed this earlier'}</h3>
+      <h3 id="held">{ticket.clock ? 'You held this back earlier' : 'You typed this earlier'}</h3>
+      <p className={parts.quiet}>
+        That was before you knew the cause. It may not be what you’d do now.
+      </p>
       {waiting.map((action) => (
         <div key={JSON.stringify(action)} className={styles.held}>
           <ul className={styles.commands}>

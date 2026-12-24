@@ -120,7 +120,7 @@ export const ticket: Ticket = {
         },
         {
           id: 'room-pc',
-          label: 'Put the room’s own PC up, then set things back',
+          label: 'Show the room’s own PC on the big screen, then set things back',
           action: { do: 'look', at: 'room/pc' },
           why: 'It sends a second picture down the same last stretch. If that one shows, the projector is fine.',
         },
@@ -187,9 +187,16 @@ export const ticket: Ticket = {
     },
     {
       id: 'flickered',
-      note: 'The picture flickered, then went',
+      note: 'The picture flickered and went when Priya moved the laptop',
       means:
-        'A picture that comes and goes often means something is losing contact. She’d just moved the laptop, so look at what moved with it.',
+        'A wrong setting stays wrong. A picture that comes and goes often means something is losing contact, so look at what moved.',
+    },
+
+    {
+      id: 'restart-idea',
+      note: 'Nobody has turned the projector off and on yet',
+      means:
+        'Leave it for now. It takes four minutes, and it only helps if the projector is stuck. Look at the quick things first.',
     },
 
     {
@@ -204,7 +211,7 @@ export const ticket: Ticket = {
       id: 'projector-ready',
       note: 'The projector is on, with no fault, and on the right source',
       means: 'It would show a picture if it got one.',
-      highlight: 'HDMI 1',
+      highlight: 'HDMI',
       when: [{ topic: 'room.projector', ready: true }],
       shows: { step: 'show', state: 'working' },
     },
@@ -298,15 +305,14 @@ export const ticket: Ticket = {
     {
       id: 'panel-on-1',
       note: 'The wall panel is on 1',
-      means: 'It passes on whatever is plugged into socket 1. Check that it’s the laptop.',
+      means: 'It passes on whatever is plugged into socket 1.',
       highlight: '1 is lit',
       when: [{ topic: 'room.panel', input: '1' }],
     },
     {
       id: 'panel-on-2',
       note: 'The wall panel is on 2, the room’s own PC',
-      means:
-        'It passes on whatever is plugged into socket 2, and the room’s own PC is asleep. Check where the laptop is.',
+      means: 'It passes on whatever is plugged into socket 2, and the room’s own PC is asleep.',
       highlight: '2 is lit',
       when: [{ topic: 'room.panel', input: '2' }],
     },
@@ -374,7 +380,7 @@ export const ticket: Ticket = {
       spare: { name: 'spare', good: true },
       panel: { input: '1' },
       pc: { awake: false },
-      projector: { power: 'on', source: 'HDMI 1', muted: false },
+      projector: { power: 'on', source: 'HDMI', muted: false },
     },
   },
 
@@ -405,7 +411,10 @@ export const ticket: Ticket = {
           facts: ['never-came-up'],
         },
         says: { says: 'Just “No signal”, in the middle.', facts: ['no-signal'] },
-        tried: { says: 'Not yet. Marcus always turns the projector off and on. Should I?' },
+        tried: {
+          says: 'Not yet. Marcus always turns the projector off and on. Should I?',
+          facts: ['restart-idea'],
+        },
       },
       change: (world) => {
         need(world.room, 'room').panel.input = '2';
@@ -472,7 +481,10 @@ export const ticket: Ticket = {
           facts: ['pressed-keys'],
         },
         says: { says: '“No signal”.', facts: ['no-signal'] },
-        tried: { says: 'Not yet. I was about to turn the projector off and on.' },
+        tried: {
+          says: 'Not yet. I was about to turn the projector off and on.',
+          facts: ['restart-idea'],
+        },
       },
       change: (world) => {
         need(world.room, 'room').laptop.mode = 'PC screen only';
@@ -484,11 +496,8 @@ export const ticket: Ticket = {
         { mark: 'carry', as: 'working' },
         { mark: 'send', as: 'broken' },
       ],
-      provenBy: [['not-sending', 'two-screens']],
-      doubts: {
-        'not-sending': 'What is the laptop doing with its picture?',
-        'two-screens': 'Does the laptop have anywhere to send a picture?',
-      },
+      provenBy: [['not-sending']],
+      doubts: { 'not-sending': 'What is the laptop doing with its picture?' },
       notThese: {
         'panel-input': {
           says: 'The panel is on 1, and that’s where the laptop is plugged in.',
@@ -511,7 +520,7 @@ export const ticket: Ticket = {
           'Windows on Priya’s laptop was set to “PC screen only”. It could see the second screen, but it wasn’t sending anything there.',
         fix: 'Pressed Windows key + P, chose Duplicate, and saw her slides on the big screen.',
         prevent:
-          'Put Windows key + P on the card by the lectern, with what the four choices do. Then someone who wants to hide their screen can also get it back.',
+          'Put a card on the lectern that says what Windows key + P does. Then someone who hides their screen can also get it back.',
         mention: [
           'The laptop was keeping its picture to itself',
           'It could see a second screen, so the cable was connected',
@@ -536,7 +545,10 @@ export const ticket: Ticket = {
           facts: ['flickered'],
         },
         says: { says: '“No signal”.', facts: ['no-signal'] },
-        tried: { says: 'Nothing yet. Would it help to turn the projector off and on?' },
+        tried: {
+          says: 'Nothing yet. Would it help to turn the projector off and on?',
+          facts: ['restart-idea'],
+        },
       },
       change: (world) => {
         need(world.room, 'room').cable.good = false;

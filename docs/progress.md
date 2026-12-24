@@ -32,6 +32,7 @@ Briefs are in `docs/sessions/`.
 - The ticket format has settled. `src/tickets/site-wont-open.ts` is the model for a server ticket, `blank-projector.ts` for a classroom one.
 - The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words. Hints come from `src/engine/moves.ts`, and the review from `src/engine/review.ts`.
 - `Cert:` in the console reads only the computer's Personal store so far. Session 6 needs the trusted roots too.
+- For session 7: a ticket played a fourth time opens with the same words as the round that had that fault, which gives it away to anyone who remembers.
 - What each playtest changed is in `docs/decisions.md`, from D21 on.
 - Renaming an id in a ticket breaks unfinished runs. Changing its wording doesn't. See D20.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.

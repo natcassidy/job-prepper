@@ -112,7 +112,7 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The room.** Classroom tickets replace the console with a drawing of the room. Everything the learner could touch in real life is a control: the laptop, the cable, the wall panel, the projector, the mixer. It's a flat line drawing where each part is a button with its name and what's known about it. The big screen is the one part that lights up. On a phone the same parts stand in a column. No real product look-alikes.
 
-**Class clock.** One line under the title, in the clock colours: “Class starts in 8½ minutes. It only moves when you do something.” Beside it, “Get the class going”. Buttons that take time say how much. Once the class can start, the line says so and the costs disappear.
+**Class clock.** One line under the title, in the clock colours: “Class starts in 8½ minutes. The clock only moves when you do something.” Beside it, “Get the class going”. Buttons that take time say how much. Each result says what it took and what's left. Once the class can start, the line says so and the costs disappear.
 
 **Hint.** One button. Each press goes one level further and says how far it went.
 

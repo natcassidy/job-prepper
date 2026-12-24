@@ -26,7 +26,7 @@ export function Review() {
       {!guided && (
         <p>
           {checks > enough
-            ? `You ran ${checks} checks before you named the cause. ${enough} are enough.`
+            ? `You ran ${checks} checks before you named the cause. ${enough === 1 ? 'One is' : `${enough} are`} enough.`
             : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
           What decided it is marked.
         </p>

@@ -89,7 +89,7 @@ export interface VideoRoom {
   spare: { name: 'first' | 'spare'; good: boolean }; // the one in the drawer
   panel: { input: '1' | '2' };
   pc: { awake: boolean }; // plugged into 2
-  projector: { power: 'on' | 'off'; source: 'HDMI 1' | 'HDMI 2'; muted: boolean };
+  projector: { power: 'on' | 'off'; source: 'HDMI' | 'VGA'; muted: boolean };
 }
 
 export interface Ticket {

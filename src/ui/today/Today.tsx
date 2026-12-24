@@ -17,7 +17,11 @@ const lamp: ChainStep[] = [
 export function Today() {
   const { saved } = useProgress();
   const unfinished = tickets.find(({ id }) => saved.current[id]);
-  const first = tickets[0];
+  const rounds = (ticket: Ticket) => saved.runs.filter((run) => run.ticket === ticket.id).length;
+  // The one last played until its three rounds are done, then the first that has some left.
+  const last = tickets.find(({ id }) => id === saved.runs.at(-1)?.ticket);
+  const first =
+    last && rounds(last) < 3 ? last : (tickets.find((each) => rounds(each) < 3) ?? tickets[0]);
   const next = first && saved.runs.length > 0 ? nextRun(first, saved.runs) : null;
   const others = tickets.filter((ticket) => ticket !== (unfinished ?? first));
 
@@ -33,9 +37,9 @@ export function Today() {
           />
         </Page>
       ) : first && next ? (
-        <Page title={saved.runs.length < 3 ? 'Same complaint, different cause' : 'Keep it fresh'}>
+        <Page title={headings[rounds(first)] ?? 'Keep it fresh'}>
           <p className={parts.reading}>
-            {saved.runs.length < 3
+            {rounds(first) < 3
               ? after[next.round]
               : 'You’ve seen all three faults. This time it could be any of them, so go by what you find.'}
           </p>
@@ -75,8 +79,15 @@ export function Today() {
   );
 }
 
+/** By how many rounds of the ticket are done. */
+const headings = [
+  'Ready for a new one',
+  'Same complaint, different cause',
+  'Same complaint, different cause',
+];
+
 const after: Record<Round, string> = {
-  guided: '',
+  guided: 'Someone new is calling, about something new. The first round shows you the way through.',
   hints:
     'The next round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
   solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',

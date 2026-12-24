@@ -38,7 +38,14 @@ export const thing: Thing = {
     return {
       ...said,
       minutes: change.minutes,
-      show: { as: 'document', title, rows: [['Now', change.now(after)]] },
+      show: {
+        as: 'document',
+        title,
+        rows: [
+          ['Now', change.now(after)],
+          ['On the big screen', onScreen(after, room.owner)],
+        ],
+      },
       observed: [seen(after)],
       change: (draft) => {
         if (draft.room) change.make(draft.room, to);
@@ -119,14 +126,14 @@ const changes: Record<string, Change> = {
   },
   'projector source': {
     minutes: 0.5,
-    allows: ['HDMI 1', 'HDMI 2'],
+    allows: ['HDMI', 'VGA'],
     make: (room, to) => {
-      room.projector.source = to as 'HDMI 1' | 'HDMI 2';
+      room.projector.source = to as 'HDMI' | 'VGA';
     },
     now: (room) =>
-      room.projector.source === 'HDMI 1'
-        ? 'It’s on HDMI 1, where the wall panel is plugged in'
-        : 'It’s on HDMI 2, and nothing is plugged in there',
+      room.projector.source === 'HDMI'
+        ? 'It’s on HDMI, where the wall panel is plugged in'
+        : 'It’s on VGA, and nothing is plugged in there',
     already: (room) => ({
       rows: `It was already on ${room.projector.source}`,
       observed: [projectorReady(room)],
@@ -153,7 +160,7 @@ function displays(room: VideoRoom): Observation {
 function projectorReady({ projector }: VideoRoom): Observation {
   return {
     topic: 'room.projector',
-    ready: projector.power === 'on' && projector.source === 'HDMI 1' && !projector.muted,
+    ready: projector.power === 'on' && projector.source === 'HDMI' && !projector.muted,
   };
 }
 
@@ -295,7 +302,7 @@ const looks: Record<string, (room: VideoRoom) => Look> = {
         title: 'Projector',
         rows: [
           ['Light', power === 'on' ? 'Steady, so it’s on and has no fault to report' : 'Off'],
-          ['Source', `${source}. The wall panel is plugged into HDMI 1`],
+          ['Source', `${source}. The wall panel is plugged into HDMI`],
           ['Picture mute', muted ? 'On' : 'Off'],
         ],
       },

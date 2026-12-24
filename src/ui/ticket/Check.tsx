@@ -1,9 +1,11 @@
 import type { StepState } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
+import { partOf } from '../../world/room';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
+import { Took } from './ClassClock';
 import { Console } from './Console';
 import { Cost } from './Cost';
 import { usePlaying } from './context';
@@ -15,7 +17,7 @@ import styles from './ticket.module.css';
 
 /** The second stage: one step of the chain, its checks, and what the last one showed. */
 export function Check() {
-  const { ticket, run, send, next, typing, view } = usePlaying();
+  const { ticket, run, send, next, typing, view, part } = usePlaying();
   const step = stepOf(ticket, run.step);
   if (!step) return null;
 
@@ -32,8 +34,11 @@ export function Check() {
     last?.event.do === 'act' && last.event.action.do !== 'run' && last.shown.length > 0
       ? last
       : undefined;
+  // In the room, putting down one part takes its result away with it.
+  const about = opened?.event.do === 'act' && partOf(opened.event.action);
+  const inHand = !ticket.clock || about === part ? opened : undefined;
   const latest = typing
-    ? (chosen ?? opened)
+    ? (chosen ?? inHand)
     : chosen && isHere(chosen)
       ? chosen
       : run.log.findLast(isHere);
@@ -63,6 +68,7 @@ export function Check() {
           }
         >
           <Findings entry={latest} />
+          <Took entry={latest} />
         </section>
       )}
 

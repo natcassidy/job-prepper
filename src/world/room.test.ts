@@ -22,7 +22,7 @@ describe('the picture on the wall', () => {
     ['“No signal”', (r) => (r.panel.input = '2')],
     ['“No signal”', (r) => (r.laptop.mode = 'PC screen only')],
     ['“No signal”', (r) => (r.cable.good = false)],
-    ['“No signal”', (r) => (r.projector.source = 'HDMI 2')],
+    ['“No signal”', (r) => (r.projector.source = 'VGA')],
     [
       'The room PC’s desktop',
       (r) => Object.assign(r, { panel: { input: '2' }, pc: { awake: true } }),

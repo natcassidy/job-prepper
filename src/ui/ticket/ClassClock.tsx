@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { checkOf, time } from '../../engine/run';
+import { checkOf, type Entry, spent, time } from '../../engine/run';
+import { partOf } from '../../world/room';
 import parts from '../parts/parts.module.css';
 import { Cost } from './Cost';
 import { usePlaying } from './context';
@@ -22,7 +23,7 @@ export function ClassClock() {
     const { action } = checkOf(ticket, id);
     const step = ticket.steps.find((each) => each.checks.some((check) => check.id === id));
     if (step) send({ do: 'open', step: step.id });
-    setPart(null);
+    setPart(partOf(action) ?? null);
     send({ do: 'go', stage: 'check' });
     send({ do: 'act', action }, 'output');
   }
@@ -36,7 +37,7 @@ export function ClassClock() {
         </svg>
         <p>
           <b>{words(left, began)}</b>{' '}
-          {began ? 'The clock has stopped.' : 'It only moves when you do something.'}
+          {began ? 'The clock has stopped.' : 'The clock only moves when you do something.'}
         </p>
         {!began && (
           <button
@@ -54,7 +55,7 @@ export function ClassClock() {
           <p>
             {caller.name}: “{clock.started}”
             {!run.named &&
-              ' The room is back the way you found it, so you can still find the cause.'}
+              ' They have that to go on with between your checks. While you check, everything is the way you found it.'}
           </p>
         )}
         {!began && left < 0 && (
@@ -67,8 +68,7 @@ export function ClassClock() {
         <div className={styles.ways}>
           <p>
             Get something on the big screen first, and find the cause once people aren’t waiting.
-            Either of these might do it. You put things back afterwards, so it won’t spoil what you
-            find.
+            Either of these might do it, and neither changes what you’ll find afterwards.
           </p>
           <div className={parts.row}>
             {clock.ways.map((id) => (
@@ -81,6 +81,24 @@ export function ClassClock() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Under a result: what it took, and what's left. The clock itself may have scrolled away. */
+export function Took({ entry }: { entry: Entry }) {
+  const { ticket, run } = usePlaying();
+  const now = time(ticket, run);
+  const minutes = spent(entry);
+  const at = run.log.indexOf(entry);
+  if (!ticket.clock || !now || !minutes || at !== run.log.length - 1) return null;
+  if (now.began && at !== run.began) return null;
+  const { left, began } = now;
+  const ranOut = !began && left < 0 && left + minutes >= 0;
+  return (
+    <p className={parts.quiet}>
+      That took {long(minutes)}. {words(left, began)}
+      {ranOut && ` ${ticket.caller.name}: “${ticket.clock.late}”`}
+    </p>
   );
 }
 

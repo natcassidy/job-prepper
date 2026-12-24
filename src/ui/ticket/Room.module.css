@@ -127,8 +127,10 @@ div.part {
 }
 
 .part[data-part="projector"] {
-  top: 13%;
-  left: 68%;
+  top: 14%;
+  left: 70%;
+  max-width: none;
+  white-space: nowrap;
 }
 
 .part[data-part="pc"] {
@@ -139,8 +141,8 @@ div.part {
 /* The one thing everyone in the room is looking at. */
 .part[data-part="screen"] {
   top: 46%;
-  left: 68%;
-  width: 46%;
+  left: 70%;
+  width: 42%;
   max-width: none;
   height: 38%;
   background: var(--term);

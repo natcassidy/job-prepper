@@ -26,7 +26,8 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   await press('Go to “Send a picture”');
   await press(/^Look at the laptop’s display settings/);
   await expect(page.getByRole('region', { name: /^Result:/ })).toBeFocused();
-  await expect(page.getByText('Class starts in 9½ minutes.')).toBeVisible();
+  await expect(page.getByLabel('Class clock')).toContainText('Class starts in 9½ minutes.');
+  await expect(page.getByText('That took half a minute.')).toBeVisible();
   await press('Working');
   await press('Go to “Carry it”');
   await press(/^Check both ends of the cable/);
@@ -43,10 +44,11 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   await expect(page.getByText('The class can start, with 8 minutes to spare.')).toBeVisible();
   await look('fixed');
   await press('Close the ticket');
-  await expect(page.getByText('Run what failed at the start')).toBeVisible();
+  await expect(page.getByText('Check what failed at the start')).toBeVisible();
   await press('Look at the big screen with Priya');
   await press('Close the ticket');
   await writeUp(page);
+  await expect(page.getByRole('heading', { name: 'Compare the two' })).toBeFocused();
   await expect(page.getByText('with 8 minutes to spare')).toBeVisible();
   await look('review');
 });
@@ -58,28 +60,29 @@ test('the classroom, With hints: class first, cause after', async ({ page }) => 
   const press = withMouse(page);
   const look = looking(page, 'hints');
 
+  const clock = page.getByLabel('Class clock');
   await press('Get the class going');
   await look('ways');
   await press(/^Try the spare cable, then put this one back/);
   await expect(page.getByRole('region', { name: /^Result:/ })).toContainText('No signal');
-  await expect(page.getByText('Class starts in 9 minutes.')).toBeVisible();
-  await press(/^Put the room’s own PC up, then set things back/);
-  await expect(page.getByText('The class can start, with 6 minutes to spare.')).toBeVisible();
-  await expect(page.getByText('Everything is back the way it was now.')).toBeVisible();
+  await expect(clock).toContainText('Class starts in 9 minutes.');
+  await press(/^Show the room’s own PC on the big screen/);
+  await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
+  await expect(page.getByText('This is what the class has between your checks.')).toBeVisible();
   await look('going');
 
   // The run carries on. Pressing something in the room opens its step.
   await press(/^Laptop/);
   await expect(page.getByRole('heading', { name: 'Send a picture' })).toBeFocused();
   await press('Look at the laptop’s display settings');
-  await expect(page.getByText('The class can start, with 6 minutes to spare.')).toBeVisible();
+  await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
   await press('Broken');
   await press('Name the cause');
   await page.getByLabel('Windows is keeping the picture on the laptop').check();
-  await page.getByLabel('The laptop is set to “PC screen only”').check();
-  await press('Name the cause');
-  await expect(page.getByText('Does the laptop have anywhere to send a picture?')).toBeVisible();
   await page.getByLabel('The laptop finds a second screen').check();
+  await press('Name the cause');
+  await expect(page.getByText('What is the laptop doing with its picture?')).toBeVisible();
+  await page.getByLabel('The laptop is set to “PC screen only”').check();
   await press('Name the cause');
   await press(/Set the laptop to Duplicate$/);
   await press('Do it: Set the laptop to Duplicate');
@@ -112,9 +115,9 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   await press(/^Swap in the spare, and leave it in/);
   await expect(page.getByText('so you haven’t done it yet')).toBeVisible();
   await look('held');
-  await press(/^Try the other cable, then put this one back/);
+  await press(/^Try the spare cable, then put this one back/);
   await expect(page.getByText('With the spare cable, Priya’s slides come up.')).toBeVisible();
-  await expect(page.getByText('The class can start, with 8½ minutes to spare.')).toBeVisible();
+  await expect(page.getByLabel('Class clock')).toContainText('with 8½ minutes to spare.');
   await look('proven');
   await press('Broken');
   await press('Name the cause');
@@ -138,8 +141,10 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
     await expect(box).toBeChecked();
   }
   await press('Name the cause');
-  // What was held is waiting here.
-  await press('Do it now');
+  // What was held is one of the cards, so it isn't offered twice.
+  await expect(page.getByText('You held this back earlier')).toHaveCount(0);
+  await press(/Swap in the spare cable and take the first one out$/);
+  await press(/^Do it: Swap in the spare cable/);
   await expect(room).toContainText('Big screen: Priya’s slides.');
   await look('fixed');
   await press('Look at the big screen with Priya');
@@ -153,10 +158,22 @@ test('running out of time ends in a late class, not a dead end', async ({ page }
   const press = withMouse(page);
   await press(/^Show it/);
   for (let i = 0; i < 3; i++) await press(/Turn the projector off and on/);
-  await expect(page.getByText('The class should have started 2 minutes ago.')).toBeVisible();
-  await expect(page.getByText('I’ll have to start without it.')).toBeVisible();
+  const clock = page.getByLabel('Class clock');
+  await expect(clock).toContainText('The class should have started 2 minutes ago.');
+  // Said where the result is too, because the clock may have scrolled away.
+  await expect(page.getByText('I’ll have to start without it.')).toHaveCount(2);
   await picture(page, 'room-late');
   await press('Get the class going');
-  await press(/^Put the room’s own PC up, then set things back/);
-  await expect(page.getByText('The class can start, 5 minutes late.')).toBeVisible();
+  await press(/^Show the room’s own PC on the big screen/);
+  await expect(clock).toContainText('The class can start, 5 minutes late.');
+});
+
+test('Today offers the next round of the ticket just played', async ({ page }) => {
+  await after(page, beforeHints);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Same complaint, different cause',
+  );
+  await expect(page.getByRole('heading', { name: 'Nothing on the projector' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'The learning site won’t open' })).toBeVisible();
 });

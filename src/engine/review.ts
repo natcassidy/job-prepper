@@ -99,7 +99,7 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
       const said = { did: `Named the cause: ${label}`, learned };
       if (reply.is === 'wrong') return { ...said, aside: reply.says };
       if (reply.is === 'thin') {
-        return { ...said, aside: 'That was the cause, but those notes fit something else too.' };
+        return { ...said, aside: `That was the cause. Still open at the time: ${reply.doubt}` };
       }
       return reply.is === 'named' ? said : null;
     }
