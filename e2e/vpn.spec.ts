@@ -133,6 +133,7 @@ test('On your own: typed, then the exercise that goes with it', async ({ page })
   await writeUp(page);
   await expect(page.getByText('There’s an exercise to go with this ticket')).toBeVisible();
   await press('Finish');
+  await looking(page, 'solo')('today');
   await page.getByRole('link', { name: 'Make a certificate fail each test' }).click();
   await expect(page.getByText('Nobody has run this on a real machine yet.')).toBeVisible();
   await looking(page, 'solo')('lab');
