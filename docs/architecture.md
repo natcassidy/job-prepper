@@ -18,10 +18,14 @@ src/
     contract.ts    The shape of a ticket
     run.ts         One play-through: state, events, rules
     learn.ts       Turns observations into facts
+    moves.ts       What to do next, and the hints that lead there
     walk.ts        The walkthrough check
   world/       What the simulated machines do
+    perform.ts     The one way in: an action goes in, output and observations come out
+    console.ts     Finds and runs a typed command
+    powershell/    Reading a line, matching parameters, laying out output and errors
     commands/      One file per command family: dns, network, certificates, ...
-    things/        Documents, screens, classroom equipment
+    things/        Browsers, documents, settings, classroom equipment
   tickets/     One file per ticket. Spoilers.
   terms/       Plain-language definitions
   progress/    Saving, scheduling, status
@@ -30,7 +34,11 @@ e2e/           Browser tests. They save screenshots in test-results/screens/
 docs/          Specs. Nothing here ships.
 ```
 
-Lint rule: `engine/`, `world/` and `tickets/` never import from `ui/` or React.
+Lint rules: `engine/`, `world/` and `tickets/` never import from `ui/` or React, and never use the page (`window`, `document`, `localStorage` and so on).
+
+**Nothing keeps a central list.** Files in `world/commands/`, `world/things/` and `tickets/` are found by folder. To add a command, a thing or a ticket, add a file.
+
+**Nothing changes the world it's given.** A command or a thing that changes something returns a `change` function. `perform` runs that on a copy. That's what makes undo, and holding back a typed fix, simple.
 
 ## How it fits together
 
@@ -50,7 +58,7 @@ Two ideas carry the design:
 
 ## The contract
 
-`docs/reference/contract.ts` defines a ticket. `docs/reference/site-wont-open.ts` is a complete one. Session 2 moves both into `src/`.
+`src/engine/contract.ts` defines a ticket. `src/tickets/site-wont-open.ts` is a complete one.
 
 They were tested before any app code existed: a server ticket and a classroom ticket, three causes each, played start to finish by a throwaway engine. Six planted mistakes were all caught. The throwaway code isn't in the repo.
 
@@ -65,13 +73,13 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `ask` | Adds the answer's facts. Each question once |
 | `act` | The only way to read or change the world. Then learn facts, including ones worked out from others |
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
-| `name` | Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for proof. Wrong cause returns its `notThese` reason |
+| `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for proof. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
-| `undo` | Restores the world from before that fix |
+| `undo` | Restores the world from before that fix, then makes any later fixes again |
 | `hint` | Next level for the next unfinished move in `path`. Counts as help |
 | `close` | Needs every `goal` to pass in checks the learner ran after the last fix, and no fix with `harm` still in place |
 
-**Typed fixes.** In the On your own round a learner may type a command that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism.
+**Typed fixes.** In the On your own round a learner may type a command that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught.
 
 ## Commands
 
@@ -81,6 +89,8 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 - `help` lists the commands that work here. In the On your own round it lists them without saying which matter.
 - The machine is part of every command. The same lookup on two laptops can differ, and often that's the lesson.
 - Every command's output format has a source, noted in its file.
+- Output is Windows PowerShell 5.1's, on a computer set to English (Canada). Columns are as narrow as they can be, so they fit a phone. The real width follows the window.
+- A pipe can reshape objects (`Select-Object`, `Format-Table`, `Format-List`). A fact is learned only if the column that shows it is still on screen.
 
 ## The walkthrough check
 
@@ -96,7 +106,9 @@ This is what keeps 36 causes honest. For every ticket and every cause, it plays 
 8. Each solution works, and no part of it is enough alone
 9. No other safe fix solves it
 
-Test the check itself with planted mistakes. A check that can't fail proves nothing. `npm run walk` prints one line per cause, using ids only for the ticket and the round so it doesn't give answers away.
+It also checks that ids point at things that exist, that every command is one the console knows, that undo leaves no trace, and that a run saved and loaded at any point carries on the same.
+
+Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A check that can't fail proves nothing. `npm run walk` prints one line per cause, using ids only for the ticket and the round so it doesn't give answers away.
 
 ## Saving [fixed: updates never lose progress]
 

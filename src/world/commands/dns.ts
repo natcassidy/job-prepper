@@ -1,0 +1,343 @@
+import type { Machine, World } from '../../engine/contract';
+import type { Command, Output } from '../command';
+import { type Answer, ask, clean, dnsServers, resolve } from '../names';
+import { psError } from '../powershell/errors';
+
+const learn = 'https://learn.microsoft.com/powershell/module';
+
+/** Finding a name: Resolve-DnsName, nslookup and the DNS settings of a PC. */
+export const commands: Command[] = [
+  {
+    name: 'Resolve-DnsName',
+    summary: 'Look up a name the way Windows apps do',
+    example: 'Resolve-DnsName lms.centre.test',
+    source: `${learn}/dnsclient/resolve-dnsname`,
+    params: [
+      { name: 'Name', position: 0 },
+      { name: 'Type', position: 1 },
+      { name: 'Server' },
+      { name: 'DnsOnly', isSwitch: true },
+      { name: 'NoHostsFile', isSwitch: true },
+      { name: 'CacheOnly', isSwitch: true },
+    ],
+    errorId: 'Microsoft.DnsClient.Commands.ResolveDnsName',
+    run: (call) => {
+      const { world, on, machine, line, get, has } = call;
+      const name = get('Name');
+      if (!name) return prompts('Name');
+      const wanted = get('Type')?.toUpperCase();
+      if (wanted && !['A', 'A_AAAA'].includes(wanted)) {
+        return { text: '', note: 'This console only looks up addresses, which are type A.' };
+      }
+
+      const server = get('Server') ?? (has('DnsOnly') ? dnsServers(machine)[0] : undefined);
+      const ip = server && addressOf(world, server);
+      const withoutHosts = has('NoHostsFile') ? { ...machine, hosts: {} } : machine;
+      let answer = ip ? ask(world, ip, name) : resolve(world, withoutHosts, name);
+      if (has('CacheOnly') && answer.from !== 'saved') answer = { ...answer, addresses: [] };
+      const via = ip ?? (has('NoHostsFile') || has('CacheOnly') ? 'part' : 'windows');
+
+      if (answer.addresses.length === 0) {
+        return {
+          text: psError({
+            from: 'Resolve-DnsName',
+            message: `${name} : DNS name does not exist`,
+            line,
+            about: `ResourceUnavailable: (${name}:String) [Resolve-DnsName], Win32Exception`,
+            id: 'DNS_ERROR_RCODE_NAME_ERROR,Microsoft.DnsClient.Commands.ResolveDnsName',
+          }),
+          observed: answers(on, via, name, answer),
+        };
+      }
+      return {
+        objects: {
+          items: answer.addresses.map((address) => ({
+            Name: clean(name),
+            Type: 'A',
+            TTL: String(answer.ttl),
+            Section: 'Answer',
+            IPAddress: address,
+          })),
+          layout: [
+            'Name',
+            { head: 'Type', width: 6 },
+            { head: 'TTL', width: 5 },
+            { head: 'Section', width: 10 },
+            'IPAddress',
+          ],
+        },
+        observed: answers(on, via, name, answer).map((saw) => ({ saw, in: ['IPAddress'] })),
+      };
+    },
+  },
+  {
+    name: 'nslookup',
+    summary: 'Ask a DNS server directly, skipping what the PC has saved',
+    example: 'nslookup lms.centre.test 10.20.0.10',
+    source: 'https://learn.microsoft.com/windows-server/administration/windows-commands/nslookup',
+    run: ({ world, on, machine, words }) => {
+      const [name, server = dnsServers(machine)[0] ?? ''] = words.filter(
+        (word) => !word.startsWith('-'),
+      );
+      if (!name)
+        return {
+          text: '',
+          note: 'Give it a name to look up. Its own prompt isn’t part of this console.',
+        };
+      const ip = addressOf(world, server);
+      const label = world.dnsServers?.[ip]?.label ?? 'UnKnown';
+      const answer = ask(world, ip, name);
+      const [first, ...rest] = answer.addresses;
+      return {
+        text: [
+          `Server:  ${label}`,
+          `Address:  ${ip}`,
+          '',
+          ...(first
+            ? rest.length
+              ? [
+                  `Name:    ${clean(name)}`,
+                  `Addresses:  ${first}`,
+                  ...rest.map((each) => `          ${each}`),
+                ]
+              : [`Name:    ${clean(name)}`, `Address:  ${first}`]
+            : [`*** ${label} can't find ${clean(name)}: Non-existent domain`]),
+          '',
+        ].join('\n'),
+        observed: answers(on, ip, name, answer),
+      };
+    },
+  },
+  {
+    name: 'Get-DnsClientServerAddress',
+    summary: 'See which DNS servers a PC asks',
+    example: 'Get-DnsClientServerAddress',
+    source: `${learn}/dnsclient/get-dnsclientserveraddress`,
+    params: [{ name: 'InterfaceAlias', position: 0 }, { name: 'AddressFamily' }],
+    run: ({ on, machine }) => ({
+      text: [
+        '',
+        'InterfaceAlias               Interface Address ServerAddresses',
+        '                             Index     Family',
+        '--------------               --------- ------- ---------------',
+        `Ethernet                             6 IPv4    {${dnsServers(machine).join(', ')}}`,
+        'Ethernet                             6 IPv6    {}',
+        '',
+      ].join('\n'),
+      observed: [servers(on, machine)],
+    }),
+  },
+  {
+    name: 'Set-DnsClientServerAddress',
+    summary: 'Change which DNS servers a PC asks',
+    example: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
+    source: `${learn}/dnsclient/set-dnsclientserveraddress`,
+    params: [
+      { name: 'InterfaceAlias', position: 0 },
+      { name: 'InterfaceIndex' },
+      { name: 'ServerAddresses', aliases: ['Addresses'] },
+      { name: 'ResetServerAddresses', isSwitch: true, aliases: ['ResetAddresses'] },
+    ],
+    run: ({ on, all, get, has }) => {
+      const adapter =
+        get('InterfaceAlias') ?? (get('InterfaceIndex') === '6' ? 'Ethernet' : undefined);
+      const wanted = all('ServerAddresses');
+      if (adapter?.toLowerCase() !== 'ethernet') {
+        return { text: '', note: 'Say which connection to change. This PC’s is called Ethernet.' };
+      }
+      if (!has('ResetServerAddresses') && wanted.length === 0) {
+        return {
+          text: '',
+          note: 'Say what to change it to: -ServerAddresses and an address, or -ResetServerAddresses.',
+        };
+      }
+      return done((draft) => {
+        const machine = draft.machines?.[on];
+        if (!machine) return;
+        if (has('ResetServerAddresses')) delete machine.dnsSet;
+        else machine.dnsSet = wanted;
+      });
+    },
+  },
+  {
+    name: 'Clear-DnsClientCache',
+    summary: 'Clear a PC’s saved DNS answers',
+    example: 'Clear-DnsClientCache',
+    source: `${learn}/dnsclient/clear-dnsclientcache`,
+    params: [],
+    run: ({ on }) => done(forget(on)),
+  },
+  {
+    name: 'Get-DnsServerResourceRecord',
+    summary: 'Read the records on a DNS server',
+    example: 'Get-DnsServerResourceRecord -ZoneName centre.test -Name lms',
+    source: `${learn}/dnsserver/get-dnsserverresourcerecord`,
+    on: isDnsServer,
+    params: [
+      { name: 'ZoneName', position: 0 },
+      { name: 'Name', position: 1 },
+      { name: 'RRType', position: 2 },
+    ],
+    run: ({ world, on, machine, line, get }) => {
+      const zone = get('ZoneName');
+      if (!zone) return prompts('ZoneName');
+      const records = Object.entries(world.dnsServers?.[machine.ip]?.records ?? {}).filter(
+        ([name]) =>
+          name.endsWith(`.${clean(zone)}`) &&
+          (!get('Name') || name === full(get('Name') ?? '', zone)),
+      );
+      if (records.length === 0)
+        return missing('Get-DnsServerResourceRecord', get('Name') ?? '', zone, line);
+      return {
+        objects: {
+          items: records.flatMap(([name, { addresses, ttl }]) =>
+            addresses.map((address) => ({
+              HostName: name.slice(0, -clean(zone).length - 1),
+              RecordType: 'A',
+              Type: '1',
+              Timestamp: '0',
+              TimeToLive: `${String(Math.floor(ttl / 3600)).padStart(2, '0')}:${String(Math.floor((ttl % 3600) / 60)).padStart(2, '0')}:00`,
+              RecordData: address,
+            })),
+          ),
+          layout: ['HostName', 'RecordType', 'Type', 'Timestamp', 'TimeToLive', 'RecordData'],
+        },
+        observed: records.flatMap(([name, { addresses }]) =>
+          addresses.map((address) => ({
+            saw: { topic: 'dns.answer', on, via: machine.ip, name, address },
+            in: ['RecordData'],
+          })),
+        ),
+      };
+    },
+  },
+  {
+    name: 'Add-DnsServerResourceRecordA',
+    summary: 'Add an address record to a DNS server',
+    example:
+      'Add-DnsServerResourceRecordA -ZoneName centre.test -Name test -IPv4Address 10.20.4.99',
+    source: `${learn}/dnsserver/add-dnsserverresourcerecorda`,
+    on: isDnsServer,
+    params: [
+      { name: 'Name', position: 0 },
+      { name: 'ZoneName' },
+      { name: 'IPv4Address' },
+      { name: 'TimeToLive' },
+      { name: 'CreatePtr', isSwitch: true },
+      { name: 'AllowUpdateAny', isSwitch: true },
+    ],
+    run: ({ machine, all, get }) => {
+      const [name, zone] = [get('Name'), get('ZoneName')];
+      const addresses = all('IPv4Address');
+      if (!name) return prompts('Name');
+      if (!zone) return prompts('ZoneName');
+      if (addresses.length === 0) return prompts('IPv4Address[0]');
+      return done((draft) => {
+        const records = draft.dnsServers?.[machine.ip]?.records;
+        if (!records) return;
+        // A second record doesn't replace the first: the name then has both addresses.
+        const old = records[full(name, zone)];
+        records[full(name, zone)] = {
+          ttl: old?.ttl ?? 3600,
+          addresses: [...new Set([...(old?.addresses ?? []), ...addresses])],
+        };
+      });
+    },
+  },
+  {
+    name: 'Remove-DnsServerResourceRecord',
+    summary: 'Remove a record from a DNS server',
+    example: 'Remove-DnsServerResourceRecord -ZoneName centre.test -Name test -RRType A -Force',
+    source: `${learn}/dnsserver/remove-dnsserverresourcerecord`,
+    on: isDnsServer,
+    params: [
+      { name: 'ZoneName', position: 0 },
+      { name: 'RRType', position: 1 },
+      { name: 'Name', position: 2 },
+      { name: 'RecordData', position: 3 },
+      { name: 'Force', isSwitch: true },
+    ],
+    run: ({ world, machine, line, all, get, has }) => {
+      const [name, zone] = [get('Name'), get('ZoneName')];
+      if (!zone) return prompts('ZoneName');
+      if (!get('RRType')) return prompts('RRType');
+      if (!name) return prompts('Name');
+      const key = full(name, zone);
+      if (!world.dnsServers?.[machine.ip]?.records[key]) {
+        return missing('Remove-DnsServerResourceRecord', name, zone, line);
+      }
+      if (!has('Force')) {
+        return {
+          text: '',
+          note: 'It would stop to ask you to confirm. Add -Force to say yes in advance.',
+        };
+      }
+      const data = all('RecordData');
+      return done((draft) => {
+        const records = draft.dnsServers?.[machine.ip]?.records;
+        const left = records?.[key]?.addresses.filter(
+          (each) => data.length > 0 && !data.includes(each),
+        );
+        if (!records?.[key]) return;
+        if (left?.length) records[key].addresses = left;
+        else delete records[key];
+      });
+    },
+  },
+];
+
+function isDnsServer(machine: Machine, world: World): boolean {
+  return !!world.dnsServers?.[machine.ip];
+}
+
+function full(name: string, zone: string): string {
+  return clean(`${name}.${zone}`);
+}
+
+/** Clears saved answers. Shared with ipconfig. */
+export function forget(on: string) {
+  return (draft: World) => {
+    const machine = draft.machines?.[on];
+    if (machine) delete machine.dnsCache;
+  };
+}
+
+/** What the DNS settings of a PC prove. Shared with ipconfig. */
+export function servers(on: string, machine: Machine) {
+  return { topic: 'dns.servers', on, first: dnsServers(machine)[0] ?? 'none' };
+}
+
+/** What an answer proves. `via` is 'windows' for the full route, or the server that was asked. */
+export function answers(on: string, via: string, name: string, answer: Answer) {
+  const found = answer.addresses.length ? answer.addresses : ['none'];
+  return found.map((address) => ({ topic: 'dns.answer', on, via, name: clean(name), address }));
+}
+
+/** Accepts a server's address, or its name. */
+function addressOf(world: World, server: string): string {
+  const want = clean(server);
+  const known = Object.entries(world.dnsServers ?? {}).find(
+    ([ip, { label }]) => ip === want || label === want || label.split('.')[0] === want,
+  );
+  return known?.[0] ?? server;
+}
+
+function done(change: (draft: World) => void): Output {
+  return { text: '', change, note: 'No output means it worked.' };
+}
+
+function prompts(param: string): Output {
+  return { text: '', note: `It would stop to ask for ${param}. Give it on the same line instead.` };
+}
+
+function missing(from: string, name: string, zone: string, line: string): Output {
+  return {
+    text: psError({
+      from,
+      message: `Failed to get ${name} record in ${zone} zone on this server.`,
+      line,
+      about: `ObjectNotFound: (${name}:root/Microsoft/...rResourceRecord) [${from}], CimException`,
+      id: `WIN32 9714,${from}`,
+    }),
+  };
+}

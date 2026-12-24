@@ -2,7 +2,7 @@
 
 **Spoilers.** Id `site-wont-open`. Sessions 2 to 4.
 
-The full ticket is written: `docs/reference/site-wont-open.ts`. This page is the thinking behind it.
+The full ticket is written: `src/tickets/site-wont-open.ts`. This page is the thinking behind it.
 
 **Teaches:** who's affected tells you where to look.
 

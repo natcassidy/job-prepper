@@ -38,7 +38,7 @@ Planning. Default.
 
 ## D4. The ticket format was tested first
 Planning. Default.
-**Decided:** start from `docs/reference/contract.ts`.
+**Decided:** start from the tested shape, now `src/engine/contract.ts`.
 **Because:** a server ticket and a classroom ticket were both written in it and played through by a throwaway engine, three causes each. All six runs passed, 227 checks in all, and six planted mistakes were caught.
 **Instead of:** letting the format grow ticket by ticket, which would mean rewriting early tickets.
 **To undo:** change it freely until Session 5. After that, a change means updating every ticket.
@@ -103,3 +103,24 @@ Session 1.
 **Because:** it tests what would ship, and the app carries no code that exists only for tests.
 **Instead of:** testing the development server, or a hidden address that crashes on purpose.
 **To undo:** easy. If the planted sentence is reworded, the test says the fault wasn't planted.
+
+## D14. A run is one log, and every entry holds its reply
+Session 2. Your call in the brief.
+**Decided:** `play(ticket, run, event)` returns the next run. Everything the learner did sits in one list, each with what came back. Notes, asked questions and the state of each goal are read from it.
+**Because:** the screen, the end-of-run review and a reload all need the same history, and one list can't disagree with itself.
+**Instead of:** separate lists for questions, actions and hints.
+**To undo:** hard once runs are saved. Session 3 saves them.
+
+## D15. Changes to the ticket format
+Session 2. Changes a default.
+**Decided:** a ticket has a `number` for its place in the list. A cause has the caller's `thanks`, and `notYet` for when a fix is right but isn't enough. Each `notThese` reason lists the notes that back it up. A browser window is its own kind of output. A DNS name can have more than one address.
+**Because:** the walkthrough check can now prove that every wrong answer is ruled out by something on screen, which the quality bar asks for.
+**Instead of:** trusting the text.
+**To undo:** easy until session 5.
+
+## D16. Three notes at most as proof
+Session 2.
+**Decided:** naming a cause takes one to three notes. With none, or more than three, the app asks again and says nothing about whether the cause is right.
+**Because:** ticking everything would always include the right evidence, so it would teach nothing.
+**Instead of:** any number.
+**To undo:** easy. It's `mostProof` in `src/engine/run.ts`.

@@ -48,7 +48,7 @@ When something is unclear, pick the option that's easiest to undo, note it and k
 
 ## Working rules
 
-- **Keep answers out of sight.** The owner plays these tickets too. Never reveal a cause in commit messages, branch names, pull requests, `docs/progress.md` or anything you say to the owner. Spoilers live only in `docs/tickets/`, `docs/reference/` and `src/tickets/`.
+- **Keep answers out of sight.** The owner plays these tickets too. Never reveal a cause in commit messages, branch names, pull requests, `docs/progress.md` or anything you say to the owner. Spoilers live only in `docs/tickets/`, `src/tickets/` and tests that play a ticket.
 - **`npm run check` is green before you hand off.** Don't skip, delete or loosen a test to get there. If a test is wrong, fix it and say so in the decision log.
 - **Look at what you built.** For anything visible, take screenshots at 1280 and 390 wide, in light and dark, and look at them before you call it done.
 - **Don't grade your own work.** Use the `fact-checker` agent on ticket content and the `playtester` agent on anything playable.

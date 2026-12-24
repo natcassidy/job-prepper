@@ -2,11 +2,11 @@
 
 **Goal:** the first ticket can be played from start to finish by tests, with no screen.
 
-**Read:** `docs/architecture.md` (all), `docs/reference/contract.ts`, `docs/reference/site-wont-open.ts`, `docs/tickets/01-site-wont-open.md`.
+**Read:** `docs/architecture.md` (all), `src/engine/contract.ts`, `src/tickets/site-wont-open.ts`, `docs/tickets/01-site-wont-open.md`.
 
 ## Build
 
-- Move the two reference files into `src/engine/` and `src/tickets/`, delete `docs/reference/`, and fix the links to it
+- Move the two reference files into `src/engine/` and `src/tickets/`, and fix the links to them
 - The `Run`: its state, events and rules
 - The simulated machines and the commands this ticket needs, with realistic output, a realistic unknown-command error, and `help`
 - The walkthrough check, part of `npm run check`, with planted mistakes that prove it can fail

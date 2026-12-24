@@ -1,10 +1,8 @@
 /**
  * The shape every ticket is written in. One shape covers servers and classrooms.
  *
- * Status: default. Session 2 moves this file to src/engine/contract.ts and owns it from then on.
- * It was tried on two tickets (one server, one classroom, three causes each) with a throwaway engine
- * before any app code existed, so the shape is known to work. Names and details are open to change
- * until more tickets depend on them.
+ * Names and details are open to change until session 5. After that a change means updating every
+ * ticket (D4).
  */
 
 export type Round = 'guided' | 'hints' | 'solo';
@@ -29,14 +27,11 @@ export type Pattern = { topic: string } & Record<string, string | number | boole
 /** What appears in the workspace after an action. */
 export type Show =
   | { as: 'terminal'; text: string }
-  | { as: 'document'; title: string; rows: [label: string, value: string][] }
+  | { as: 'document'; title: string; rows: Row[] }
+  | { as: 'browser'; address: string; title: string; lines: string[]; code?: string }
   | { as: 'room' }; // the classroom redraws itself from the world
 
-export interface Result {
-  world: World; // unchanged for checks, updated by fixes
-  show: Show;
-  observed: Observation[];
-}
+export type Row = [label: string, value: string];
 
 /**
  * The simulated facts a ticket runs on. Plain data. Commands and controls read it and fixes change
@@ -48,23 +43,32 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
-  documents?: Record<string, { title: string; rows: [label: string, value: string][] }>;
+  documents?: Record<string, { title: string; rows: Row[] }>;
   room?: VideoRoom;
 }
 
 export interface Machine {
   label: string; // 'Dana’s laptop'
+  host: string; // its own name on the network: 'LT-DANA'
   ip: string;
-  dns: string[];
+  dns: string[]; // the DNS servers the network hands out
+  dnsSet?: string[]; // DNS servers typed in by hand, which win
   hosts?: Record<string, string>; // name to address
-  dnsCache?: Record<string, string>;
+  dnsCache?: Record<string, { address: string; ttl: number }>; // saved answers, and seconds left
   services?: Record<string, 'Running' | 'Stopped'>;
-  certificates?: { subject: string; issuer: string; notAfter: string }[];
+  certificates?: Certificate[]; // the computer's Personal store
+}
+
+export interface Certificate {
+  subject: string;
+  issuer: string;
+  notAfter: string; // '2026-11-14T23:59:59'
+  thumbprint: string;
 }
 
 export interface DnsServer {
   label: string;
-  records: Record<string, { address: string; ttl: number }>;
+  records: Record<string, { addresses: string[]; ttl: number }>;
 }
 
 export interface Listener {
@@ -75,7 +79,10 @@ export interface Listener {
 }
 
 export interface VideoRoom {
-  laptop: { mode: 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only'; pluggedInto: '1' | '2' };
+  laptop: {
+    mode: 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';
+    pluggedInto: '1' | '2';
+  };
   cable: { id: string; good: boolean };
   spareCable: { id: string; good: boolean };
   switcher: { input: '1' | '2' };
@@ -84,6 +91,7 @@ export interface VideoRoom {
 
 export interface Ticket {
   id: string; // names the symptom, never the cause, because it can show in the address bar
+  number: number; // its place in the list of tickets
   title: string; // in the caller's words
   group: Group;
   skills: string[];
@@ -98,8 +106,15 @@ export interface Ticket {
   healthy: World;
   causes: Cause[]; // three or more
   lab?: Lab; // server tickets: the same fault on a real machine
-  goal: { label: string; action: Action; expect: Pattern }[]; // all must pass to close the ticket
+  goal: Goal[]; // all must pass to close the ticket
   sources: { title: string; url: string; checks: string }[];
+}
+
+/** The check that failed at the start, and what it has to show before the ticket can close. */
+export interface Goal {
+  label: string;
+  action: Action;
+  expect: Pattern;
 }
 
 /** One link in the chain. */
@@ -116,6 +131,7 @@ export interface Check {
   label: string; // 'Look up the name'
   action: Action;
   why: string; // the written answer behind “Ask why”
+  hint?: string; // the second hint, when the one worked out from `path` reads badly
   minutes?: number; // story minutes this takes. Classroom tickets only.
 }
 
@@ -158,12 +174,19 @@ export interface Cause {
   label: string; // as offered when naming the cause
   breaks: string; // step id
   says: string; // the caller's opening words
+  thanks: string; // the caller's words when it works again
   answers: Record<string, { says: string; facts?: string[] }>; // by question id
   change: (world: World) => void; // turns a copy of the healthy world into this fault
   path: Move[]; // the worked example. The walkthrough test plays it too.
-  provenBy: string[][]; // any one complete set of facts is enough evidence
-  notThese: Record<string, string>; // why each other cause doesn't fit, citing the evidence
+  provenBy: string[][]; // any one complete set of facts is enough evidence, three at most
+  notThese: Record<string, RuledOut>; // why each other cause doesn't fit
   solvedBy: string[][]; // fix ids. Any one complete list solves it.
+  notYet?: { after: string; says: string }[]; // shown when a goal still fails with this fix in place
   workaround?: string; // classroom: a fix id that gets the class running first
   writeUp: { cause: string; fix: string; prevent: string; mention: string[] };
+}
+
+export interface RuledOut {
+  says: string; // cites the evidence, not our say-so
+  facts: string[]; // the notes that rule it out. Any one of them is enough.
 }
