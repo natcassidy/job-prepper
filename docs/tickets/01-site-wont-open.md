@@ -14,7 +14,7 @@ The full ticket is written: `src/tickets/site-wont-open.ts`. This page is the th
 
 **Why it works:** all three are "DNS problems" with the same opening, and each has a different scope. In the Guided round the first fix isn't enough: the laptop still holds a saved answer. That surprise is the best lesson in the ticket, so don't smooth it over.
 
-**Tempting wrong answer:** adding the new address to the hosts file. It works at once, for one person, and it creates the With hints cause for somebody later.
+**Tempting wrong answer:** adding the new address to the hosts file. It works for one person, and it creates the With hints cause for somebody later.
 
 ## Checked
 
@@ -22,11 +22,25 @@ The full ticket is written: `src/tickets/site-wont-open.ts`. This page is the th
 - `nslookup` only asks DNS servers. `Resolve-DnsName` follows the same route as Windows apps, so the two can disagree. [Microsoft networking blog](https://techcommunity.microsoft.com/blog/networkingblog/resolve-dnsname-vs-nslookup-in-windows/4483858)
 - `Resolve-DnsName` has `-DnsOnly`, `-NoHostsFile`, `-CacheOnly` and `-Server`. [Microsoft](https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname)
 
-## Check before building
+- `Add-DnsServerResourceRecordA` and `Remove-DnsServerResourceRecord` take the zone, then the name. Remove deletes every matching record unless it's given the data, and `-Force` skips the question. [Add](https://learn.microsoft.com/en-us/powershell/module/dnsserver/add-dnsserverresourcerecorda), [Remove](https://learn.microsoft.com/en-us/powershell/module/dnsserver/remove-dnsserverresourcerecord)
+- `nslookup` says "Non-existent domain" when a server answers that there's no such name, and "DNS request timed out" when nothing answers. [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/1612202/azure-vms-cannot-access-internet-even-after-nsg-ru)
+- Chrome's wording and codes come from Chromium's own text. Edge says "Hmm… can't reach this page" instead.
+- Browsers check the certificate's list of names and ignore its subject, so the check shows the list. [Eric Lawrence](https://textslashplain.com/2017/03/10/chrome-deprecates-subject-cn-matching/)
 
-- Whether editing the hosts file takes effect at once, or needs the saved answers cleared too
-- Exact `nslookup` wording when a public server doesn't know the name
-- Exact browser wording and codes for "no address" and "timed out" in current Edge and Chrome
-- `Remove-DnsServerResourceRecord` and `Add-DnsServerResourceRecordA` parameters
-- Full `Test-NetConnection` output. The throwaway version left out some fields
-- The Room 12 fix is shown on one PC. Say clearly that every PC in the room needs it
+Microsoft's pages were read as search extracts, not in full.
+
+## Not confirmed
+
+Nothing a learner decides depends on these, but they'd be worth ten minutes with a Windows VM.
+
+- **Edge has a DNS client of its own** unless a [policy](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/builtindnsclientenabled) turns it off. It may not use the answers Windows has saved, so a real browser might recover before `/flushdns`, or hold on for longer. The ticket assumes the centre has it turned off, and says that browsers can keep answers of their own.
+- Whether a hosts file edit always works at once.
+- Whether `ipconfig /flushdns` needs an administrator. The ticket says it might.
+- The exact spacing of `Resolve-DnsName`, and how Windows writes AM and PM in English (Canada).
+
+```
+Resolve-DnsName lms.centre.test
+Resolve-DnsName lms.centre.test -DnsOnly
+Test-NetConnection 10.20.4.15 -Port 443
+[cultureinfo]::GetCultureInfo('en-CA').DateTimeFormat.PMDesignator
+```

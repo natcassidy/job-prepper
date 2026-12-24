@@ -61,6 +61,7 @@ export interface Machine {
 
 export interface Certificate {
   subject: string;
+  names: string[]; // the names it covers. Browsers go by these and ignore the subject.
   issuer: string;
   notAfter: string; // '2026-11-14T23:59:59'
   thumbprint: string;

@@ -2,14 +2,14 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** the empty app runs, and checks itself on every pull request.
-**Next:** Session 2.
+**Now:** the first ticket can be played in its Guided round. Progress is saved in the browser.
+**Next:** Session 4.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
 | 1 | Foundation | Done, 2026-12-24, [PR 1](https://github.com/natcassidy/job-prepper/pull/1) | Open the empty app |
-| 2 | Engine | In progress | Nothing new to see |
-| 3 | First playable ticket | In progress | **Play the first ticket, Guided round** |
+| 2 | Engine | Done, 2026-12-24, [PR 2](https://github.com/natcassidy/job-prepper/pull/2) | Nothing new to see |
+| 3 | First playable ticket | Done, 2026-12-24, [PR 3](https://github.com/natcassidy/job-prepper/pull/3) | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Not started | Play the first ticket in all three rounds |
 | 5 | The classroom | Not started | Play the projector ticket |
 | 6 | Connecting from home | Not started | Play the VPN ticket |
@@ -29,11 +29,11 @@ Briefs are in `docs/sessions/`.
 
 ## Notes for the next session
 
-- The ticket format in `docs/reference/` has been tested. The engine that tested it was thrown away, so session 2 writes the real one from the rules in `docs/architecture.md`.
-- `npm run walk` doesn't exist yet. Session 2 adds it, and adds it to `check` in `package.json`.
-- The lint rule that keeps React and `ui/` out of `engine/`, `world/` and `tickets/` is already in `biome.json`. It covers imports only, so session 2 still has to stop those folders using the page (`window`, `document`).
-- Session 3: replace the "still being built" line on Today with Start, add `#ticket/<id>` to `src/ui/route.ts`, and build on `src/ui/parts/Chain.tsx`.
-- `npm run e2e` saves a picture of every screen, at both widths and in both themes, in `test-results/screens/`.
+- The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words.
+- Session 4: `src/engine/moves.ts` already knows the next useful move, so hints can come from the same place.
+- A blind playtester finished the round and explained the fault, but had guessed which notes the app wanted as proof. Naming a cause now says what's still in doubt, and any set of notes that settles it counts.
+- Renaming an id in a ticket breaks unfinished runs. Changing its wording doesn't. See D20.
+- `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
 
 ## Questions for the owner
 
