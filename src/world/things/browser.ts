@@ -1,6 +1,6 @@
 import type { Show } from '../../engine/contract';
-import { listener, resolve } from '../names';
 import type { Thing } from '../thing';
+import { answering, resolve } from '../vpn';
 
 /**
  * Opening a site on someone's computer: 'caller/browser/lms.centre.test'.
@@ -30,7 +30,7 @@ export const thing: Thing = {
 
     const { addresses } = resolve(world, machine, site);
     const found = addresses
-      .map((ip) => listener(world, ip, 443))
+      .map((ip) => answering(world, machine, ip, 443))
       .find((entry) => entry?.site === site);
     if (found) {
       return {

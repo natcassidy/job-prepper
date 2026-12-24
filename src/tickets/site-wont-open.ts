@@ -1,5 +1,6 @@
 import type { Ticket } from '../engine/contract';
 import { need } from '../engine/need';
+import { centreCA } from '../world/centre';
 
 /**
  * SPOILERS: this file holds the answers.
@@ -445,20 +446,33 @@ export const ticket: Ticket = {
   healthy: {
     now: '2026-03-09T08:40',
     machines: {
-      caller: { label: 'Dana’s laptop', host: 'LT-DANA', ip: '10.20.8.51', dns: [DNS] },
-      other: { label: 'Priya’s laptop', host: 'LT-PRIYA', ip: '10.20.8.64', dns: [DNS] },
-      dns01: { label: 'DNS server', host: 'DNS01', ip: DNS, dns: [DNS] },
+      caller: {
+        label: 'Dana’s laptop',
+        host: 'LT-DANA',
+        ip: '10.20.8.51',
+        dns: [DNS],
+        trustedRoots: [centreCA],
+      },
+      other: {
+        label: 'Priya’s laptop',
+        host: 'LT-PRIYA',
+        ip: '10.20.8.64',
+        dns: [DNS],
+        trustedRoots: [centreCA],
+      },
+      dns01: { label: 'DNS server', host: 'DNS01', ip: DNS, dns: [DNS], trustedRoots: [centreCA] },
       lms01: {
         label: 'Learning site server',
         host: 'LMS01',
         ip: NEW,
         dns: [DNS],
+        trustedRoots: [centreCA],
         services: { W3SVC: 'Running' },
         certificates: [
           {
             subject: `CN=${NAME}`,
             names: [NAME],
-            issuer: 'CN=Centre Issuing CA',
+            issuer: centreCA.subject,
             notAfter: '2026-11-14T23:59:59',
             thumbprint: '7C1E5A90B2D34F6688A1C0E93B57D2F41A6E8D05',
           },
@@ -760,22 +774,100 @@ export const ticket: Ticket = {
   ],
 
   lab: {
-    minutes: 25,
+    title: 'Leave a saved answer behind',
+    about:
+      'You move a site by changing its DNS record, and see for yourself that a PC goes on using the old answer until it runs out.',
+    minutes: 30,
+    tried: false,
     needs: [
-      'A Windows Server VM with the DNS role',
-      'A second Windows VM that uses it as its DNS server',
+      'A Windows Server virtual machine, to be the DNS server',
+      'A second Windows virtual machine on the same network, to be the PC',
+      'An administrator account on both. Know how to reach the server without its name, because the PC’s DNS changes',
+    ],
+    setUp: [
+      {
+        on: 'The server',
+        do: 'Add the DNS role, then note the server’s address and the PC’s. The steps below call them SERVER and PC.',
+        type: [
+          'Install-WindowsFeature DNS -IncludeManagementTools',
+          'Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress',
+        ],
+        expect: 'Success says True.',
+      },
+      {
+        on: 'The server',
+        do: 'Make a zone, and a record that points at the PC. The answer may be kept for five minutes.',
+        type: [
+          'Add-DnsServerPrimaryZone -Name centre.test -ZoneFile centre.test.dns',
+          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address PC -TimeToLive 00:05:00',
+        ],
+        expect:
+          'Get-DnsServerResourceRecord -ZoneName centre.test -Name lms shows the PC’s address.',
+      },
+      {
+        on: 'The PC',
+        do: 'Ask the server for names. Check what the network connection is called first. It’s often Ethernet.',
+        type: [
+          'Get-DnsClientServerAddress -AddressFamily IPv4',
+          'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses SERVER',
+        ],
+        expect: 'ipconfig /all lists the server under DNS Servers.',
+      },
     ],
     breakIt: [
-      'Create the zone centre.test and an A record named lms that points at the second VM.',
-      'Look the name up once from the second VM, so it saves the answer.',
-      'Change the record to an address that nothing uses.',
+      {
+        on: 'The PC',
+        do: 'Look the name up once, so the PC saves the answer.',
+        type: ['Resolve-DnsName lms.centre.test'],
+        expect: 'The PC’s own address, with a TTL of 300 or a little less.',
+      },
+      {
+        on: 'The server',
+        do: 'Now “move” the site: change the record to an address that nothing uses.',
+        type: [
+          'Remove-DnsServerResourceRecord -ZoneName centre.test -Name lms -RRType A -Force',
+          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address 203.0.113.99 -TimeToLive 00:05:00',
+        ],
+      },
     ],
     findIt: [
-      'Look the name up again. Which answer do you get, and why isn’t it the new one yet?',
-      'Clear the saved answers and look once more.',
-      'Compare Resolve-DnsName with nslookup at each stage.',
+      {
+        on: 'The PC',
+        do: 'Ask both ways, straight after one another.',
+        type: ['Resolve-DnsName lms.centre.test', 'nslookup lms.centre.test'],
+        expect:
+          'Two different answers. Resolve-DnsName gives the saved one, as Windows apps do. nslookup asks the server.',
+      },
+      {
+        on: 'The PC',
+        do: 'Watch the saved answer count down.',
+        type: ['Get-DnsClientCache -Entry lms.centre.test'],
+        expect:
+          'TimeToLive is lower each time you run it. At zero the entry goes, and the PC asks again.',
+      },
+      {
+        on: 'The PC',
+        do: 'Don’t wait for it. Clear the saved answers and ask again.',
+        type: ['ipconfig /flushdns', 'Resolve-DnsName lms.centre.test'],
+        expect: '203.0.113.99, the same as nslookup.',
+      },
     ],
-    putItBack: ['Correct the record, clear the saved answers and confirm both tools agree.'],
+    putItBack: [
+      {
+        on: 'The PC',
+        do: 'Get the DNS server from the network again.',
+        type: [
+          'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
+          'ipconfig /flushdns',
+        ],
+        expect: 'Ordinary websites open.',
+      },
+      {
+        on: 'The server',
+        do: 'Delete the zone, or the virtual machine.',
+        type: ['Remove-DnsServerZone -Name centre.test -Force'],
+      },
+    ],
   },
 
   sources: [

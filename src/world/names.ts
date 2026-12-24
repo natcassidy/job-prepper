@@ -11,7 +11,12 @@ export interface Answer {
 export const HOSTS_TTL = 60440;
 
 /** What any DNS server can find on the internet. 203.0.113.x is set aside for examples. */
-const internet: Record<string, string> = { 'www.example.com': '203.0.113.80' };
+const internet: Record<string, string> = {
+  'www.example.com': '203.0.113.80',
+  // The centre's way in from outside, so its names have to be public.
+  'vpn.centre.test': '203.0.113.10',
+  'vpn01.centre.test': '203.0.113.10',
+};
 
 /**
  * Finds a name the way Windows apps do: the PC's own list, its saved answers, then the DNS server.
@@ -19,7 +24,7 @@ const internet: Record<string, string> = { 'www.example.com': '203.0.113.80' };
  * line in that file always wins.
  * https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues
  */
-export function resolve(world: World, machine: Machine, name: string): Answer {
+export function lookUp(world: World, machine: Machine, name: string): Answer {
   const own = pick(machine.hosts, name);
   if (own) return { addresses: [own], ttl: HOSTS_TTL, from: 'hosts' };
   const saved = pick(machine.dnsCache, name);

@@ -1,7 +1,8 @@
-import type { Machine } from '../../engine/contract';
+import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { dnsServers, listener, resolve } from '../names';
+import { dnsServers } from '../names';
 import { list } from '../powershell/format';
+import { answering, isInside, resolve } from '../vpn';
 import { answers, forget, savedAnswers, servers } from './dns';
 
 /** Getting from one computer to another: ipconfig, ping and Test-NetConnection. */
@@ -31,8 +32,8 @@ export const commands: Command[] = [
       if (option) return { text: '', note: 'This console knows /all, /displaydns and /flushdns.' };
       return {
         text: [
-          ...['', 'Windows IP Configuration', '', '', 'Ethernet adapter Ethernet:', ''],
-          setting('Connection-specific DNS Suffix  .', 'centre.test'),
+          ...['', 'Windows IP Configuration', '', '', card(machine).heading, ''],
+          setting('Connection-specific DNS Suffix  .', card(machine).suffix),
           setting('IPv4 Address. . . . . . . . . . .', machine.ip),
           setting('Subnet Mask . . . . . . . . . . .', '255.255.255.0'),
           setting('Default Gateway . . . . . . . . .', router(machine)),
@@ -53,10 +54,10 @@ export const commands: Command[] = [
     run: ({ on, machine }) => ({
       text: list([
         {
-          InterfaceAlias: 'Ethernet',
+          InterfaceAlias: card(machine).name,
           InterfaceIndex: '6',
-          InterfaceDescription: 'Gigabit Ethernet Adapter',
-          'NetProfile.Name': 'centre.test',
+          InterfaceDescription: card(machine).description,
+          'NetProfile.Name': card(machine).network,
           IPv4Address: machine.ip,
           IPv6DefaultGateway: '',
           IPv4DefaultGateway: router(machine),
@@ -88,8 +89,11 @@ export const commands: Command[] = [
           observed,
         };
       }
-      const ok = awake(world, ip);
-      const reply = ok ? `Reply from ${ip}: bytes=32 time=1ms TTL=127` : 'Request timed out.';
+      const ok = awake(world, machine, ip);
+      const { ms, ttl } = card(machine);
+      const reply = ok
+        ? `Reply from ${ip}: bytes=32 time=${ms}ms TTL=${ttl}`
+        : 'Request timed out.';
       const shown = isAddress(target) ? target : `${target} [${ip}]`;
       return {
         text: [
@@ -104,7 +108,7 @@ export const commands: Command[] = [
           ...(ok
             ? [
                 'Approximate round trip times in milli-seconds:',
-                '    Minimum = 1ms, Maximum = 1ms, Average = 1ms',
+                `    Minimum = ${ms}ms, Maximum = ${ms}ms, Average = ${ms}ms`,
               ]
             : []),
         ].join('\n'),
@@ -144,12 +148,12 @@ export const commands: Command[] = [
           observed,
         };
       }
-      const way = { InterfaceAlias: 'Ethernet', SourceAddress: machine.ip };
+      const way = { InterfaceAlias: card(machine).name, SourceAddress: machine.ip };
       const ping = (ok: boolean) => ({
         PingSucceeded: ok ? 'True' : 'False',
-        'PingReplyDetails (RTT)': ok ? '1 ms' : '0 ms',
+        'PingReplyDetails (RTT)': ok ? `${card(machine).ms} ms` : '0 ms',
       });
-      const replies = awake(world, ip);
+      const replies = awake(world, machine, ip);
       const noReply = `WARNING: Ping to ${ip} failed with status: TimedOut\n`;
 
       if (!port) {
@@ -159,7 +163,7 @@ export const commands: Command[] = [
         };
       }
       // It shows the ping when the port doesn't answer, so a success is shorter.
-      const ok = !!listener(world, ip, port);
+      const ok = !!answering(world, machine, ip, port);
       const result = {
         ComputerName: target,
         RemoteAddress: ip,
@@ -184,13 +188,14 @@ function isAddress(text: string): boolean {
 }
 
 /** Turns a name into an address the way Windows would, noting what that proved. */
-function reach(world: Parameters<typeof resolve>[0], on: string, machine: Machine, target: string) {
+function reach(world: World, on: string, machine: Machine, target: string) {
   if (isAddress(target)) return { ip: target, observed: [] };
   const answer = resolve(world, machine, target);
   return { ip: answer.addresses[0], observed: answers(on, 'windows', target, answer) };
 }
 
-function awake(world: Parameters<typeof resolve>[0], ip: string): boolean {
+function awake(world: World, from: Machine, ip: string): boolean {
+  if (ip.startsWith('10.') && !isInside(world, from)) return false;
   return (
     !!world.listeners?.some((entry) => entry.ip === ip) ||
     Object.values(world.machines ?? {}).some((machine) => machine.ip === ip)
@@ -212,6 +217,29 @@ function savedAnswer({ name, address, ttl }: { name: string; address: string; tt
   ].join('\n');
 }
 
+/** At the centre a PC is on a cable. At home it's on someone's own Wi-Fi, further away. */
+function card(machine: Machine) {
+  return machine.away
+    ? {
+        name: 'Wi-Fi',
+        heading: 'Wireless LAN adapter Wi-Fi:',
+        description: 'Wireless Network Adapter',
+        network: 'Home',
+        suffix: '',
+        ms: 18,
+        ttl: 118,
+      }
+    : {
+        name: 'Ethernet',
+        heading: 'Ethernet adapter Ethernet:',
+        description: 'Gigabit Ethernet Adapter',
+        network: 'centre.test',
+        suffix: 'centre.test',
+        ms: 1,
+        ttl: 127,
+      };
+}
+
 function router(machine: Machine): string {
   return machine.ip.replace(/\d+$/, '1');
 }
@@ -222,20 +250,22 @@ function setting(label: string, value: string): string {
 
 function everything(machine: Machine): string {
   // 00-00-5E-00-53-xx is set aside for examples, like the .test names.
-  const card = Number(machine.ip.split('.').at(-1)).toString(16).padStart(2, '0').toUpperCase();
+  const last = Number(machine.ip.split('.').at(-1)).toString(16).padStart(2, '0').toUpperCase();
   const [first = '', ...rest] = dnsServers(machine);
+  const { heading, description, suffix } = card(machine);
+  const domain = machine.joined === false ? '' : 'centre.test';
   return [
     ...['', 'Windows IP Configuration', ''],
     setting('Host Name . . . . . . . . . . . .', machine.host),
-    setting('Primary Dns Suffix  . . . . . . .', 'centre.test'),
+    setting('Primary Dns Suffix  . . . . . . .', domain),
     setting('Node Type . . . . . . . . . . . .', 'Hybrid'),
     setting('IP Routing Enabled. . . . . . . .', 'No'),
     setting('WINS Proxy Enabled. . . . . . . .', 'No'),
-    setting('DNS Suffix Search List. . . . . .', 'centre.test'),
-    ...['', 'Ethernet adapter Ethernet:', ''],
-    setting('Connection-specific DNS Suffix  .', 'centre.test'),
-    setting('Description . . . . . . . . . . .', 'Gigabit Ethernet Adapter'),
-    setting('Physical Address. . . . . . . . .', `00-00-5E-00-53-${card}`),
+    ...(domain ? [setting('DNS Suffix Search List. . . . . .', domain)] : []),
+    ...['', heading, ''],
+    setting('Connection-specific DNS Suffix  .', suffix),
+    setting('Description . . . . . . . . . . .', description),
+    setting('Physical Address. . . . . . . . .', `00-00-5E-00-53-${last}`),
     setting('DHCP Enabled. . . . . . . . . . .', 'Yes'),
     setting('Autoconfiguration Enabled . . . .', 'Yes'),
     setting('IPv4 Address. . . . . . . . . . .', `${machine.ip}(Preferred)`),

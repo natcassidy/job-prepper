@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
-import type { Show, World } from '../../engine/contract';
+import type { CertificateView, Show, World } from '../../engine/contract';
 import type { Shown } from '../../engine/run';
+import parts from '../parts/parts.module.css';
 import { Command } from './Command';
 import styles from './Output.module.css';
 
@@ -16,6 +17,9 @@ export function Output({ shown, world, marks }: { shown: Shown; world: World; ma
       )}
       {show.as === 'browser' && <Browser machine={machine ?? ''} show={show} marks={marks} />}
       {show.as === 'document' && <Document show={show} marks={marks} />}
+      {show.as === 'certificate' && (
+        <Certificate machine={machine ?? ''} show={show} marks={marks} />
+      )}
       {note && <p className={styles.note}>{note}</p>}
     </>
   );
@@ -99,6 +103,67 @@ function Document({ show, marks }: { show: Extract<Show, { as: 'document' }>; ma
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+/**
+ * The certificate on one side, in the words of Windows' own window, and this computer on the other.
+ * Each row is one of the three tests, and the learner does the comparing.
+ */
+function Certificate(props: { machine: string; show: CertificateView; marks: string[] }) {
+  const { machine, show, marks } = props;
+  const rows = [
+    {
+      test: 'Name',
+      says: [`Issued to: ${show.issuedTo}`],
+      here: `It asked for ${show.asked}`,
+    },
+    {
+      test: 'Dates',
+      says: [`Valid from ${show.validFrom}`, `to ${show.validTo}`],
+      here: `Today is ${show.today}`,
+    },
+    {
+      test: 'Issuer',
+      says: [`Issued by: ${show.issuedBy}`],
+      here: show.trust,
+    },
+  ];
+  return (
+    <div className={styles.certificate}>
+      <p className={styles.where}>{machine}</p>
+      {show.warning && <p className={styles.warning}>{show.warning}</p>}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" className={parts.hidden}>
+              Test
+            </th>
+            <th scope="col">The certificate says</th>
+            <th scope="col">On this laptop</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ test, says, here }) => (
+            <tr key={test}>
+              <th scope="row" className={parts.hidden}>
+                {test}
+              </th>
+              <td>
+                {says.map((line) => (
+                  <span key={line}>
+                    <Marked text={line} marks={marks} />{' '}
+                  </span>
+                ))}
+              </td>
+              <td>
+                <Marked text={here} marks={marks} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

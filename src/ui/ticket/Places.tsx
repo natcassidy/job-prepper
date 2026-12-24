@@ -9,7 +9,8 @@ import styles from './ticket.module.css';
  */
 export function Places() {
   const { ticket, run, send, on } = usePlaying();
-  const { sites, documents } = places(ticket);
+  const { sites, documents, certificates } = places(ticket);
+  const vpn = run.world.machines?.[on]?.vpn;
   const open = (at: string, label: string) => (
     <button
       key={at}
@@ -31,6 +32,11 @@ export function Places() {
             site === 'any-other-site' ? 'A different site' : `https://${site}`,
           ),
         )}
+        {vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
+        {vpn &&
+          certificates.map((name) =>
+            open(`${on}/certificate/${name}`, `The certificate that ${name} shows`),
+          )}
         {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
       </div>
     </fieldset>
@@ -42,8 +48,10 @@ function places(ticket: Ticket) {
     ({ action }: { action: Action }) => (action.do === 'look' ? [action.at] : []),
   );
   const sites = looks.flatMap((at) => /^[^/]+\/browser\/(.+)$/.exec(at)?.[1] ?? []);
+  const certificates = looks.flatMap((at) => /^[^/]+\/certificate\/(.+)$/.exec(at)?.[1] ?? []);
   return {
     sites: [...new Set(sites)],
+    certificates: [...new Set(certificates)],
     documents: Object.keys(ticket.healthy.documents ?? {}).filter((id) => looks.includes(id)),
   };
 }

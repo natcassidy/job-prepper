@@ -29,7 +29,21 @@ export type Show =
   | { as: 'terminal'; text: string }
   // `room` is how the classroom looked while something was being tried, for the drawing.
   | { as: 'document'; title: string; rows: Row[]; room?: VideoRoom }
-  | { as: 'browser'; address: string; title: string; lines: string[]; code?: string };
+  | { as: 'browser'; address: string; title: string; lines: string[]; code?: string }
+  | CertificateView;
+
+/** A server's certificate beside what this computer would compare it with. */
+export interface CertificateView {
+  as: 'certificate';
+  warning?: string; // what Windows says at the top of its own certificate window
+  issuedTo: string;
+  issuedBy: string;
+  validFrom: string;
+  validTo: string;
+  asked: string; // the name this computer asked for
+  today: string; // by this computer's clock
+  trust: string; // whether the issuer is in this computer's trusted roots, in words
+}
 
 export type Row = [label: string, value: string];
 
@@ -43,7 +57,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
-  documents?: Record<string, { title: string; rows: Row[] }>;
+  documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
   room?: VideoRoom;
 }
 
@@ -57,12 +71,23 @@ export interface Machine {
   dnsCache?: Record<string, { address: string; ttl: number }>; // saved answers, and seconds left
   services?: Record<string, 'Running' | 'Stopped'>;
   certificates?: Certificate[]; // the computer's Personal store
+  trustedRoots?: Certificate[]; // the computer's Trusted Root store, apart from the ones Windows has
+  userRoots?: Certificate[]; // the same store for one person, which services don't read
+  user?: string; // who's signed in
+  away?: boolean; // on a home network, not the centre's
+  joined?: boolean; // to the centre's domain. Yes, unless it says no
+  clock?: string; // when it's been set to something other than the real time
+  vpn?: { name: string; server: string }; // its connection to the centre
+  failures?: { at: string; code: number }[]; // failed VPN connections in its Application log
+  vpnService?: { chosen: string; using: string }; // certificates, by thumbprint. A restart picks up a new choice
+  accounts?: Record<string, { name: string; enabled: boolean; locked: boolean }>; // a domain controller's
 }
 
 export interface Certificate {
   subject: string;
   names: string[]; // the names it covers. Browsers go by these and ignore the subject.
   issuer: string;
+  notBefore?: string;
   notAfter: string; // '2026-11-14T23:59:59'
   thumbprint: string;
 }
@@ -172,11 +197,22 @@ export interface Fix {
 
 /** An optional exercise on a real Windows Server, for the feel a simulator can't give. */
 export interface Lab {
+  title: string;
+  about: string; // what it shows that the ticket can't
   minutes: number;
+  tried: boolean; // someone has done it from start to finish on a real machine
   needs: string[]; // 'One Windows Server VM with the DNS role'
-  breakIt: string[];
-  findIt: string[];
-  putItBack: string[];
+  setUp: LabStep[];
+  breakIt: LabStep[];
+  findIt: LabStep[];
+  putItBack: LabStep[];
+}
+
+export interface LabStep {
+  do: string;
+  on?: string; // which machine
+  type?: string[]; // commands, one to a line
+  expect?: string; // what they should see, so they know it worked
 }
 
 export type Move = { ask: string } | { check: string } | { mark: string; as: StepState };

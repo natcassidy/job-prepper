@@ -1,7 +1,8 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard, resolve } from '../names';
+import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard } from '../names';
 import { psError } from '../powershell/errors';
+import { resolve } from '../vpn';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 

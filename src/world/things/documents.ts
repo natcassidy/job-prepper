@@ -6,8 +6,10 @@ export const thing: Thing = {
     const document = world.documents?.[at];
     return (
       document && {
-        show: { as: 'document', ...document },
-        observed: [{ topic: 'document.read', id: at }],
+        show: { as: 'document', title: document.title, rows: document.rows },
+        observed: [
+          { topic: 'document.read', id: at, ...(document.proves && { proves: document.proves }) },
+        ],
       }
     );
   },

@@ -12,7 +12,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 3 | First playable ticket | Done, 2026-12-24, [PR 3](https://github.com/natcassidy/job-prepper/pull/3) | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Done, 2026-12-24, [PR 4](https://github.com/natcassidy/job-prepper/pull/4) | Play the first ticket in all three rounds |
 | 5 | The classroom | Done, 2026-12-24, [PR 5](https://github.com/natcassidy/job-prepper/pull/5) | Play the projector ticket |
-| 6 | Connecting from home | Not started | Play the VPN ticket |
+| 6 | Connecting from home | In progress | Play the VPN ticket |
 | 7 | Today and Notebook | Not started | Be told what to practise, and search what they've learned |
 | 8 | First version | Not started | **Use it every day** |
 | 9 | Login error, site not safe | Not started | Two more tickets |
