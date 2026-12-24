@@ -18,6 +18,9 @@ export interface Playing {
   /** The computer the console is on, by its key in the world. */
   on: string;
   moveTo: (on: string) => void;
+  /** The line being typed, kept here because turning a tablet rebuilds the console. */
+  line: string;
+  setLine: (line: string) => void;
   /** The log entry the learner chose to look back at, from their notes. */
   view: number | null;
   look: (entry: number) => void;

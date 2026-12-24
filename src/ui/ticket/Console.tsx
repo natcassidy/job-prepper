@@ -12,8 +12,7 @@ type Typed = { entry: Entry; at: number; on: string; command: string };
 
 /** The console of the On your own round: one computer at a time, with everything typed on it. */
 export function Console() {
-  const { ticket, run, send, on, moveTo } = usePlaying();
-  const [line, setLine] = useState('');
+  const { ticket, run, send, on, moveTo, line, setLine } = usePlaying();
   const [from, setFrom] = useState(0); // `cls` hides everything before this
   const [back, setBack] = useState(0); // how far back in the history
   const tab = useRef<{ options: string[]; at: number } | null>(null);

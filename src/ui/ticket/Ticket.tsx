@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Ticket as TicketData } from '../../engine/contract';
 import { next as nextMove } from '../../engine/moves';
 import {
@@ -72,8 +72,10 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
   const narrow = useMedia('(max-width: 699px)');
   const [view, setView] = useState<number | null>(null);
   const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
+  const [line, setLine] = useState('');
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
+  const focused = useRef<string | undefined>(undefined);
   const next = isGuided(run) ? nextMove(ticket, run) : null;
   const typing = run.round === 'solo' && !next;
   const on = run.on ?? lastOn(run);
@@ -88,6 +90,15 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     const { top, bottom } = found.getBoundingClientRect();
     if (top < 0 || bottom > window.innerHeight) found.scrollIntoView({ block: 'start' });
   }, [target]);
+
+  // Crossing into the phone layout rebuilds the panel, so what had focus needs it back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the layout changes
+  useLayoutEffect(() => {
+    if (document.activeElement !== document.body || !focused.current) return;
+    screen.current
+      ?.querySelector<HTMLElement>(`[data-focus="${focused.current}"]`)
+      ?.focus({ preventScroll: true });
+  }, [narrow]);
 
   // Read from the store each time, because one click can send two events.
   function send(event: Event, focus?: Focus) {
@@ -124,6 +135,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     typing,
     on,
     moveTo,
+    line,
+    setLine,
     view,
     look,
     picked,
@@ -181,7 +194,13 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
 
   return (
     <PlayingContext value={playing}>
-      <div ref={screen}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only remembers what had focus */}
+      <div
+        ref={screen}
+        onFocus={({ target }) => {
+          focused.current = (target as HTMLElement).dataset.focus;
+        }}
+      >
         <Page
           title={ticket.title}
           beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}

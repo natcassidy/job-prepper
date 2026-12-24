@@ -232,6 +232,18 @@ test('the single-key shortcuts can be turned off', async ({ page }) => {
   await expect(list).toBeVisible();
 });
 
+test('a half-typed line survives turning the screen', async ({ page }) => {
+  await after(page, beforeSolo);
+  await page.goto('./#ticket/site-wont-open');
+  await page.getByRole('button', { name: /^Get online/ }).click();
+  await console(page).fill('Resolve-DnsName');
+  for (const width of [500, 1000]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(console(page)).toHaveValue('Resolve-DnsName');
+    await expect(console(page)).toBeFocused();
+  }
+});
+
 test('the console leaves typing alone, and never traps the Tab key', async ({ page }) => {
   await after(page, beforeSolo);
   await page.goto('./#ticket/site-wont-open');
