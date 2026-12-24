@@ -18,7 +18,7 @@ test('Guided: the whole round', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'guided');
 
-  await press('Is it only you, or is anyone else at home stuck too?');
+  await press('Is it only you, or other people working from home too?');
   await press('When did it last connect?');
   await press('What does it say when it fails?');
   await look('ask');
@@ -62,7 +62,7 @@ test('With hints: a fix that looks right, then the one that is', async ({ page }
   await page.goto('./#ticket/cant-connect-from-home');
   const press = withMouse(page);
 
-  await press('Is it only you, or is anyone else at home stuck too?');
+  await press('Is it only you, or other people working from home too?');
   await press('Is anything different about your laptop?');
   await press('Start checking');
   await press(/^Trust it/);
@@ -104,7 +104,7 @@ test('On your own: typed, then the exercise that goes with it', async ({ page })
     await page.keyboard.press('Enter');
   };
 
-  await press('Is it only you, or is anyone else at home stuck too?');
+  await press('Is it only you, or other people working from home too?');
   await press('Is anything different about your laptop?');
   await page.keyboard.press('/');
   await expect(console).toBeFocused();

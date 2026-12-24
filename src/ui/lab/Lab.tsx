@@ -39,7 +39,8 @@ export function Lab({ ticket, lab }: { ticket: Ticket; lab: LabContent }) {
         <TermText>{lab.about}</TermText>
       </p>
       <p className={parts.quiet}>
-        About {lab.minutes} minutes. It goes with “{ticket.title}”.
+        About {lab.minutes} minutes, once the virtual machines are ready. It goes with “
+        {ticket.title}”.
       </p>
       {!lab.tried && (
         <p className={styles.untried}>
@@ -54,6 +55,15 @@ export function Lab({ ticket, lab }: { ticket: Ticket; lab: LabContent }) {
             <li key={need}>{need}.</li>
           ))}
         </ul>
+        <p>
+          Microsoft has a{' '}
+          <a href="https://www.microsoft.com/evalcenter/evaluate-windows-server-2025">
+            free evaluation copy of Windows Server
+          </a>
+          . Run it in whatever virtual machine program you have, such as Hyper-V. When it asks what
+          to install, pick an option that says Desktop Experience, or you’ll get a server with no
+          windows.
+        </p>
       </Part>
       <Part title="Set it up">
         <Steps steps={lab.setUp} />

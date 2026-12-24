@@ -42,10 +42,10 @@ describe('the three tests', () => {
   });
 
   it('go by the laptop’s own clock, in both directions', () => {
-    const set = (to: string, world: World) =>
-      perform(world, { do: 'set', thing: 'caller/clock', control: 'date', to }).world;
-    expect(why(set('2026-03-08', broken('expired')))).toBeUndefined();
-    expect(why(set('2024-01-01', ticket.healthy))).toBe('expired');
+    const back = (to: string, world: World) =>
+      perform(world, { do: 'set', thing: 'caller/clock', control: 'days back', to }).world;
+    expect(why(back('2', broken('expired')))).toBeUndefined();
+    expect(why(back('900', ticket.healthy))).toBe('expired');
   });
 
   it('use the numbers Windows does', () => {

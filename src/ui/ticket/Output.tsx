@@ -121,16 +121,16 @@ function Certificate(props: { machine: string; show: CertificateView; marks: str
       value: show.asked,
     },
     {
-      test: 'Dates',
-      says: { 'Valid from': show.validFrom, to: show.validTo },
-      here: 'Today is',
-      value: show.today,
-    },
-    {
       test: 'Issuer',
       says: { 'Issued by': show.issuedBy },
       here: '',
       value: show.trust,
+    },
+    {
+      test: 'Dates',
+      says: { 'Valid from': show.validFrom, to: show.validTo },
+      here: 'Today is',
+      value: show.today,
     },
   ];
   return (

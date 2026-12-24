@@ -26,9 +26,13 @@
   color: var(--ink-2);
 }
 
-.steps p {
+.part p {
   max-width: 66ch;
   overflow-wrap: anywhere;
+}
+
+.part a {
+  color: var(--cable);
 }
 
 .steps .on {

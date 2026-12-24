@@ -11,6 +11,7 @@ import {
   type Level,
   type Run,
   stepOf,
+  stillNeeds,
 } from './run';
 
 /** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
@@ -113,7 +114,7 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
     }
     case 'mark': {
       const label = stepOf(ticket, move.step)?.label;
-      const proof = known(run).find((id) => {
+      const proof = known(run).findLast((id) => {
         const { shows } = fact(ticket, id);
         return shows?.step === move.step && shows.state === move.as;
       });
@@ -125,6 +126,16 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
       ];
     }
     case 'name': {
+      const last = run.log.findLast(({ event }) => event.do === 'name');
+      if (last?.event.do === 'name' && last.reply.is === 'thin') {
+        const missing = stillNeeds(ticket, run, last.event.proof);
+        const notes = missing.map((id) => `“${fact(ticket, id).note}”`).join(' and ');
+        return [
+          'You have the right cause. It’s the proof that isn’t complete.',
+          cause.doubts[missing[0] ?? ''] ?? '',
+          `Add ${notes} to your proof.`,
+        ];
+      }
       const found = amounts(ticket, known(run));
       const proof = cause.provenBy.find((set) => set.every((id) => found.includes(id)));
       const notes = (proof ?? []).map((id) => fact(ticket, id).note);
@@ -139,7 +150,7 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
       const soFar = cause.notYet?.find(({ after }) => run.fixes.some((each) => each.fix === after));
       return [
         soFar
-          ? 'That was part of it. Something is still out of date.'
+          ? 'Your change went in, and something is still in the way.'
           : 'Choose the change that corrects what you found, and nothing else.',
         soFar?.says ?? `It has to put this right: ${cause.label}.`,
         `Choose “${fix?.label}”.`,

@@ -780,7 +780,7 @@ export const ticket: Ticket = {
     minutes: 30,
     tried: false,
     needs: [
-      'A Windows Server virtual machine, to be the DNS server. Microsoft’s free evaluation copy will do',
+      'A Windows Server virtual machine, to be the DNS server',
       'A second Windows virtual machine on the same network, to be the PC',
       'An administrator account on both. Know how to reach the server without its name, because the PC’s DNS changes',
     ],

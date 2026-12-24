@@ -159,7 +159,7 @@ function wasted(run: Run, entry: Entry, at: number): string | undefined {
   if (repeat) return 'You’d already seen this one.';
   return entry.shown.some((one) => one.facts.length > 0)
     ? 'Your notes already said what this shows.'
-    : 'This had no bearing on the problem.';
+    : 'Nothing in this went into your notes.';
 }
 
 /** Asking the console what it can do isn't a check. */

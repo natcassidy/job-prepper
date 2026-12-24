@@ -115,7 +115,7 @@ export const ticket: Ticket = {
       label: 'Trust it',
       term: 'Certificate',
       about:
-        'The server proves who it is with a certificate, and the laptop tests it first. Three tests matter most: it has to be in date, come from an issuer the laptop trusts, and be made out to the name the laptop asked for.',
+        'The server proves who it is with a certificate, and the laptop tests it first. Three tests matter most: it has to be made out to the name the laptop asked for, come from an issuer the laptop trusts, and be in date.',
       checks: [
         {
           id: 'connect',
@@ -199,8 +199,8 @@ export const ticket: Ticket = {
   questions: [
     {
       id: 'who',
-      text: 'Is it only you, or is anyone else at home stuck too?',
-      why: 'If everyone at home is stuck, look at what they share: the VPN server. If it’s one person, look at their laptop, account or internet.',
+      text: 'Is it only you, or other people working from home too?',
+      why: 'If everyone outside is stuck, look at what they share: the VPN server. If it’s one person, look at their laptop, account or internet.',
     },
     {
       id: 'when',
@@ -263,8 +263,7 @@ export const ticket: Ticket = {
     {
       id: 'other-works',
       note: 'The VPN works on Marcus’s laptop',
-      means:
-        'The server and its certificate are good enough for his laptop. If hers fails, look for what’s different about it.',
+      means: 'The server lets him in, so its certificate is good enough for his laptop.',
       highlight: 'Connected',
       when: [{ topic: 'vpn.tried', on: 'other', ok: true }],
     },
@@ -276,6 +275,13 @@ export const ticket: Ticket = {
       highlight: GATEWAY,
       when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: VPN, address: GATEWAY }],
       shows: { step: 'dns', state: 'working' },
+    },
+    {
+      id: 'host-found',
+      note: `${HOST} leads to the same address`,
+      means: 'It’s one server with two names. A certificate still has to match the one people use.',
+      highlight: GATEWAY,
+      when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: HOST, address: GATEWAY }],
     },
     {
       id: 'connects-to',
@@ -306,34 +312,34 @@ export const ticket: Ticket = {
       id: 'says-expired',
       note: 'Windows says a certificate isn’t within its validity period',
       means:
-        'It’s the date test that failed. The certificate could be out of date, or the laptop’s clock could be wrong, so look at both.',
+        'It’s the date test that failed. By the laptop’s clock, today isn’t between the certificate’s two dates.',
       highlight: 'not within its validity period',
       when: [{ topic: 'vpn.tried', on: 'caller', ok: false, why: 'expired' }],
       shows: { step: 'certificate', state: 'broken' },
     },
     {
       id: 'logged-expired',
-      note: 'The event log gives the code -2146762495',
+      note: 'The event log’s code, -2146762495, means a certificate outside its dates',
       means:
-        'That’s 0x800B0101 written as an ordinary number. It means a certificate is out of date.',
+        'That’s 0x800B0101 written as an ordinary number. Search for either one and you’ll find what it means.',
       highlight: '-2146762495',
       when: [{ topic: 'vpn.logged', on: 'caller', why: 'expired' }],
       shows: { step: 'certificate', state: 'broken' },
     },
     {
       id: 'says-untrusted',
-      note: 'Windows says the certificate leads back to a root it doesn’t trust',
+      note: 'Windows says the certificate leads back to an issuer it doesn’t trust',
       means:
-        'It’s the issuer test that failed. The laptop followed the certificate back to whoever issued it, and doesn’t know them.',
+        'It’s the issuer test that failed. Windows follows a certificate back to the issuer it all started from, and calls that one the root.',
       highlight: 'not trusted by the trust provider',
       when: [{ topic: 'vpn.tried', on: 'caller', ok: false, why: 'untrusted' }],
       shows: { step: 'certificate', state: 'broken' },
     },
     {
       id: 'logged-untrusted',
-      note: 'The event log gives the code -2146762487',
+      note: 'The event log’s code, -2146762487, means an issuer this computer doesn’t trust',
       means:
-        'That’s 0x800B0109 written as an ordinary number. It means this computer doesn’t trust the certificate’s issuer.',
+        'That’s 0x800B0109 written as an ordinary number. Search for either one and you’ll find what it means.',
       highlight: '-2146762487',
       when: [{ topic: 'vpn.logged', on: 'caller', why: 'untrusted' }],
       shows: { step: 'certificate', state: 'broken' },
@@ -349,34 +355,34 @@ export const ticket: Ticket = {
     },
     {
       id: 'logged-wrong-name',
-      note: 'The event log gives the code -2146762481',
+      note: 'The event log’s code, -2146762481, means a certificate made out to another name',
       means:
-        'That’s 0x800B010F written as an ordinary number. It means the certificate is made out to a different name.',
+        'That’s 0x800B010F written as an ordinary number. Search for either one and you’ll find what it means.',
       highlight: '-2146762481',
       when: [{ topic: 'vpn.logged', on: 'caller', why: 'wrong name' }],
       shows: { step: 'certificate', state: 'broken' },
     },
 
     {
-      id: 'cert-expired',
-      note: 'The server’s certificate ran out yesterday',
-      means:
-        'First test, the dates: it fails. The laptop’s clock is right, so the certificate really is out of date.',
-      highlight: '2026-03-09',
+      id: 'cert-right-name',
+      note: `The certificate is made out to ${VPN}`,
+      means: 'First test, the name: it passes. That’s the name the laptop asked for.',
       when: [
-        { topic: 'cert.shown', on: 'caller', dates: false },
-        { topic: 'cert.read', on: 'vpn01', inDate: false },
+        { topic: 'cert.shown', on: 'caller', name: true },
+        { topic: 'cert.read', on: 'vpn01', name: VPN },
       ],
-      shows: { step: 'certificate', state: 'broken' },
     },
     {
-      id: 'cert-in-date',
-      note: 'The server’s certificate is in date',
-      means: 'First test, the dates: it passes. That says nothing about the other two.',
+      id: 'cert-wrong-name',
+      note: `The certificate is made out to ${HOST}, but people connect to ${VPN}`,
+      means:
+        'First test, the name: it fails. Both names lead to the same server, but the laptop only accepts the one it asked for. Windows’ own certificate window says nothing about it, because it isn’t told which name that was.',
+      highlight: HOST,
       when: [
-        { topic: 'cert.shown', on: 'caller', dates: true },
-        { topic: 'cert.read', on: 'vpn01', inDate: true },
+        { topic: 'cert.shown', on: 'caller', name: false },
+        { topic: 'cert.read', on: 'vpn01', name: HOST },
       ],
+      shows: { step: 'certificate', state: 'broken' },
     },
     {
       id: 'cert-known-issuer',
@@ -388,29 +394,29 @@ export const ticket: Ticket = {
       id: 'cert-unknown-issuer',
       note: 'The laptop doesn’t trust whoever issued the certificate',
       means:
-        'Second test, the issuer: it fails. The certificate may be perfectly good, but this laptop has never heard of who signed it.',
+        'Second test, the issuer: it fails. That’s what Windows means by not enough information. The certificate may be perfectly good, but this laptop has never heard of who signed it.',
       highlight: 'It isn’t on the list',
       when: [{ topic: 'cert.shown', on: 'caller', issuer: false }],
       shows: { step: 'certificate', state: 'broken' },
     },
     {
-      id: 'cert-right-name',
-      note: `The certificate is made out to ${VPN}`,
-      means: 'Third test, the name: it passes. That’s the name the laptop asked for.',
+      id: 'cert-in-date',
+      note: 'The server’s certificate is in date',
+      means: 'Third test, the dates: it passes. That says nothing about the other two.',
       when: [
-        { topic: 'cert.shown', on: 'caller', name: true },
-        { topic: 'cert.read', on: 'vpn01', name: VPN },
+        { topic: 'cert.shown', on: 'caller', dates: true },
+        { topic: 'cert.read', on: 'vpn01', inDate: true },
       ],
     },
     {
-      id: 'cert-wrong-name',
-      note: `The certificate is made out to ${HOST}, but people connect to ${VPN}`,
+      id: 'cert-expired',
+      note: 'The server’s certificate ran out yesterday',
       means:
-        'Third test, the name: it fails. Both names lead to the same server, but the laptop only accepts the one it asked for.',
-      highlight: HOST,
+        'Third test, the dates: it fails. It ran out on the 9th, and today is the 10th. A wrong clock on one laptop wouldn’t stop Marcus’s as well.',
+      highlight: '2026-03-09',
       when: [
-        { topic: 'cert.shown', on: 'caller', name: false },
-        { topic: 'cert.read', on: 'vpn01', name: HOST },
+        { topic: 'cert.shown', on: 'caller', dates: false },
+        { topic: 'cert.read', on: 'vpn01', inDate: false },
       ],
       shows: { step: 'certificate', state: 'broken' },
     },
@@ -425,7 +431,7 @@ export const ticket: Ticket = {
       id: 'roots-missing',
       note: 'The centre’s own issuer isn’t on her laptop’s trusted list',
       means:
-        'Nothing the centre issues will be believed here. Laptops normally get it by joining the domain.',
+        'Nothing the centre issues will be believed here. Laptops normally get it when they join the domain.',
       when: [{ topic: 'cert.root', on: 'caller', store: 'LocalMachine\\Root', trusted: false }],
       shows: { step: 'certificate', state: 'broken' },
     },
@@ -455,7 +461,7 @@ export const ticket: Ticket = {
       note: 'The server’s certificate was replaced last week',
       means:
         'So the date should be fine. It’s tempting to stop there, but a new certificate has to pass every test, like any other.',
-      highlight: 'New certificate',
+      highlight: 'new certificate',
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
 
@@ -504,7 +510,7 @@ export const ticket: Ticket = {
           command: `Import-Certificate -FilePath C:\\Temp\\CentreCA.cer -CertStoreLocation ${ROOT}`,
         },
       ],
-      risk: 'The laptop will believe anything this issuer signs. Compare the file’s thumbprint with a computer at the centre before you add it. You need to run this as administrator.',
+      risk: 'The laptop will believe anything this issuer signs. Copy the file over yourself, and compare its thumbprint with a computer at the centre before you add it. You need to run this as administrator.',
       undo: 'Delete it from Trusted Root Certification Authorities.',
     },
     {
@@ -545,7 +551,7 @@ export const ticket: Ticket = {
     {
       id: 'clock-back',
       label: 'Set the laptop’s clock back two days',
-      actions: [{ do: 'set', thing: 'caller/clock', control: 'date', to: '2026-03-08' }],
+      actions: [{ do: 'set', thing: 'caller/clock', control: 'days back', to: '2' }],
       risk: 'Files, mail and logs on this laptop get the wrong date.',
       undo: 'Turn “Set time automatically” back on.',
       harm: 'It fools one laptop and fixes nothing. A wrong clock causes trouble of its own too: by default, signing in to the centre’s systems fails when a clock is more than five minutes out.',
@@ -654,7 +660,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'Open the learning site on her laptop',
-      why: 'Connecting isn’t what she called about. She has a class to teach, so see that she can get to it.',
+      why: 'Connecting is only the way in. She has a class to teach, so see that she can get to it.',
       action: { do: 'look', at: `caller/browser/${LMS}` },
       expect: { topic: 'site.opened', on: 'caller', site: LMS, ok: true },
     },
@@ -676,7 +682,7 @@ export const ticket: Ticket = {
       thanks: 'I’m in, and Marcus says he is too. Thank you, I’ll go and set up.',
       answers: {
         who: {
-          says: 'Marcus is at home today as well, and he can’t get on either. I thought it was my internet.',
+          says: 'Marcus, our coordinator, is working from home as well, and he can’t get on either. I thought it was my internet.',
           facts: ['everyone-remote'],
         },
         when: {
@@ -736,7 +742,7 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause: `The VPN server’s certificate ran out yesterday evening, so every laptop outside the centre refused to connect to ${VPN}.`,
-        fix: 'Requested a new certificate for the same name, chose it in Routing and Remote Access, warned the people who were connected and restarted the service. Elena and Marcus both got in.',
+        fix: 'Requested a new certificate for the same name, chose it in Routing and Remote Access and restarted the VPN service. Elena and Marcus both got in.',
         prevent:
           'Set an alert for 30 days before any server certificate runs out, sent to the team and not to one person.',
         mention: [
@@ -755,7 +761,7 @@ export const ticket: Ticket = {
       thanks: 'It’s connected. I’ll bring the laptop in on Thursday, so you can finish it off.',
       answers: {
         who: {
-          says: 'Just me, I think. Marcus is at home as well, and he got on first thing.',
+          says: 'Just me, I think. Marcus, our coordinator, is working from home too, and he got on first thing.',
           facts: ['only-elena'],
         },
         when: {
@@ -771,6 +777,12 @@ export const ticket: Ticket = {
         },
       },
       change: (world) => {
+        world.now = '2026-04-14T09:20';
+        const [certificate] = need(world.machines?.vpn01, 'vpn01').certificates ?? [];
+        Object.assign(need(certificate, 'its certificate'), {
+          notBefore: '2026-03-10T09:31:44',
+          notAfter: '2028-03-10T09:31:44',
+        });
         Object.assign(need(world.machines?.caller, 'caller'), {
           label: 'Elena’s new laptop',
           host: 'LAPTOP-7QF2KD1',
@@ -780,13 +792,13 @@ export const ticket: Ticket = {
         Object.assign(need(world.documents?.['change list'], 'the change list'), {
           proves: 'laptop',
           rows: [
-            ['Monday 9 March', 'Replacement laptop sent to Elena’s home. Sam'],
+            ['Monday 13 April', 'Replacement laptop sent to Elena’s home. Sam'],
             ['Still to do on it', 'Join it to the domain, when she’s next at the centre'],
-            ['Friday 6 March', 'Learning site moved to a new server. Marcus'],
-            ['VPN server', 'No changes since it was set up'],
+            ['Thursday 9 April', 'Printer in Room 9 replaced. Sam'],
+            ['Tuesday 10 March', 'New certificate on the VPN server. Good until March 2028. Sam'],
           ],
         });
-        tryAndLog(world, 'caller', '2026-03-10T09:11:36');
+        tryAndLog(world, 'caller', '2026-04-14T09:11:36');
       },
       path: [
         { ask: 'who' },
@@ -802,6 +814,7 @@ export const ticket: Ticket = {
         ['roots-missing', 'says-untrusted'],
         ['roots-missing', 'logged-untrusted'],
         ['roots-missing', 'other-works'],
+        ['roots-missing', 'only-elena'],
       ],
       doubts: {
         'cert-unknown-issuer': 'Which of the three tests does the certificate fail here?',
@@ -809,10 +822,11 @@ export const ticket: Ticket = {
         'says-untrusted': 'What did the laptop object to when it tried to connect?',
         'logged-untrusted': 'What did the laptop object to when it tried to connect?',
         'other-works': 'How do you know the server’s certificate itself is good?',
+        'only-elena': 'How do you know the server’s certificate itself is good?',
       },
       notThese: {
         expired: {
-          says: 'The certificate is in date. It’s good for more than a year yet.',
+          says: 'The certificate is in date. It’s good until 2028.',
           facts: ['cert-in-date'],
         },
         'wrong-name': {
@@ -833,7 +847,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'Elena’s replacement laptop was sent out before it had joined the domain. It had never been given the centre’s own issuer, so it didn’t trust the VPN server’s certificate.',
-        fix: 'Checked the thumbprint, then added the centre’s issuer to the computer’s Trusted Root list. She connected and opened the learning site. The laptop still has to join the domain, so that’s booked for Thursday.',
+        fix: 'Added the centre’s issuer to the computer’s Trusted Root list. She connected and opened the learning site. The laptop still has to join the domain, so that’s booked for Thursday.',
         prevent:
           'Add two lines to the laptop checklist, to do before one is sent out: join it to the domain, and connect the VPN once from outside.',
         mention: [
@@ -852,7 +866,7 @@ export const ticket: Ticket = {
       thanks: 'That’s got it. I can see my course, and there’s time for a coffee.',
       answers: {
         who: {
-          says: 'Marcus says his won’t connect either. It must be going around.',
+          says: 'Marcus, our coordinator, says his won’t connect either. It must be going around.',
           facts: ['everyone-remote'],
         },
         when: {
@@ -868,6 +882,7 @@ export const ticket: Ticket = {
         },
       },
       change: (world) => {
+        world.now = '2026-05-12T09:20';
         const server = need(world.machines?.vpn01, 'vpn01');
         const thumbprint = '5C09E7B3D1F24A86B07E91C3D8524FA60B7D3E98';
         server.certificates = [
@@ -875,8 +890,8 @@ export const ticket: Ticket = {
             subject: `CN=${HOST}`,
             names: [HOST],
             issuer: centreCA.subject,
-            notBefore: '2026-03-04T17:35:20',
-            notAfter: '2028-03-04T17:35:20',
+            notBefore: '2026-05-06T17:35:20',
+            notAfter: '2028-05-06T17:35:20',
             thumbprint,
           },
         ];
@@ -884,16 +899,16 @@ export const ticket: Ticket = {
         Object.assign(need(world.documents?.['change list'], 'the change list'), {
           proves: 'renewed',
           rows: [
-            ['Friday 6 March', 'Learning site moved to a new server. Marcus'],
+            ['Thursday 7 May', 'New lamp in the Room 4 projector. Marcus'],
             [
-              'Wednesday 4 March',
-              'New certificate on the VPN server. The old one was about to run out. Good until March 2028. Sam',
+              'Wednesday 6 May',
+              'VPN server rebuilt on Windows Server 2025, with a new certificate. Good until May 2028. Sam',
             ],
-            ['Tuesday 3 March', 'Printer in Room 9 replaced. Sam'],
+            ['Monday 13 April', 'Replacement laptop sent to Elena’s home. Sam'],
           ],
         });
-        tryAndLog(world, 'other', '2026-03-10T08:47:12');
-        tryAndLog(world, 'caller', '2026-03-10T09:11:36');
+        tryAndLog(world, 'other', '2026-05-12T08:47:12');
+        tryAndLog(world, 'caller', '2026-05-12T09:11:36');
       },
       path: [
         { ask: 'who' },
@@ -922,14 +937,14 @@ export const ticket: Ticket = {
       },
       solvedBy: [['new-certificate']],
       writeUp: {
-        cause: `When the VPN server’s certificate was replaced last Wednesday, the new one was made out to the server’s own name, ${HOST}. People connect to ${VPN}, so their laptops refused it.`,
+        cause: `When the VPN server was rebuilt last Wednesday, its new certificate was made out to the server’s own name, ${HOST}. People connect to ${VPN}, so their laptops refused it.`,
         fix: `Requested another certificate, made out to ${VPN}, chose it in Routing and Remote Access and restarted the service. Elena and Marcus both got in.`,
         prevent:
-          'Write the exact name into the renewal steps, and finish them with one connection from outside the centre.',
+          'Write the exact name into the steps for replacing a certificate, and finish them with one connection from outside the centre.',
         mention: [
           'The name on the certificate wasn’t the name people use',
           'A new certificate still has to pass every test',
-          'Testing from outside after a renewal',
+          'Testing from outside after a new certificate',
         ],
       },
     },
@@ -942,7 +957,7 @@ export const ticket: Ticket = {
     minutes: 40,
     tried: false,
     needs: [
-      'One Windows Server virtual machine that you can throw away. Microsoft’s free evaluation copy will do, installed with the option that says Desktop Experience. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
+      'One Windows Server virtual machine that you can throw away. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
       'An administrator account on it',
     ],
     setUp: [
@@ -955,11 +970,12 @@ export const ticket: Ticket = {
         do: 'Make the names point at this server, by adding a line to its own address list.',
         type: [
           'Add-Content C:\\Windows\\System32\\drivers\\etc\\hosts "`n127.0.0.1 vpn.centre.test vpn01.centre.test"',
+          'ping vpn.centre.test',
         ],
-        expect: 'ping vpn.centre.test gets its answers from 127.0.0.1.',
+        expect: 'The replies come from 127.0.0.1.',
       },
       {
-        do: 'Make an issuer, and save its public half to a file. Keep this window open, because later steps use $ca.',
+        do: 'Make an issuer, and save its public half to a file. CA=true marks it as one, so it’s allowed to sign others. Keep this window open, because later steps use $ca.',
         type: [
           "$ca = New-SelfSignedCertificate -Type Custom -Subject 'CN=Lab CA' -KeyUsage CertSign, CRLSign, DigitalSignature -TextExtension @('2.5.29.19={text}CA=true') -CertStoreLocation Cert:\\LocalMachine\\My",
           'Export-Certificate -Cert $ca -FilePath C:\\LabCA.cer',
@@ -971,14 +987,15 @@ export const ticket: Ticket = {
         type: [
           "$good = New-SelfSignedCertificate -DnsName vpn.centre.test -FriendlyName 'Lab good' -Signer $ca -CertStoreLocation Cert:\\LocalMachine\\My",
           "$wrong = New-SelfSignedCertificate -DnsName vpn01.centre.test -FriendlyName 'Lab wrong name' -Signer $ca -CertStoreLocation Cert:\\LocalMachine\\My",
+          'Get-ChildItem Cert:\\LocalMachine\\My | Format-List FriendlyName, DnsNameList, NotAfter',
         ],
-        expect:
-          'Get-ChildItem Cert:\\LocalMachine\\My | Format-List FriendlyName, DnsNameList, NotAfter lists both, and the issuer.',
+        expect: 'The last command lists both, and the issuer.',
       },
     ],
     breakIt: [
       {
-        do: 'The issuer test. In IIS Manager, select Default Web Site, then Bindings, then Add. Choose the type https, the port 443 and the certificate “Lab good”. Leave Host name empty. Then open https://vpn.centre.test in Edge.',
+        do: 'The issuer test. Open IIS Manager, which runs the web server. On the left, open the server, then Sites, and select Default Web Site. On the right, under Actions, choose Bindings, then Add. Choose the type https, the port 443 and the certificate “Lab good”. Leave Host name empty. Then open https://vpn.centre.test in Edge.',
+        type: ['inetmgr'],
         expect:
           'A warning page with NET::ERR_CERT_AUTHORITY_INVALID. Don’t choose to go on anyway, here or below. Edge may remember, and stop warning you.',
       },
@@ -990,7 +1007,7 @@ export const ticket: Ticket = {
         expect: 'The page opens with no warning. The certificate hasn’t changed. The computer has.',
       },
       {
-        do: 'The name test. Edit the https binding and choose “Lab wrong name”. Close every Edge window again, because an open one can keep its old connection, and open the page.',
+        do: 'The name test. In Bindings, select the https line, then Edit, and choose “Lab wrong name”. Close every Edge window again, because an open one can keep its old connection, and open the page.',
         expect:
           'A warning page with NET::ERR_CERT_COMMON_NAME_INVALID. Then open https://vpn01.centre.test, and the same certificate is fine.',
       },
@@ -1009,7 +1026,7 @@ export const ticket: Ticket = {
     ],
     findIt: [
       {
-        do: 'Open the computer’s certificates, then Personal, then Certificates. Double-click each of the three that “Lab CA” issued, and read the General tab.',
+        do: 'Open the computer’s certificates, then Personal, then Certificates. There are four, and the Friendly Name column on the right tells them apart. Double-click each one, and read the General tab.',
         type: ['certlm.msc'],
         expect:
           'The one that ran out says so at the top. The one with the wrong name looks perfect: this window doesn’t know which name people type, so it can’t warn you.',
@@ -1026,7 +1043,8 @@ export const ticket: Ticket = {
     ],
     putItBack: [
       {
-        do: 'In IIS Manager, remove the https binding. Delete C:\\LabCA.cer, and the line you added to C:\\Windows\\System32\\drivers\\etc\\hosts.',
+        do: 'In IIS Manager, remove the https binding. Delete C:\\LabCA.cer. Then open the address list from the same PowerShell window, delete the line you added and save it.',
+        type: ['notepad C:\\Windows\\System32\\drivers\\etc\\hosts'],
       },
       {
         do: 'Delete everything “Lab CA” issued, from each place it can be: trusted roots, intermediate issuers and the computer’s own certificates. Or delete the virtual machine, which is quicker and surer.',

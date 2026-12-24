@@ -53,7 +53,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
     case 'mark': {
       const proof = known(run)
         .map((id) => fact(ticket, id))
-        .find(({ shows }) => shows?.step === next.step && shows.state === next.as);
+        .findLast(({ shows }) => shows?.step === next.step && shows.state === next.as);
       return {
         does: `mark “${label(next.step)}” as ${next.as}.`,
         says: `Your notes settle it: ${proof?.note}.`,
