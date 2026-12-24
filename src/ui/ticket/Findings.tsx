@@ -4,15 +4,19 @@ import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
 import { Output } from './Output';
 import styles from './ticket.module.css';
+import { Why } from './Why';
 
 /** One log entry's output, with what it proves underneath. */
 export function Findings({ entry }: { entry: Entry }) {
-  const { ticket, run } = usePlaying();
+  const { ticket, run, typing } = usePlaying();
   return entry.shown.map((shown, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: a log entry never changes
     <div key={i} className={styles.finding}>
-      <Output shown={shown} world={run.world} marks={highlights(ticket, shown)} />
+      <Output shown={shown} world={run.world} marks={typing ? [] : highlights(ticket, shown)} />
       <Proved ids={shown.facts} />
+      {i === entry.shown.length - 1 && entry.reply.is === 'shown' && !typing && !run.named && (
+        <Why entry={entry} />
+      )}
     </div>
   ));
 }
@@ -21,9 +25,9 @@ function highlights(ticket: Parameters<typeof fact>[0], shown: Shown): string[] 
   return shown.facts.flatMap((id) => fact(ticket, id).highlight ?? []);
 }
 
-/** The notes something added, and what each one means. */
+/** The notes something added. What they mean is only volunteered while the app is guiding. */
 export function Proved({ ids }: { ids: string[] }) {
-  const { ticket } = usePlaying();
+  const { ticket, next } = usePlaying();
   if (ids.length === 0) return null;
   return (
     <div className={styles.proved}>
@@ -31,7 +35,7 @@ export function Proved({ ids }: { ids: string[] }) {
         const { note, means } = fact(ticket, id);
         return (
           <p key={id}>
-            <b>{note}.</b> <TermText>{means}</TermText>
+            <b>{note}.</b> {next && <TermText>{means}</TermText>}
           </p>
         );
       })}

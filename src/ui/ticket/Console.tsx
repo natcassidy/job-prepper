@@ -3,8 +3,9 @@ import { fact } from '../../engine/learn';
 import type { Entry } from '../../engine/run';
 import { complete } from '../../world/complete';
 import parts from '../parts/parts.module.css';
-import { usePlaying } from './context';
+import { Command } from './Command';
 import styles from './Console.module.css';
+import { usePlaying } from './context';
 import proved from './ticket.module.css';
 
 type Typed = { entry: Entry; at: number; on: string; command: string };
@@ -85,11 +86,12 @@ export function Console() {
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so it has to take focus */}
         <div ref={screen} className={styles.screen} role="log" aria-label="Output" tabIndex={0}>
           {here.map(({ entry, at, command }) => (
-            <pre key={at}>
-              <span className={styles.typed}>PS&gt; {command}</span>
-              {'\n'}
-              {text(entry)}
-            </pre>
+            <div key={at}>
+              <code>
+                PS&gt; <Command>{command}</Command>
+              </code>
+              <pre>{text(entry)}</pre>
+            </div>
           ))}
         </div>
         <form
@@ -121,8 +123,8 @@ export function Console() {
       <div className={proved.proved} role="status">
         {newest?.reply.is === 'held' && (
           <p>
-            <b>That would change something.</b> What do you think is wrong first? Name the cause, and
-            you can run it from Fix.
+            <b>That would change something.</b> What do you think is wrong first? Name the cause,
+            and you can run it from Fix.
           </p>
         )}
         {newest?.shown[0]?.note && <p>{newest.shown[0].note}</p>}

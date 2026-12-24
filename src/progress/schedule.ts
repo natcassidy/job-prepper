@@ -17,9 +17,3 @@ export function nextRun(ticket: Ticket, runs: Finished[]): { cause: string; roun
   const [oldest] = [...ticket.causes].sort((a, b) => lastSeen(a.id) - lastSeen(b.id));
   return { cause: oldest?.id ?? '', round };
 }
-
-export const roundNames: Record<Round, string> = {
-  guided: 'Guided',
-  hints: 'With hints',
-  solo: 'On your own',
-};

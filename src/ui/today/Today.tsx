@@ -1,4 +1,5 @@
-import type { Ticket } from '../../engine/contract';
+import type { Round, Ticket } from '../../engine/contract';
+import { nextRun } from '../../progress/schedule';
 import { tickets } from '../../tickets';
 import { Chain, type ChainStep } from '../parts/Chain';
 import { Page } from '../parts/Page';
@@ -16,22 +17,24 @@ const lamp: ChainStep[] = [
 export function Today() {
   const { saved } = useProgress();
   const unfinished = tickets.find(({ id }) => saved.current[id]);
-  const done = saved.runs.length > 0;
+  const first = tickets[0];
+  const next = first && saved.runs.length > 0 ? nextRun(first, saved.runs) : null;
 
   return (
     <>
       <Trouble />
       {unfinished ? (
         <Page title="Carry on where you left off">
-          <Offer ticket={unfinished} label="Carry on" />
+          <Offer
+            ticket={unfinished}
+            round={saved.current[unfinished.id]?.round ?? 'guided'}
+            label="Carry on"
+          />
         </Page>
-      ) : done ? (
-        <Page title="That’s the Guided round done">
-          <p className={parts.reading}>
-            The same ticket comes back with a different cause and less help. That part is still
-            being built. Until then, you can play this one again.
-          </p>
-          {tickets[0] && <Offer ticket={tickets[0]} label="Play it again" />}
+      ) : first && next ? (
+        <Page title={saved.runs.length < 3 ? 'Same complaint, different cause' : 'Keep it fresh'}>
+          <p className={parts.reading}>{after[next.round]}</p>
+          <Offer ticket={first} round={next.round} label="Start" />
         </Page>
       ) : (
         <Page title="Find the broken step">
@@ -40,21 +43,33 @@ export function Today() {
             doesn’t, prove it and fix it.
           </p>
           <Chain caption="Say a lamp won’t light. Each of these has to work" steps={lamp} />
-          {tickets[0] && <Offer ticket={tickets[0]} label="Start" />}
+          {first && <Offer ticket={first} round="guided" label="Start" />}
         </Page>
       )}
     </>
   );
 }
 
-function Offer({ ticket, label }: { ticket: Ticket; label: string }) {
+const after: Record<Round, string> = {
+  guided: '',
+  hints:
+    'The next round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
+  solo: 'This round has the same caller and a different fault again. You type the commands yourself. Hints are still there.',
+};
+
+const about: Record<Round, string> = {
+  guided: 'Guided: every step is explained.',
+  hints: 'With hints: you choose what to check.',
+  solo: 'On your own: you type the commands.',
+};
+
+function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: string }) {
   return (
     <div className={parts.offer}>
       <div>
         <h2>{ticket.title}</h2>
         <p className={parts.quiet}>
-          {ticket.caller.name}, {ticket.caller.role.toLowerCase()}. About 20 minutes, with every
-          step explained.
+          {ticket.caller.name}, {ticket.caller.role.toLowerCase()}. About 20 minutes. {about[round]}
         </p>
       </div>
       <a className={parts.mainButton} href={`#ticket/${ticket.id}`}>

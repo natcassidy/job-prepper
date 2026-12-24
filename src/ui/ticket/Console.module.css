@@ -43,18 +43,20 @@
   display: none;
 }
 
-.screen pre {
-  width: max-content;
-  min-width: 100%;
-  font: inherit;
-}
-
-.screen pre + pre {
+.screen > div + div {
   margin-top: var(--gap-3);
 }
 
-.typed {
+.screen code {
+  display: block;
   color: var(--term-dim);
+  font: inherit;
+}
+
+.screen pre {
+  width: max-content;
+  padding-right: 14px;
+  font: inherit;
 }
 
 .line {

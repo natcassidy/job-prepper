@@ -1,5 +1,5 @@
 import { next } from '../../engine/moves';
-import { isGuided } from '../../engine/run';
+import { helped, isGuided } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
@@ -20,7 +20,7 @@ export function Help() {
 
   return (
     <div className={styles.help}>
-      <div tabIndex={-1} data-focus="help">
+      <div tabIndex={-1} data-focus="help" className={styles.message}>
         {level > 0 && reply?.is === 'hinted' && (
           <p>
             <b>Hint {level} of 3:</b> <TermText>{reply.says}</TermText>
@@ -28,11 +28,7 @@ export function Help() {
         )}
       </div>
       {level < 3 && (
-        <button
-          type="button"
-          className={parts.button}
-          onClick={() => send({ do: 'hint' }, 'help')}
-        >
+        <button type="button" className={parts.button} onClick={() => send({ do: 'hint' }, 'help')}>
           {louder[level]}
         </button>
       )}
@@ -51,7 +47,7 @@ export function Help() {
           Show me
         </button>
       </details>
-      {solo && level === 0 && (
+      {solo && !helped(run) && (
         <p className={parts.quiet}>A hint makes this round count as done with help.</p>
       )}
     </div>

@@ -276,15 +276,15 @@ export const ticket: Ticket = {
     },
     {
       id: 'server-right',
-      note: 'The DNS server gives out the right address',
+      note: `The DNS server gives out ${NEW}`,
       means:
-        'The shared record is fine. If this PC gets something else, the difference is on the PC.',
+        'That’s the new server, so the shared record is fine. If this PC gets something else, the difference is on the PC.',
       highlight: NEW,
       when: [{ topic: 'dns.answer', via: DNS, address: NEW }],
     },
     {
       id: 'priya-right',
-      note: 'Priya’s laptop gets the right address',
+      note: `Priya’s laptop gets ${NEW}`,
       means:
         'Same network, same name. If the caller’s PC gets something else, the difference is on that PC.',
       highlight: NEW,

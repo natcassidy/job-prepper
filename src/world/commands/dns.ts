@@ -104,7 +104,38 @@ export const commands: Command[] = [
             : [`*** ${label} can't find ${clean(name)}: Non-existent domain`]),
           '',
         ].join('\n'),
-        observed: answers(on, ip, name, answer),
+        // Without a server on the line, it says which one the PC asks.
+        observed: [
+          ...answers(on, ip, name, answer),
+          ...(words.includes(server) ? [] : [servers(on, machine)]),
+        ],
+      };
+    },
+  },
+  {
+    name: 'Get-DnsClientCache',
+    summary: 'See the answers a PC has saved',
+    example: 'Get-DnsClientCache',
+    source: `${learn}/dnsclient/get-dnsclientcache`,
+    params: [{ name: 'Entry', aliases: ['Name'], position: 0 }],
+    run: ({ on, machine, get }) => {
+      const want = get('Entry');
+      const saved = savedAnswers(machine).filter(({ name }) => !want || name === clean(want));
+      const rows = saved.map(({ name, address, ttl }) =>
+        [
+          name.padEnd(25),
+          name.padEnd(25),
+          'A'.padEnd(6),
+          'Success'.padEnd(9),
+          'Answer ',
+          String(ttl).padStart(6),
+          '     4',
+          address,
+        ].join(' '),
+      );
+      return {
+        text: rows.length ? [...cacheHead, ...rows, ''].join('\n') : '',
+        observed: saved.map(({ name, address }) => ({ topic: 'dns.saved', on, name, address })),
       };
     },
   },
@@ -293,6 +324,23 @@ function isDnsServer(machine: Machine, world: World): boolean {
 function full(name: string, zone: string): string {
   return clean(`${name}.${zone}`);
 }
+
+/**
+ * What a PC would answer without asking anyone. Lines in its own list are loaded with the rest. Shared with ipconfig.
+ */
+export function savedAnswers(machine: Machine) {
+  return [
+    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({ name, address, ttl: 0 })),
+    ...Object.entries(machine.dnsCache ?? {}).map(([name, answer]) => ({ name, ...answer })),
+  ];
+}
+
+const cacheHead = [
+  '',
+  'Entry                     RecordName                Record Status    Section TimeTo Data   Data',
+  '                                                    Type                     Live   Length',
+  '-----                     ----------                ------ ------    ------- ------ ------ ----',
+];
 
 /** Clears saved answers. Shared with ipconfig. */
 export function forget(on: string) {

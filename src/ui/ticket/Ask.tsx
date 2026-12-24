@@ -69,13 +69,15 @@ export function Ask() {
         </fieldset>
       )}
       {!next && (
-        <button
-          type="button"
-          className={parts.mainButton}
-          onClick={() => send({ do: 'go', stage: 'check' }, 'panel')}
-        >
-          Start checking
-        </button>
+        <div>
+          <button
+            type="button"
+            className={parts.mainButton}
+            onClick={() => send({ do: 'go', stage: 'check' }, 'panel')}
+          >
+            Start checking
+          </button>
+        </div>
       )}
     </>
   );

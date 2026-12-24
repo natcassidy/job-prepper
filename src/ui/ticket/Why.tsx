@@ -29,7 +29,8 @@ export function Why({ entry }: { entry: Entry }) {
       {!next &&
         facts.map((id) => (
           <p key={id}>
-            <b>{fact(ticket, id).note}.</b> <TermText>{fact(ticket, id).means}</TermText>
+            <b>{facts.length > 1 ? `${fact(ticket, id).note}.` : 'What does it mean?'}</b>{' '}
+            <TermText>{fact(ticket, id).means}</TermText>
           </p>
         ))}
       <ForClaude />

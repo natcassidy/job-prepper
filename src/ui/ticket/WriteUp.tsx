@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { WriteUp as Words } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { usePlaying } from './context';
+import { Review } from './Review';
 import styles from './ticket.module.css';
 
 const fields = [
@@ -82,6 +83,7 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
           <p className={parts.quiet}>
             You can still change your own words above. They’re what you’ll keep.
           </p>
+          <Review />
           <div>
             <button type="button" className={parts.mainButton} onClick={onFinish}>
               Finish

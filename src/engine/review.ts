@@ -26,7 +26,10 @@ export function review(ticket: Ticket, run: Run): Review {
   const named = run.log.findIndex(({ reply }) => reply.is === 'named');
   const looks = run.log
     .slice(0, named < 0 ? undefined : named)
-    .filter((entry) => entry.reply.is === 'shown' && !isHelp(entry));
+    .filter(
+      (entry) =>
+        entry.reply.is === 'shown' && !isHelp(entry) && entry.shown.every((one) => one.known),
+    );
   return {
     lines: run.log.flatMap((entry, i) => {
       const line = describe(ticket, run, entry, i);
@@ -82,7 +85,9 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
       return said;
     }
     case 'name': {
-      const label = [...ticket.causes, ...ticket.decoys].find(({ id }) => id === event.cause)?.label;
+      const label = [...ticket.causes, ...ticket.decoys].find(
+        ({ id }) => id === event.cause,
+      )?.label;
       const said = { did: `Named the cause: ${label}`, learned };
       if (reply.is === 'wrong') return { ...said, aside: reply.says };
       if (reply.is === 'thin') {
@@ -97,8 +102,14 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     }
     case 'undo':
       return { did: 'Undid a change', learned };
-    case 'hint':
-      return reply.is === 'hinted' ? { did: `Used a hint: ${reply.says}`, learned } : null;
+    case 'hint': {
+      // Three presses on one move are one hint. The last says the most.
+      const after = run.log[at + 1]?.reply;
+      const more = reply.is === 'hinted' && after?.is === 'hinted' && after.level > reply.level;
+      return reply.is === 'hinted' && !more
+        ? { did: `Used a hint, level ${reply.level} of 3`, learned, aside: reply.says }
+        : null;
+    }
     case 'show':
       return { did: 'Asked to be shown the rest', learned };
     default:
@@ -112,7 +123,7 @@ function named(ticket: Ticket, run: Run, action: Action): Pick<Line, 'did' | 'co
   );
   if (action.do !== 'run') return { did: known?.label ?? 'Looked at something' };
   const on = run.world.machines?.[action.on]?.label;
-  return { did: known?.label ?? `Typed a command on ${on}`, command: action.command };
+  return { did: known?.label ?? `Typed on ${on}`, command: action.command };
 }
 
 /** Why a check told the learner nothing, if it didn't. After the cause is named, none is wasted. */

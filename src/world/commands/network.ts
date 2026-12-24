@@ -2,7 +2,7 @@ import type { Machine } from '../../engine/contract';
 import type { Command, Output } from '../command';
 import { dnsServers, listener, resolve } from '../names';
 import { list } from '../powershell/format';
-import { answers, forget, servers } from './dns';
+import { answers, forget, savedAnswers, servers } from './dns';
 
 /** Getting from one computer to another: ipconfig, ping and Test-NetConnection. */
 export const commands: Command[] = [
@@ -195,14 +195,6 @@ function awake(world: Parameters<typeof resolve>[0], ip: string): boolean {
     !!world.listeners?.some((entry) => entry.ip === ip) ||
     Object.values(world.machines ?? {}).some((machine) => machine.ip === ip)
   );
-}
-
-/** What a PC would answer without asking anyone. Lines in its own list are loaded with the rest. */
-function savedAnswers(machine: Machine) {
-  return [
-    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({ name, address, ttl: 0 })),
-    ...Object.entries(machine.dnsCache ?? {}).map(([name, answer]) => ({ name, ...answer })),
-  ];
 }
 
 function savedAnswer({ name, address, ttl }: { name: string; address: string; ttl: number }) {

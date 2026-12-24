@@ -185,7 +185,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
           beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}
         >
           {narrow && (
-            <details className={styles.drawer}>
+            <details className={`${styles.fold} ${styles.drawer}`}>
               <summary>
                 {ticket.caller.name}’s words and your notes ({run.notes.length})
               </summary>

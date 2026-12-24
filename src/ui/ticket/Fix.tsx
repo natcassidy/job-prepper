@@ -1,11 +1,21 @@
 import { useState } from 'react';
 import type { Action, Fix as FixCard } from '../../engine/contract';
 import { fact } from '../../engine/learn';
-import { causeOf, checkOf, type Entry, goals, mostProof, same } from '../../engine/run';
+import {
+  type Applied,
+  causeOf,
+  checkOf,
+  type Entry,
+  goals,
+  mostProof,
+  ran,
+  same,
+} from '../../engine/run';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { Command } from './Command';
+import { Console } from './Console';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
@@ -126,7 +136,7 @@ function NameReply() {
 }
 
 function Repair() {
-  const { ticket, run, send, next } = usePlaying();
+  const { ticket, run, send, next, typing } = usePlaying();
   const states = goals(ticket, run);
   const works = states.every((state) => state === 'passing');
   const proven = (run.named?.proof ?? []).map((id) => fact(ticket, id).note).join('. ');
@@ -185,14 +195,25 @@ function Repair() {
         </fieldset>
       )}
 
+      <Held />
       <section aria-labelledby="fixes" className={styles.group}>
         <h3 id="fixes">{run.fixes.length > 0 ? 'Changes' : 'What would you change?'}</h3>
         <ul className={styles.cards}>
           {ticket.fixes.map((fix) => (
             <Card key={fix.id} fix={fix} />
           ))}
+          {run.fixes
+            .filter((each) => !each.fix)
+            .map((each) => (
+              <Typed key={each.entry} change={each} />
+            ))}
         </ul>
       </section>
+      {typing && (
+        <section aria-label="Console">
+          <Console />
+        </section>
+      )}
     </>
   );
 }
@@ -239,6 +260,63 @@ function Proof() {
           <TermText>{surprise}</TermText>
         </p>
       )}
+    </section>
+  );
+}
+
+/** Something typed that isn't one of the ticket's own fixes, so that it can still be undone. */
+function Typed({ change }: { change: Applied }) {
+  const { send, next } = usePlaying();
+  const mustGo = next?.move === 'undo' && next.entry === change.entry;
+  return (
+    <li className={styles.card}>
+      <div className={styles.inside} data-typed>
+        <h4>Something you typed</h4>
+        <ul className={styles.commands}>
+          {change.actions.map((action) => (
+            <Does key={JSON.stringify(action)} action={action} />
+          ))}
+        </ul>
+        <button
+          type="button"
+          className={mustGo ? parts.mainButton : parts.button}
+          aria-label="Undo: Something you typed"
+          onClick={() => send({ do: 'undo', entry: change.entry }, 'reply')}
+        >
+          Undo
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** Changes typed before the cause was named. They were held, and can be run now. */
+function Held() {
+  const { run, send } = usePlaying();
+  const held = run.log.flatMap(({ event, reply }) =>
+    event.do === 'act' && reply.is === 'held' ? [event.action] : [],
+  );
+  const waiting = held.filter(
+    (action, i) => !ran(run, action) && held.findIndex((each) => same(each, action)) === i,
+  );
+  if (waiting.length === 0) return null;
+  return (
+    <section aria-labelledby="held" className={styles.group}>
+      <h3 id="held">You typed this earlier</h3>
+      {waiting.map((action) => (
+        <div key={JSON.stringify(action)} className={styles.held}>
+          <ul className={styles.commands}>
+            <Does action={action} />
+          </ul>
+          <button
+            type="button"
+            className={parts.button}
+            onClick={() => send({ do: 'act', action, typed: true }, 'output')}
+          >
+            Run it now
+          </button>
+        </div>
+      ))}
     </section>
   );
 }
