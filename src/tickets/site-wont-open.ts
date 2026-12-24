@@ -787,7 +787,7 @@ export const ticket: Ticket = {
     setUp: [
       {
         on: 'The server',
-        do: 'Add the DNS role, then find the server’s address. Run the second command on the PC as well. Below, type those addresses wherever it says SERVER or PC.',
+        do: 'Open Windows PowerShell as administrator, here and on the PC. Add the DNS role, then find the server’s address. Run the second command on the PC as well. Below, type those addresses wherever it says SERVER or PC.',
         type: [
           'Install-WindowsFeature DNS -IncludeManagementTools',
           'Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress',

@@ -22,6 +22,9 @@ export interface Failure {
  * and the event log's number stand for.
  * https://learn.microsoft.com/en-us/archive/blogs/rrasblog/how-to-debug-sstp-specific-connection-failures
  * https://learn.microsoft.com/en-us/windows/win32/rras/routing-and-remote-access-error-codes
+ *
+ * A real laptop can fail for other reasons too, such as not reaching the issuer's list of withdrawn
+ * certificates (0x80092013). No ticket needs those yet.
  */
 export const failures: Record<Failure['why'], Failure> = {
   expired: {
@@ -46,8 +49,8 @@ export const failures: Record<Failure['why'], Failure> = {
   },
   'no answer': {
     why: 'no answer',
-    code: 800,
-    says: 'The remote connection was not made because the attempted VPN tunnels failed. The VPN server might be unreachable.',
+    code: 0x800704c9,
+    says: 'The remote computer refused the network connection.',
   },
 };
 

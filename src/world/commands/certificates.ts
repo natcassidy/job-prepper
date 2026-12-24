@@ -145,6 +145,9 @@ export const commands: Command[] = [
           const rest = (target[key] ?? []).filter((each) => each.thumbprint !== root.thumbprint);
           target[key] = [...rest, root];
         },
+        ...(key === 'userRoots' && {
+          note: 'Windows shows a warning here, and asks whether you’re sure.',
+        }),
       };
     },
   },

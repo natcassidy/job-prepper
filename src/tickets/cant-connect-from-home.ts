@@ -115,7 +115,7 @@ export const ticket: Ticket = {
       label: 'Trust it',
       term: 'Certificate',
       about:
-        'The server proves who it is with a certificate, and the laptop puts it through three tests. It has to be in date, come from an issuer the laptop trusts, and be made out to the name the laptop asked for.',
+        'The server proves who it is with a certificate, and the laptop tests it first. Three tests matter most: it has to be in date, come from an issuer the laptop trusts, and be made out to the name the laptop asked for.',
       checks: [
         {
           id: 'connect',
@@ -140,7 +140,7 @@ export const ticket: Ticket = {
           label: 'Open the certificate the server shows',
           action: { do: 'look', at: `caller/certificate/${VPN}` },
           hint: 'What is the server using to prove who it is?',
-          why: `It has everything the three tests need: a name, two dates and an issuer. On a real laptop, open https://${VPN} in a browser and select the icon beside the address.`,
+          why: `It has everything those three tests need: a name, two dates and an issuer. On a real laptop, open https://${VPN} in a browser and select the icon beside the address. The page itself may be an error. You only want the certificate.`,
         },
         {
           id: 'roots',
@@ -454,7 +454,7 @@ export const ticket: Ticket = {
       id: 'just-renewed',
       note: 'The server’s certificate was replaced last week',
       means:
-        'So the date should be fine. It’s tempting to stop there, but a new certificate has to pass all three tests, like any other.',
+        'So the date should be fine. It’s tempting to stop there, but a new certificate has to pass every test, like any other.',
       highlight: 'New certificate',
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
@@ -491,7 +491,7 @@ export const ticket: Ticket = {
         { do: 'set', thing: 'vpn01/rras', control: 'certificate', to: VPN },
         { do: 'run', on: 'vpn01', command: 'Restart-Service RemoteAccess' },
       ],
-      risk: 'The restart cuts off everyone who’s connected, so warn them first. Keep the old certificate until you’ve seen the new one work.',
+      risk: 'The restart cuts off everyone who’s connected, so warn them first. On Windows Server 2025 it has been known to hang, so be ready to restart the whole server. Keep the old certificate until you’ve seen the new one work.',
       undo: 'Choose the old certificate again, and restart the service.',
     },
     {
@@ -525,7 +525,7 @@ export const ticket: Ticket = {
       id: 'restart-service',
       label: 'Restart the VPN service',
       actions: [{ do: 'run', on: 'vpn01', command: 'Restart-Service RemoteAccess' }],
-      risk: 'It cuts off everyone who’s connected.',
+      risk: 'It cuts off everyone who’s connected. On Windows Server 2025 it has been known to hang, so be ready to restart the whole server.',
       undo: 'Nothing to undo. People have to connect again.',
     },
     {
@@ -928,7 +928,7 @@ export const ticket: Ticket = {
           'Write the exact name into the renewal steps, and finish them with one connection from outside the centre.',
         mention: [
           'The name on the certificate wasn’t the name people use',
-          'A new certificate still has to pass all three tests',
+          'A new certificate still has to pass every test',
           'Testing from outside after a renewal',
         ],
       },
@@ -938,16 +938,16 @@ export const ticket: Ticket = {
   lab: {
     title: 'Make a certificate fail each test',
     about:
-      'You issue three certificates of your own, give each one to a web server and watch the browser refuse it for a different reason. It leaves the VPN out, because setting one up takes longer than the lesson does. The tests are the same.',
+      'You issue certificates of your own, give each one to a web server and watch the browser refuse it for a different reason. It leaves the VPN out, because setting one up takes longer than the lesson does. The tests are the same.',
     minutes: 40,
     tried: false,
     needs: [
-      'One Windows Server virtual machine that you can throw away. Microsoft’s free evaluation copy will do. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
+      'One Windows Server virtual machine that you can throw away. Microsoft’s free evaluation copy will do, installed with the option that says Desktop Experience. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
       'An administrator account on it',
     ],
     setUp: [
       {
-        do: 'Install the web server. In PowerShell, run as administrator:',
+        do: 'Open Windows PowerShell as administrator, and use that window throughout. Install the web server.',
         type: ['Install-WindowsFeature Web-Server -IncludeManagementTools'],
         expect: 'Success says True. http://localhost shows the IIS welcome page.',
       },
@@ -967,21 +967,20 @@ export const ticket: Ticket = {
         expect: 'The file C:\\LabCA.cer exists. You haven’t trusted it yet, and that’s on purpose.',
       },
       {
-        do: 'Have it issue a good certificate, one that has run out, and one made out to the wrong name.',
+        do: 'Have it issue a good certificate, and one made out to the wrong name.',
         type: [
           "$good = New-SelfSignedCertificate -DnsName vpn.centre.test -FriendlyName 'Lab good' -Signer $ca -CertStoreLocation Cert:\\LocalMachine\\My",
-          "$old = New-SelfSignedCertificate -DnsName vpn.centre.test -FriendlyName 'Lab expired' -Signer $ca -NotBefore (Get-Date).AddDays(-30) -NotAfter (Get-Date).AddDays(-1) -CertStoreLocation Cert:\\LocalMachine\\My",
           "$wrong = New-SelfSignedCertificate -DnsName vpn01.centre.test -FriendlyName 'Lab wrong name' -Signer $ca -CertStoreLocation Cert:\\LocalMachine\\My",
         ],
         expect:
-          'Get-ChildItem Cert:\\LocalMachine\\My | Format-List FriendlyName, DnsNameList, NotAfter lists all three, and the issuer.',
+          'Get-ChildItem Cert:\\LocalMachine\\My | Format-List FriendlyName, DnsNameList, NotAfter lists both, and the issuer.',
       },
     ],
     breakIt: [
       {
-        do: 'The issuer test. In IIS Manager, select Default Web Site, then Bindings, then Add. Choose the type https, the port 443 and the certificate “Lab good”. Then open https://vpn.centre.test in Edge.',
+        do: 'The issuer test. In IIS Manager, select Default Web Site, then Bindings, then Add. Choose the type https, the port 443 and the certificate “Lab good”. Leave Host name empty. Then open https://vpn.centre.test in Edge.',
         expect:
-          'A warning page with NET::ERR_CERT_AUTHORITY_INVALID. Don’t choose to go on anyway, here or below: Edge remembers, and the warning stops coming back.',
+          'A warning page with NET::ERR_CERT_AUTHORITY_INVALID. Don’t choose to go on anyway, here or below. Edge may remember, and stop warning you.',
       },
       {
         do: 'Now trust the issuer. Then close every Edge window and open the page again.',
@@ -991,21 +990,29 @@ export const ticket: Ticket = {
         expect: 'The page opens with no warning. The certificate hasn’t changed. The computer has.',
       },
       {
-        do: 'The date test. Edit the https binding and choose “Lab expired”. Close every Edge window again, because an open one can keep its old connection, and open the page.',
-        expect: 'A warning page with NET::ERR_CERT_DATE_INVALID.',
-      },
-      {
-        do: 'The name test. Edit the binding again and choose “Lab wrong name”. Close Edge and open the page.',
+        do: 'The name test. Edit the https binding and choose “Lab wrong name”. Close every Edge window again, because an open one can keep its old connection, and open the page.',
         expect:
           'A warning page with NET::ERR_CERT_COMMON_NAME_INVALID. Then open https://vpn01.centre.test, and the same certificate is fine.',
+      },
+      {
+        do: 'The date test. Issue a certificate that lasts five minutes, then edit the binding, choose “Lab short” and open https://vpn.centre.test straight away.',
+        type: [
+          "$short = New-SelfSignedCertificate -DnsName vpn.centre.test -FriendlyName 'Lab short' -Signer $ca -NotAfter (Get-Date).AddMinutes(5) -CertStoreLocation Cert:\\LocalMachine\\My",
+        ],
+        expect: 'The page opens with no warning.',
+      },
+      {
+        do: 'Leave everything alone for five minutes. Then close every Edge window and open the page again.',
+        expect:
+          'A warning page with NET::ERR_CERT_DATE_INVALID. Nobody touched the server, and it broke anyway.',
       },
     ],
     findIt: [
       {
-        do: 'Open the computer’s certificates, then Personal, then Certificates. Double-click each of the three, and read the General tab.',
+        do: 'Open the computer’s certificates, then Personal, then Certificates. Double-click each of the three that “Lab CA” issued, and read the General tab.',
         type: ['certlm.msc'],
         expect:
-          'The expired one says so at the top. The one with the wrong name looks perfect: this window doesn’t know which name people type, so it can’t warn you.',
+          'The one that ran out says so at the top. The one with the wrong name looks perfect: this window doesn’t know which name people type, so it can’t warn you.',
       },
       {
         do: 'Turn the VPN’s codes into words. The event log writes the same codes as ordinary numbers.',

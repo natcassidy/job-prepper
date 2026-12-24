@@ -5,7 +5,7 @@ export const terms: Term[] = [
     name: 'Certificate',
     words: ['certificate', 'certificates'],
     means:
-      'A signed file that proves a server is who it says it is. A browser or a VPN checks it before sending anything.',
+      'A signed file that proves a server is who it says it is. A browser or a VPN checks it before sending anything private.',
   },
   {
     name: 'Issuer',
