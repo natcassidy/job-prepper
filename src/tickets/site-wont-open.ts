@@ -317,7 +317,8 @@ export const ticket: Ticket = {
     {
       id: 'old-silent',
       note: 'Nothing answers at the old address',
-      means: 'It could be switched off or blocked. Either way, anyone sent there will wait and then fail.',
+      means:
+        'It could be switched off or blocked. Either way, anyone sent there will wait and then fail.',
       highlight: 'False',
       when: [{ topic: 'tcp.test', ip: OLD, port: 443, ok: false }],
     },
