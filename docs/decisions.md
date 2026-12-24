@@ -75,3 +75,31 @@ Planning. Default.
 **Because:** they were designed so that similar characters look different, which matters when reading `l`, `1`, `I`, `0` and `O` in server names.
 **Instead of:** a system font.
 **To undo:** easy. It's two tokens.
+
+## D10. Biome for lint and format
+Session 1. Your call in the brief.
+**Decided:** one tool, Biome, for both. It also stops `engine/`, `world/` and `tickets/` from importing React or `ui/`. That rule was tested with a planted mistake.
+**Because:** it's one dependency with one settings file, and it doesn't need to keep step with TypeScript's version.
+**Instead of:** ESLint and Prettier with their plugins.
+**To undo:** easy. It leaves Markdown and `docs/` alone.
+
+## D11. No Start button until there's something to start
+Session 1. Changes a default, for now.
+**Decided:** Today says the first ticket is still being built. Session 3 replaces that line with Start.
+**Because:** a button that leads nowhere is worse than none.
+**Instead of:** a Start button that opens an empty page.
+**To undo:** session 3 does.
+
+## D12. Today explains the idea with a lamp
+Session 1.
+**Decided:** a first visit shows a small example chain about a lamp that won't light, drawn by `src/ui/parts/Chain.tsx`. Session 3 should build on that part for real tickets.
+**Because:** the picture explains a ticket faster than words, and an everyday example can't give anything away.
+**Instead of:** a preview of a real ticket.
+**To undo:** easy.
+
+## D13. Browser tests use the built app and plant their own faults
+Session 1.
+**Decided:** `npm run e2e` builds the app and serves it from `/job-prepper/`, as GitHub Pages would. To test the error screen, a test swaps one sentence in the built script for an error. Every browser test also fails if the page logs an error or contacts another site.
+**Because:** it tests what would ship, and the app carries no code that exists only for tests.
+**Instead of:** testing the development server, or a hidden address that crashes on purpose.
+**To undo:** easy. If the planted sentence is reworded, the test says the fault wasn't planted.

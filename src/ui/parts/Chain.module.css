@@ -1,0 +1,141 @@
+.path {
+  width: 100%;
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+/* Each step draws its own dot (::before) and the cable to the next step (::after). */
+.chain {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 0;
+  list-style: none;
+}
+
+.chain li {
+  position: relative;
+  padding: 44px 14px 14px 0;
+}
+
+.chain li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--bench);
+}
+
+.chain li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 21px;
+  left: 20px;
+  right: 0;
+  border-top: 2px dashed var(--edge);
+}
+
+.chain .working::before {
+  border-color: var(--cable);
+  background: var(--cable);
+}
+
+.chain .working:not(:last-child)::after {
+  top: 19px;
+  border-top: 6px solid var(--cable);
+}
+
+.chain .broken::before {
+  border: 6px solid var(--bad);
+}
+
+/* The gap: nothing gets past a broken step. */
+.chain .broken:not(:last-child)::after {
+  left: 48px;
+}
+
+.name,
+.term,
+.status {
+  display: block;
+}
+
+.name {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.term,
+.status {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.status svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.working .status {
+  color: var(--good);
+}
+
+.broken .status {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+@media (max-width: 699px) {
+  .chain {
+    display: block;
+  }
+
+  .chain li {
+    padding: 10px 0 14px 36px;
+  }
+
+  .chain li:not(:last-child)::after,
+  .chain .working:not(:last-child)::after,
+  .chain .broken:not(:last-child)::after {
+    top: 32px;
+    right: auto;
+    bottom: -12px;
+    left: 9px;
+    border-top: 0;
+    border-left: 2px dashed var(--edge);
+  }
+
+  .chain .working:not(:last-child)::after {
+    left: 7px;
+    border-left: 6px solid var(--cable);
+  }
+
+  .chain .broken:not(:last-child)::after {
+    top: 52px;
+  }
+
+  .status {
+    margin-top: 2px;
+  }
+}
