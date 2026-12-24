@@ -19,6 +19,7 @@ export function Today() {
   const unfinished = tickets.find(({ id }) => saved.current[id]);
   const first = tickets[0];
   const next = first && saved.runs.length > 0 ? nextRun(first, saved.runs) : null;
+  const others = tickets.filter((ticket) => ticket !== (unfinished ?? first));
 
   return (
     <>
@@ -50,6 +51,26 @@ export function Today() {
           {first && <Offer ticket={first} round="guided" label="Start" />}
         </Page>
       )}
+      {others.length > 0 && (
+        <section aria-labelledby="others" className={parts.others}>
+          <h2 id="others">Or play another one</h2>
+          <ul>
+            {others.map((ticket) => {
+              const run = saved.current[ticket.id];
+              const round = run?.round ?? nextRun(ticket, saved.runs).round;
+              return (
+                <li key={ticket.id}>
+                  <a href={`#ticket/${ticket.id}`}>{ticket.title}</a>
+                  <span className={parts.quiet}>
+                    {ticket.caller.name}, {ticket.caller.role.toLowerCase()}.{' '}
+                    {run ? 'You’ve started this one.' : about(ticket, round)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -61,11 +82,13 @@ const after: Record<Round, string> = {
   solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',
 };
 
-const about: Record<Round, string> = {
-  guided: 'Guided: every step is explained.',
-  hints: 'With hints: you choose what to check.',
-  solo: 'On your own: you type the checks.',
-};
+function about(ticket: Ticket, round: Round): string {
+  if (round === 'guided') return 'Guided: every step is explained.';
+  if (round === 'hints') return 'With hints: you choose what to check.';
+  return ticket.clock
+    ? 'On your own: you work with the room itself.'
+    : 'On your own: you type the checks.';
+}
 
 function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: string }) {
   return (
@@ -73,7 +96,8 @@ function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: 
       <div>
         <h2>{ticket.title}</h2>
         <p className={parts.quiet}>
-          {ticket.caller.name}, {ticket.caller.role.toLowerCase()}. About 20 minutes. {about[round]}
+          {ticket.caller.name}, {ticket.caller.role.toLowerCase()}. About 20 minutes.{' '}
+          {about(ticket, round)}
         </p>
       </div>
       <a className={parts.mainButton} href={`#ticket/${ticket.id}`}>

@@ -6,10 +6,16 @@ export const thing: Thing = {
     const [, on = ''] = /^(\S+) hosts file$/.exec(thing) ?? [];
     const machine = world.machines?.[on];
     if (!machine) return undefined;
+    const file = 'C:\\Windows\\System32\\drivers\\etc\\hosts';
     return {
+      says: {
+        where: `${machine.label}, ${file}`,
+        does:
+          to === 'removed' ? `delete the line for ${control}` : `add the line: ${to} ${control}`,
+      },
       show: {
         as: 'document',
-        title: `${machine.label}: C:\\Windows\\System32\\drivers\\etc\\hosts`,
+        title: `${machine.label}: ${file}`,
         rows: [[control, to === 'removed' ? 'Line removed' : `Now ${to}`]],
       },
       change: (draft) => {

@@ -4,11 +4,16 @@ import { store, useProgress } from '../progress';
 import styles from './ticket.module.css';
 
 /** `/` and `?`, and the list of every shortcut. Both can be turned off, for anyone who dictates. */
-export function Shortcuts({ typing, toConsole }: { typing: boolean; toConsole: () => void }) {
+export function Shortcuts(props: {
+  /** What `/` goes to, in the rounds without check buttons. */
+  work: 'console' | 'room' | null;
+  toWork: () => void;
+}) {
+  const { work, toWork } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const on = useProgress().saved.settings.shortcuts !== false;
-  const go = useRef(toConsole);
-  go.current = toConsole;
+  const go = useRef(toWork);
+  go.current = toWork;
 
   useEffect(() => {
     if (!on) return;
@@ -19,13 +24,13 @@ export function Shortcuts({ typing, toConsole }: { typing: boolean; toConsole: (
         return;
       }
       if (event.key === '?') dialog.current?.showModal();
-      else if (event.key === '/' && typing) go.current();
+      else if (event.key === '/' && work) go.current();
       else return;
       event.preventDefault();
     };
     window.addEventListener('keydown', listen);
     return () => window.removeEventListener('keydown', listen);
-  }, [on, typing]);
+  }, [on, work]);
 
   return (
     <>
@@ -39,10 +44,10 @@ export function Shortcuts({ typing, toConsole }: { typing: boolean; toConsole: (
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="shortcuts">
         <h2 id="shortcuts">Keyboard shortcuts</h2>
         <dl>
-          {typing && <Row keys="/" does="Go to the console" />}
+          {work && <Row keys="/" does={work === 'room' ? 'Go to the room' : 'Go to the console'} />}
           <Row keys="?" does="Open this list" />
           <Row keys="← →" does="Move along the chain" />
-          {typing && (
+          {work === 'console' && (
             <>
               <Row keys="↑ ↓" does="In the console, earlier commands" />
               <Row keys="Tab" does="In the console, finish the word. Again for the next match" />

@@ -14,6 +14,7 @@ export interface Result {
   observed: Observation[];
   known: boolean; // false when the console didn't recognise the command
   note?: string; // one line from us
+  minutes: number; // story minutes it took. Nothing, unless a class is waiting.
 }
 
 /** The only way to read or change the world. Never alters the world it's given. */
@@ -25,11 +26,17 @@ export function perform(world: World, action: Action): Result {
       show: { as: 'terminal', text },
       observed,
       known,
+      minutes: 0,
       ...(note && { note }),
     };
   }
-  const { show, observed = [], change } = find(world, action);
-  return { ...changed(world, change), show, observed, known: true };
+  const { show, observed = [], change, minutes = 0 } = find(world, action);
+  return { ...changed(world, change), show, observed, known: true, minutes };
+}
+
+/** What a change would do, in words, and where. For anything that isn't typed. */
+export function inWords(world: World, action: Action): { where: string; does: string } {
+  return (action.do !== 'run' && find(world, action).says) || { where: '', does: '' };
 }
 
 function find(world: World, action: Exclude<Action, { do: 'run' }>): Look {

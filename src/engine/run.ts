@@ -12,6 +12,9 @@ import type {
 } from './contract';
 import { amounts, fact, matches, teach, workOut } from './learn';
 import { hint } from './moves';
+import { same } from './same';
+
+export { same } from './same';
 
 /**
  * One play-through of a ticket: a plain object, saved as JSON after every event, and a reducer that
@@ -36,6 +39,7 @@ export interface Run {
   compared: boolean; // true once the model answer has been shown beside it
   showing?: true; // the learner asked to be shown the rest
   on?: string; // the computer the console is on, by its key in the world
+  began?: number; // the log entry that let the class start. Classroom tickets only.
 }
 
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
@@ -111,6 +115,7 @@ export interface Shown {
   facts: string[]; // everything it proves, new or not
   known: boolean; // false when the console didn't have the command
   note?: string; // one line from us
+  minutes?: number; // story minutes it took
 }
 
 /** More than this and picking evidence would stop being a choice. */
@@ -146,6 +151,16 @@ export function broken(ticket: Ticket, cause: Cause): World {
 
 /** The next run. An event that makes no sense here returns the same object. */
 export function play(ticket: Ticket, run: Run, event: Event): Run {
+  const after = turn(ticket, run, event);
+  if (!ticket.clock || after.began !== undefined || after.log.length === run.log.length) {
+    return after;
+  }
+  const seen = after.log.at(-1)?.shown.flatMap((one) => one.observed) ?? [];
+  const begins = ticket.clock.running.some((each) => seen.some((one) => matches(each, one)));
+  return begins ? { ...after, began: after.log.length - 1 } : after;
+}
+
+function turn(ticket: Ticket, run: Run, event: Event): Run {
   if (run.closed) {
     if (event.do === 'write') return { ...run, writeUp: event.writeUp };
     if (event.do !== 'compare' || run.compared) return run;
@@ -372,15 +387,6 @@ function recognise(ticket: Ticket, fixes: Applied[], world: World): Applied[] {
   return fixes;
 }
 
-/** Equal as plain data, whatever order the keys are in. */
-export function same(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b;
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) =>
-    same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-  );
-}
-
 function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof perform>): Shown {
   return {
     action,
@@ -389,6 +395,7 @@ function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof 
     facts: teach(ticket, done.observed, known(run)),
     known: done.known,
     ...(done.note && { note: done.note }),
+    ...(done.minutes && { minutes: done.minutes }),
   };
 }
 
@@ -478,4 +485,22 @@ export function helped(run: Run): boolean {
 /** True when the app points at each move: the Guided round, or after “Show me”. */
 export function isGuided(run: Run): boolean {
   return run.round === 'guided' || !!run.showing;
+}
+
+export interface Time {
+  left: number; // minutes until the class was due. Below zero, it's late by that much.
+  began: boolean; // the class is running, so the clock has stopped
+}
+
+/** Where the story clock stands. It adds up what was done, so thinking and reading are free. */
+export function time(ticket: Ticket, run: Run): Time | null {
+  if (!ticket.clock) return null;
+  const until = run.began === undefined ? run.log : run.log.slice(0, run.began + 1);
+  const used = until.reduce((sum, entry) => sum + spent(entry), 0);
+  return { left: ticket.clock.minutes - used, began: run.began !== undefined };
+}
+
+/** Story minutes one thing took. */
+export function spent(entry: Entry): number {
+  return entry.shown.reduce((sum, one) => sum + (one.minutes ?? 0), 0);
 }

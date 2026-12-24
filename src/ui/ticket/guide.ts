@@ -68,7 +68,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
           }
         : {
             does: 'name the cause.',
-            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait: opening the site at the end tests them all.',
+            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait. When it works again at the end, that tests them all.',
             go: { label: 'Name the cause', stage: 'fix' },
           };
     case 'fix': {

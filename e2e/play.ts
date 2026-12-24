@@ -23,3 +23,28 @@ export async function tabTo(page: Page, reached: () => Promise<boolean>) {
   }
   throw new Error('Tab never reached it');
 }
+
+/** Starts with some rounds already finished, as the app itself saves them: ticket, then causes. */
+export async function after(page: Page, finished: Record<string, string[]>) {
+  const runs = Object.entries(finished).flatMap(([ticket, causes]) =>
+    causes.map((cause, i) => ({
+      ticket,
+      cause,
+      round: ['guided', 'hints', 'solo'][i],
+      at: `2026-03-0${i + 1}T09:00:00.000Z`,
+      helped: false,
+      wrong: 0,
+    })),
+  );
+  const saved = { version: 1, current: {}, runs, writeUps: [], settings: {} };
+  await page.addInitScript((text) => {
+    if (!localStorage.getItem('job-prepper')) localStorage.setItem('job-prepper', text);
+  }, JSON.stringify(saved));
+}
+
+export async function writeUp(page: Page) {
+  await page.getByLabel('What was wrong?').fill('One.');
+  await page.getByLabel('What fixed it?').fill('Two.');
+  await page.getByLabel('What would stop it happening again?').fill('Three.');
+  await page.getByRole('button', { name: 'Save and compare' }).click();
+}

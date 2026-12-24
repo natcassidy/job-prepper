@@ -5,10 +5,12 @@ import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { Console } from './Console';
+import { Cost } from './Cost';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
 import { Places } from './Places';
+import { Controls, Room } from './Room';
 import styles from './ticket.module.css';
 
 /** The second stage: one step of the chain, its checks, and what the last one showed. */
@@ -26,7 +28,10 @@ export function Check() {
   const chosen = view === null ? undefined : run.log[view];
   const last = run.log.at(-1);
   // Typed output stays in the console. Anything else that was opened shows above it.
-  const opened = last?.event.do === 'act' && last.event.action.do === 'look' ? last : undefined;
+  const opened =
+    last?.event.do === 'act' && last.event.action.do !== 'run' && last.shown.length > 0
+      ? last
+      : undefined;
   const latest = typing
     ? (chosen ?? opened)
     : chosen && isHere(chosen)
@@ -45,6 +50,7 @@ export function Check() {
         </p>
       </div>
 
+      {ticket.clock && <Room during={during(latest)} />}
       {latest && (
         <section
           key={run.log.indexOf(latest)}
@@ -61,7 +67,8 @@ export function Check() {
       )}
 
       {!leaving && <GuideLine />}
-      {typing && (
+      {typing && ticket.clock && <Controls />}
+      {typing && !ticket.clock && (
         <>
           <Console />
           <Places />
@@ -88,6 +95,7 @@ export function Check() {
                     </span>
                   )}
                   {check.label}
+                  <Cost actions={[check.action]} />
                 </button>
               );
             })}
@@ -109,6 +117,12 @@ export function Check() {
       )}
     </>
   );
+}
+
+/** How the room looked while the last thing was being tried. */
+function during(entry: Entry | undefined) {
+  const show = entry?.shown.at(-1)?.show;
+  return show?.as === 'document' ? show.room : undefined;
 }
 
 /** Marks the step. Without evidence, says what would settle it. */

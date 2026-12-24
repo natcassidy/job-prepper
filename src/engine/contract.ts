@@ -27,9 +27,9 @@ export type Pattern = { topic: string } & Record<string, string | number | boole
 /** What appears in the workspace after an action. */
 export type Show =
   | { as: 'terminal'; text: string }
-  | { as: 'document'; title: string; rows: Row[] }
-  | { as: 'browser'; address: string; title: string; lines: string[]; code?: string }
-  | { as: 'room' }; // the classroom redraws itself from the world
+  // `room` is how the classroom looked while something was being tried, for the drawing.
+  | { as: 'document'; title: string; rows: Row[]; room?: VideoRoom }
+  | { as: 'browser'; address: string; title: string; lines: string[]; code?: string };
 
 export type Row = [label: string, value: string];
 
@@ -79,15 +79,17 @@ export interface Listener {
   site?: string; // the web site served here, if any
 }
 
+export type DisplayMode = 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';
+
+/** A classroom with a projector. A laptop and the room's own PC share it through a wall panel. */
 export interface VideoRoom {
-  laptop: {
-    mode: 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';
-    pluggedInto: '1' | '2';
-  };
-  cable: { id: string; good: boolean };
-  spareCable: { id: string; good: boolean };
-  switcher: { input: '1' | '2' };
-  projector: { power: 'on' | 'off'; source: 'HDMI 1' | 'HDMI 2'; blanked: boolean };
+  owner: string; // whose laptop it is
+  laptop: { mode: DisplayMode; pluggedInto: '1' | '2' };
+  cable: { name: 'first' | 'spare'; good: boolean }; // the one in use
+  spare: { name: 'first' | 'spare'; good: boolean }; // the one in the drawer
+  panel: { input: '1' | '2' };
+  pc: { awake: boolean }; // plugged into 2
+  projector: { power: 'on' | 'off'; source: 'HDMI 1' | 'HDMI 2'; muted: boolean };
 }
 
 export interface Ticket {
@@ -96,7 +98,7 @@ export interface Ticket {
   title: string; // in the caller's words
   group: Group;
   skills: string[];
-  minutesToClass?: number; // classroom tickets only
+  clock?: Clock; // classroom tickets only
   caller: { name: string; role: string };
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
   steps: Step[];
@@ -109,6 +111,18 @@ export interface Ticket {
   lab?: Lab; // server tickets: the same fault on a real machine
   goal: Goal[]; // all must pass to close the ticket
   sources: { title: string; url: string; checks: string }[];
+}
+
+/**
+ * A class is about to start. The clock moves when the learner does something, never while they
+ * think. How long each thing takes belongs to the thing itself, in `world/things/`.
+ */
+export interface Clock {
+  minutes: number; // until the class starts
+  running: Pattern[]; // the class can start once any of these is seen
+  ways: string[]; // checks that might get it going. The same ones, whatever the cause.
+  started: string; // the caller, when there's something on the wall
+  late: string; // the caller, when the minutes run out
 }
 
 /** The check that failed at the start, and what it has to show before the ticket can close. */
@@ -134,7 +148,6 @@ export interface Check {
   action: Action;
   why: string; // the written answer behind “Ask why”
   hint?: string; // the second hint, when the one worked out from `path` reads badly
-  minutes?: number; // story minutes this takes. Classroom tickets only.
 }
 
 /** Something learned. It goes in the learner's notes, and it is the evidence for a diagnosis. */
@@ -155,7 +168,6 @@ export interface Fix {
   risk: string; // what else this could affect
   undo: string; // how to back out
   harm?: string; // set when a careful analyst wouldn't do this, and says why
-  minutes?: number; // story minutes this takes. Classroom tickets only.
 }
 
 /** An optional exercise on a real Windows Server, for the feel a simulator can't give. */
@@ -185,7 +197,6 @@ export interface Cause {
   notThese: Record<string, RuledOut>; // why each other cause doesn't fit
   solvedBy: string[][]; // fix ids. Any one complete list solves it.
   notYet?: { after: string; says: string }[]; // shown when a goal still fails with this fix in place
-  workaround?: string; // classroom: a fix id that gets the class running first
   writeUp: { cause: string; fix: string; prevent: string; mention: string[] };
 }
 

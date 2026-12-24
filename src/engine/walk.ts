@@ -19,6 +19,7 @@ export type Rule =
   | 'solution' // 8. each solution works, and no part of it is enough alone
   | 'other-fix' // 9. no other safe fix solves it
   | 'undo' // undoing puts everything back, and nothing changes a world it was only given
+  | 'class' // 10. the class can always be got going, in time, without fixing or spoiling anything
   | 'close'; // the whole run can be played to the end, and reloaded at any point
 
 export interface Problem {
@@ -51,6 +52,7 @@ export function walkCause(ticket: Ticket, cause: Cause): Problem[] {
     attempt('calls', 'checks', () => checks(ticket, cause, world, report));
     attempt('ruled-out', 'other causes', () => ruledOut(ticket, cause, world, report));
     attempt('solution', 'fixes', () => fixes(ticket, cause, world, report));
+    attempt('class', 'the class', () => gettingGoing(ticket, cause, world, report));
     attempt('close', 'playing it', () => playThrough(ticket, cause, report));
   });
   return problems;
@@ -99,8 +101,8 @@ export function walkShape(ticket: Ticket): Problem[] {
     for (const id of facts) exists('fact', id, cause.id);
     for (const id of cause.solvedBy.flat()) exists('fix', id, cause.id);
     for (const { after } of cause.notYet ?? []) exists('fix', after, cause.id);
-    if (cause.workaround) exists('fix', cause.workaround, cause.id);
   }
+  for (const way of ticket.clock?.ways ?? []) exists('check', way, 'the clock');
   const rounds = new Set(ticket.causes.map((cause) => cause.round));
   if (rounds.size < 3) {
     problems.push({ rule: 'shape', says: 'a round has no cause of its own' });
@@ -116,14 +118,13 @@ function answers(ticket: Ticket, cause: Cause, report: Report) {
 
 /** Every check in the ticket, not only the ones on the path: the learner can run any of them. */
 function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
-  const onPath = new Set(cause.path.flatMap((move) => ('check' in move ? [move.check] : [])));
   for (const check of ticket.steps.flatMap((step) => step.checks)) {
     const { observed, known, changed, show } = perform(world, check.action);
     if (!known) report('shape', `the console doesn’t know the command in ${check.id}`);
     if (changed) report('shape', `${check.id} changes something, so it isn’t a check`);
 
     const facts = teach(ticket, observed, []).map((id) => ticket.facts.find((f) => f.id === id));
-    if (onPath.has(check.id) && facts.length === 0) {
+    if (onPath(cause).has(check.id) && facts.length === 0) {
       report('teaches', `${check.id} is on the path of ${cause.id} and teaches nothing`);
     }
     for (const fact of facts) {
@@ -208,6 +209,40 @@ function fixes(ticket: Ticket, cause: Cause, world: World, report: Report) {
       report('other-fix', `${ids.join(' and ')} also solves ${cause.id}`);
     }
   }
+}
+
+/** Classroom tickets: something harmless always gets the class going, and the example fits the time. */
+function gettingGoing(ticket: Ticket, cause: Cause, world: World, report: Report) {
+  const { clock } = ticket;
+  if (!clock) return;
+  const starts = (action: Action) =>
+    perform(world, action).observed.some((seen) =>
+      clock.running.some((each) => matches(each, seen)),
+    );
+  const checks = ticket.steps.flatMap((step) => step.checks);
+  const ways = checks.filter(({ id }) => clock.ways.includes(id));
+  if (!ways.some((way) => starts(way.action))) {
+    report('class', `nothing offered gets the class going in ${cause.id}`);
+  }
+  for (const check of checks) {
+    if (!ways.includes(check) && starts(check.action)) {
+      report('class', `${check.id} starts the class in ${cause.id}, but isn’t offered as a way`);
+    }
+  }
+  const cost = (actions: Action[]) =>
+    actions.reduce((sum, action) => sum + perform(world, action).minutes, 0);
+  const needed =
+    cost(checks.filter(({ id }) => onPath(cause).has(id)).map(({ action }) => action)) +
+    cost(
+      ticket.fixes.filter(({ id }) => cause.solvedBy[0]?.includes(id)).flatMap((f) => f.actions),
+    );
+  if (needed + cost(ways.map((way) => way.action)) > clock.minutes) {
+    report('class', `the worked example of ${cause.id} doesn’t fit in ${clock.minutes} minutes`);
+  }
+}
+
+function onPath(cause: Cause): Set<string> {
+  return new Set(cause.path.flatMap((move) => ('check' in move ? [move.check] : [])));
 }
 
 /** Plays the worked example from the first question to the write-up, by the learner's own rules. */

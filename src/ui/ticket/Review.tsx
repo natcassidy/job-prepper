@@ -1,15 +1,16 @@
 import { fact } from '../../engine/learn';
 import { type Line, review } from '../../engine/review';
-import { helped } from '../../engine/run';
+import { helped, type Time } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
+import { long, short } from './minutes';
 import styles from './ticket.module.css';
 
 /** The end of a run: what the learner did, what decided it, and where it went the long way round. */
 export function Review() {
   const { ticket, run } = usePlaying();
-  const { lines, checks, enough } = review(ticket, run);
+  const { lines, checks, enough, time } = review(ticket, run);
   const guided = run.round === 'guided';
   // The Guided round chose the moves, so only what decided it is worth looking back at.
   const shown = guided ? lines.filter((line) => line.decided) : lines;
@@ -30,6 +31,7 @@ export function Review() {
           What decided it is marked.
         </p>
       )}
+      {time && <p>{ending(time)}</p>}
       <ol>
         {shown.map((line) => (
           <Moment key={line.entry} line={line} explain={guided || run.round === 'solo'} />
@@ -39,12 +41,21 @@ export function Review() {
   );
 }
 
+function ending({ left, began }: Time): string {
+  if (!began) return '';
+  if (left < 0)
+    return `The class started ${long(-left)} late. The times show where the minutes went.`;
+  const spare = left > 0 ? `, with ${long(left)} to spare` : ' on time';
+  return `The class could start${spare}. The times show what each thing took.`;
+}
+
 function Moment({ line, explain }: { line: Line; explain: boolean }) {
   const { ticket } = usePlaying();
   return (
     <li data-decided={line.decided} data-aside={!!line.aside}>
       <p>
         {line.did}
+        {!!line.minutes && <span className={styles.took}> {short(line.minutes)}</span>}
         {line.decided && <b> This decided it.</b>}
       </p>
       {line.command && <code>{line.command}</code>}

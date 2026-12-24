@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { checkOf, time } from '../../engine/run';
+import parts from '../parts/parts.module.css';
+import { Cost } from './Cost';
+import { usePlaying } from './context';
+import { long } from './minutes';
+import styles from './ticket.module.css';
+
+/** How long until the class starts, and the way to get it started before the cause is found. */
+export function ClassClock() {
+  const { ticket, run, send, setPart } = usePlaying();
+  const [open, setOpen] = useState(false);
+  const { clock, caller } = ticket;
+  const now = time(ticket, run);
+  if (!clock || !now || run.closed) return null;
+  const { left, began } = now;
+
+  /** Tries one of the ways, on the step it belongs to, so its result shows in the usual place. */
+  function go(id: string) {
+    const { action } = checkOf(ticket, id);
+    const step = ticket.steps.find((each) => each.checks.some((check) => check.id === id));
+    if (step) send({ do: 'open', step: step.id });
+    setPart(null);
+    send({ do: 'go', stage: 'check' });
+    send({ do: 'act', action }, 'output');
+  }
+
+  return (
+    <section className={styles.clock} aria-label="Class clock">
+      <div className={styles.time}>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" />
+          <path d="M10 5v5l3 2" />
+        </svg>
+        <p>
+          <b>{words(left, began)}</b>{' '}
+          {began ? 'The clock has stopped.' : 'It only moves when you do something.'}
+        </p>
+        {!began && (
+          <button
+            type="button"
+            className={parts.button}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            Get the class going
+          </button>
+        )}
+      </div>
+      <div role="status" className={styles.says}>
+        {began && (
+          <p>
+            {caller.name}: “{clock.started}”
+            {!run.named &&
+              ' The room is back the way you found it, so you can still find the cause.'}
+          </p>
+        )}
+        {!began && left < 0 && (
+          <p>
+            {caller.name}: “{clock.late}”
+          </p>
+        )}
+      </div>
+      {open && !began && (
+        <div className={styles.ways}>
+          <p>
+            Get something on the big screen first, and find the cause once people aren’t waiting.
+            Either of these might do it. You put things back afterwards, so it won’t spoil what you
+            find.
+          </p>
+          <div className={parts.row}>
+            {clock.ways.map((id) => (
+              <button key={id} type="button" className={parts.button} onClick={() => go(id)}>
+                {checkOf(ticket, id).label}
+                <Cost actions={[checkOf(ticket, id).action]} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function words(left: number, began: boolean): string {
+  if (began) {
+    if (left > 0) return `The class can start, with ${long(left)} to spare.`;
+    return left < 0 ? `The class can start, ${long(-left)} late.` : 'The class can start, on time.';
+  }
+  if (left > 0) return `Class starts in ${long(left)}.`;
+  return left < 0 ? `The class should have started ${long(-left)} ago.` : 'Class starts now.';
+}

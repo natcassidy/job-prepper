@@ -1,6 +1,7 @@
+import { inWords } from '../world/perform';
 import type { Action, Ticket } from './contract';
 import { fact } from './learn';
-import { causeOf, type Entry, type Run, same, stepOf } from './run';
+import { causeOf, type Entry, type Run, same, spent, stepOf, type Time, time } from './run';
 
 /** One line of the end-of-run review: something the learner did, and what it was worth. */
 export interface Line {
@@ -9,6 +10,7 @@ export interface Line {
   command?: string;
   learned: string[]; // facts that were new at the time
   decided: boolean; // gave a note that proved the cause
+  minutes?: number; // off the class clock, while it was running
   aside?: string; // where it went the long way round, and why
 }
 
@@ -18,6 +20,7 @@ export interface Review {
   enough: number; // how many the worked example takes
   hints: number;
   shown: boolean; // asked to be shown the rest
+  time: Time | null; // how the class clock ended up
 }
 
 /** What the learner did, which of it decided the matter, and where it went the long way round. */
@@ -33,12 +36,16 @@ export function review(ticket: Ticket, run: Run): Review {
   return {
     lines: run.log.flatMap((entry, i) => {
       const line = describe(ticket, run, entry, i);
-      return line ? [{ ...line, entry: i, decided: deciding.has(i) }] : [];
+      const minutes = run.began === undefined || i <= run.began ? spent(entry) : 0;
+      return line
+        ? [{ ...line, entry: i, decided: deciding.has(i), ...(ticket.clock && { minutes }) }]
+        : [];
     }),
     checks: looks.length,
     enough: causeOf(ticket, run.cause).path.filter((move) => 'check' in move).length,
     hints: run.log.filter(({ reply }) => reply.is === 'hinted').length,
     shown: !!run.showing,
+    time: time(ticket, run),
   };
 }
 
@@ -128,7 +135,10 @@ function named(
   const known = (after ? [...ticket.goal, ...checks] : [...checks, ...ticket.goal]).find((each) =>
     same(each.action, action),
   );
-  if (action.do !== 'run') return { did: known?.label ?? 'Looked at something' };
+  if (action.do !== 'run') {
+    const { where, does } = inWords(run.world, action);
+    return { did: known?.label ?? (does ? `${where}: ${does}` : 'Looked at something') };
+  }
   const on = run.world.machines?.[action.on]?.label;
   return { did: known?.label ?? `Typed on ${on}`, command: action.command };
 }

@@ -9,6 +9,7 @@ const about = {
   hints:
     'Something else is wrong this time, and you decide what to check. There’s a hint on every screen if you want one.',
   solo: 'Something else is wrong this time, and there are no check buttons. You have a console on each computer, and help lists its commands.',
+  room: 'Something else is wrong this time, and there are no check buttons. Pick up anything in the room to see what you can do with it.',
 };
 
 /** The first stage: what the caller says, and what they say when asked. */
@@ -25,7 +26,9 @@ export function Ask() {
         {name}, {role.toLowerCase()}
       </h2>
       {run.log.length === 0 && run.round !== 'guided' && (
-        <p className={parts.quiet}>{about[run.round]}</p>
+        <p className={parts.quiet}>
+          {run.round === 'solo' && ticket.clock ? about.room : about[run.round]}
+        </p>
       )}
       <p className={styles.opening}>“{cause.says}”</p>
 
