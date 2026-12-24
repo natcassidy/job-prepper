@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3B3FD8" stroke-linecap="round">
+  <title>Job Prepper</title>
+  <style>@media (prefers-color-scheme: dark) { svg { stroke: #A3A8FF } }</style>
+  <path stroke-width="5" d="M3 12h7" />
+  <circle cx="18" cy="12" r="4" stroke-width="3" />
+</svg>

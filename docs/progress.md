@@ -7,7 +7,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
-| 1 | Foundation | Not started | Open the empty app |
+| 1 | Foundation | In progress | Open the empty app |
 | 2 | Engine | Not started | Nothing new to see |
 | 3 | First playable ticket | Not started | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Not started | Play the first ticket in all three rounds |

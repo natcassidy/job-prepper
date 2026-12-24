@@ -1,0 +1,44 @@
+/* Colour, type and spacing from docs/design.md. Contrast was measured, so change values there too. */
+:root {
+  color-scheme: light dark;
+
+  --bench: light-dark(#ecedee, #121416);
+  --panel: light-dark(#ffffff, #1c1f22);
+  --ink: light-dark(#1a1c1e, #eceef0);
+  --ink-2: light-dark(#565b61, #a7adb4);
+  --line: light-dark(#d3d6d9, #33383d);
+  --edge: light-dark(#7d838a, #757c84);
+  --cable: light-dark(#3b3fd8, #a3a8ff);
+  --cable-tint: light-dark(#ececfc, #262a4d);
+  --on-cable: light-dark(#ffffff, #121416);
+  --good: light-dark(#19703a, #7ed49a);
+  --good-tint: light-dark(#e2f2e7, #17321f);
+  --bad: light-dark(#b3231a, #ff9c92);
+  --bad-tint: light-dark(#fbe8e6, #40201d);
+  --clock: light-dark(#7e5200, #f0c267);
+  --clock-tint: light-dark(#fbefd6, #3a2c10);
+  --mark: light-dark(#ffe48a, #5c4a00);
+  --term: light-dark(#15171a, #0b0c0e);
+  --term-ink: #e9ebed;
+  --term-dim: #a3a9b0;
+  --term-mark: #6a5200;
+
+  --sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  /* rem, so text follows the reader's browser setting */
+  --text-page: 1.75rem; /* 28 */
+  --text-step: 1.25rem; /* 20 */
+  --text-body: 1rem; /* 16 */
+  --text-small: 0.875rem; /* 14: secondary and console */
+  --text-tiny: 0.8125rem; /* 13 */
+
+  --gap-1: 8px;
+  --gap-2: 12px;
+  --gap-3: 16px;
+  --gap-4: 24px;
+  --gap-5: 32px;
+
+  --round-control: 6px;
+  --round-panel: 10px;
+}
