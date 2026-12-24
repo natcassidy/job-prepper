@@ -54,7 +54,7 @@ export const ticket: Ticket = {
           id: 'lookup',
           label: 'Look up the name',
           action: { do: 'run', on: 'caller', command: `Resolve-DnsName ${NAME}` },
-          why: 'This asks the way Windows apps ask: saved answers first, then the PC’s own list, then the DNS server. You see what the browser sees.',
+          why: 'This asks the way Windows apps ask: saved answers first, then the PC’s own list, then the DNS server. Browsers usually get the same answer, but they can keep answers of their own too.',
         },
         {
           id: 'ask-server',
@@ -142,7 +142,7 @@ export const ticket: Ticket = {
           id: 'web-service',
           label: 'Check the web service',
           action: { do: 'run', on: 'lms01', command: 'Get-Service W3SVC' },
-          why: 'W3SVC is the Windows web server, IIS. Stopped would explain everything on its own.',
+          why: 'W3SVC is the Windows web server, IIS. If it’s stopped, no site on this server can answer.',
         },
       ],
     },
@@ -317,14 +317,14 @@ export const ticket: Ticket = {
     {
       id: 'old-silent',
       note: 'Nothing answers at the old address',
-      means: 'The old server has been switched off. Anyone sent there will wait and then fail.',
+      means: 'It could be switched off or blocked. Either way, anyone sent there will wait and then fail.',
       highlight: 'False',
       when: [{ topic: 'tcp.test', ip: OLD, port: 443, ok: false }],
     },
     {
       id: 'cert-good',
-      note: 'The site’s certificate is in date and has the right name',
-      means: 'Browsers will trust the new server.',
+      note: 'The site’s certificate is in date and covers the right name',
+      means: 'Nothing here would make a browser refuse the site.',
       highlight: '2026-11-14',
       when: [{ topic: 'cert.read', name: NAME, inDate: true }],
       shows: { step: 'certificate', state: 'working' },
@@ -332,7 +332,8 @@ export const ticket: Ticket = {
     {
       id: 'web-running',
       note: 'The web service is running',
-      means: 'The site itself is up.',
+      means:
+        'The web server is up. One site on it can still be stopped, so opening the site is the real test.',
       highlight: 'Running',
       when: [{ topic: 'service.read', name: 'W3SVC', status: 'Running' }],
       shows: { step: 'server', state: 'working' },
@@ -361,14 +362,14 @@ export const ticket: Ticket = {
           command: `Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address ${NEW}`,
         },
       ],
-      risk: 'Everyone who uses the name is affected, so check the address before you press Enter.',
-      undo: `Add the record again with ${OLD}.`,
+      risk: 'This removes every address the name has, and nobody can find the site until the new one is added. Check the address before you press Enter.',
+      undo: `Remove the new record, then add one with ${OLD}.`,
     },
     {
       id: 'clear-saved',
       label: 'Clear this PC’s saved DNS answers',
       actions: [{ do: 'run', on: 'caller', command: 'ipconfig /flushdns' }],
-      risk: 'Almost none. The next few lookups take slightly longer.',
+      risk: 'Almost none. The next few lookups take slightly longer. Windows may ask you to open PowerShell as administrator.',
       undo: 'Nothing to undo. Answers are saved again as they are used.',
     },
     {
@@ -388,7 +389,7 @@ export const ticket: Ticket = {
           command: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
         },
       ],
-      risk: 'A PC can have a fixed DNS server for a reason. Find out who set it.',
+      risk: 'A PC can have a fixed DNS server for a reason, so find out who set it. This changes one PC. If others have the same setting, each of them needs it. It has to be run as administrator.',
       undo: 'Set the previous address again.',
     },
     {
@@ -523,7 +524,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'The site moved to a new server on Friday night, but its DNS record still had the old address, so everyone was sent to a server that no longer answers.',
-        fix: 'Pointed the DNS record at 10.20.4.32, then cleared the saved answer on Dana’s laptop.',
+        fix: 'Pointed the DNS record at 10.20.4.32, then cleared the saved answer on Dana’s laptop. Other PCs get the new address when their saved answer runs out, within an hour.',
         prevent:
           'Put the DNS change on the server-move checklist. Shorten the record’s lifetime (TTL) the day before a move, so saved answers expire quickly.',
         mention: [
@@ -660,7 +661,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'When Room 12’s PCs were set up again, they were given a public DNS server by hand. It knows the internet but not names that exist only inside the centre.',
-        fix: 'Set the PCs back to getting their DNS server automatically, and confirmed the site opens.',
+        fix: 'Set every PC in Room 12 back to getting its DNS server automatically, and confirmed the site opens.',
         prevent:
           'Fix the set-up steps or image that added the public server, and check one internal name before handing a room back.',
         mention: [
