@@ -125,7 +125,8 @@ export const ticket: Ticket = {
           action: {
             do: 'run',
             on: 'lms01',
-            command: 'Get-ChildItem Cert:\\LocalMachine\\My | Select-Object Subject, NotAfter',
+            command:
+              'Get-ChildItem Cert:\\LocalMachine\\My | Format-List DnsNameList, Issuer, NotAfter',
           },
           why: 'A certificate needs the right name, an end date in the future and an issuer the PC trusts.',
         },
@@ -325,7 +326,7 @@ export const ticket: Ticket = {
       note: 'The site’s certificate is in date and has the right name',
       means: 'Browsers will trust the new server.',
       highlight: '2026-11-14',
-      when: [{ topic: 'cert.read', subject: `CN=${NAME}`, inDate: true }],
+      when: [{ topic: 'cert.read', name: NAME, inDate: true }],
       shows: { step: 'certificate', state: 'working' },
     },
     {
@@ -415,6 +416,7 @@ export const ticket: Ticket = {
         certificates: [
           {
             subject: `CN=${NAME}`,
+            names: [NAME],
             issuer: 'CN=Centre Issuing CA',
             notAfter: '2026-11-14T23:59:59',
             thumbprint: '7C1E5A90B2D34F6688A1C0E93B57D2F41A6E8D05',

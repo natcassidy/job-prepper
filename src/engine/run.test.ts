@@ -182,8 +182,8 @@ describe('typed fixes', () => {
   it('count as the ticket’s own fix when they do the same thing', () => {
     const run = doing(
       named,
-      type('Remove-DnsServerResourceRecord centre.test A lms -Force', 'dns01'),
-      type('Add-DnsServerResourceRecordA lms -Zone centre.test -IPv4 10.20.4.32', 'dns01'),
+      type('Remove-DnsServerResourceRecord centre.test lms A -Force', 'dns01'),
+      type('Add-DnsServerResourceRecordA centre.test lms -IPv4 10.20.4.32', 'dns01'),
       type('Clear-DnsClientCache'),
     );
     expect(run.fixes.map((each) => each.fix)).toEqual(['update-record', 'clear-saved']);

@@ -1,5 +1,4 @@
 import type { Command } from '../command';
-import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
 
 /** Certificate stores, which PowerShell shows as folders. */
@@ -8,7 +7,7 @@ export const commands: Command[] = [
     name: 'Get-ChildItem',
     aliases: ['dir', 'ls', 'gci'],
     summary: 'List the certificates in a store',
-    example: 'Get-ChildItem Cert:\\LocalMachine\\My | Select-Object Subject, NotAfter',
+    example: 'Get-ChildItem Cert:\\LocalMachine\\My | Format-List DnsNameList, Issuer, NotAfter',
     source:
       'https://learn.microsoft.com/powershell/module/microsoft.powershell.security/about/about_certificate_provider',
     params: [
@@ -16,7 +15,7 @@ export const commands: Command[] = [
       { name: 'Recurse', isSwitch: true },
     ],
     errorId: 'Microsoft.PowerShell.Commands.GetChildItemCommand',
-    run: ({ world, on, machine, line, get }) => {
+    run: ({ world, on, machine, get }) => {
       const path = (get('Path') ?? '').replace(/\//g, '\\').replace(/\\$/, '');
       const [, store] = /^cert:\\localmachine\\(\w+)$/i.exec(path) ?? [];
       if (!store) {
@@ -27,13 +26,8 @@ export const commands: Command[] = [
       }
       if (store.toLowerCase() !== 'my') {
         return {
-          text: psError({
-            from: 'Get-ChildItem',
-            message: `Cannot find path '${path}' because it does not exist.`,
-            line,
-            about: `ObjectNotFound: (${path}:String) [Get-ChildItem], ItemNotFoundException`,
-            id: 'PathNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand',
-          }),
+          text: '',
+          note: 'This console only has the My store, where a computer keeps its own.',
         };
       }
       const found = machine.certificates ?? [];
@@ -41,18 +35,22 @@ export const commands: Command[] = [
         objects: {
           before:
             '\n\n   PSParentPath: Microsoft.PowerShell.Security\\Certificate::LocalMachine\\My\n',
-          items: found.map(({ subject, issuer, notAfter, thumbprint }) => ({
+          items: found.map(({ subject, names, issuer, notAfter, thumbprint }) => ({
             Subject: subject,
+            DnsNameList: `{${names.join(', ')}}`,
             Issuer: issuer,
             Thumbprint: thumbprint,
             NotAfter: when(notAfter),
           })),
           layout: ['Thumbprint', 'Subject'],
         },
-        observed: found.map(({ subject, notAfter }) => ({
-          saw: { topic: 'cert.read', on, subject, inDate: notAfter > world.now },
-          in: ['Subject', 'NotAfter'],
-        })),
+        // Browsers go by the list of names and ignore the subject.
+        observed: found.flatMap(({ names, notAfter }) =>
+          names.map((name) => ({
+            saw: { topic: 'cert.read', on, name, inDate: notAfter > world.now },
+            in: ['DnsNameList', 'NotAfter'],
+          })),
+        ),
       };
     },
   },
