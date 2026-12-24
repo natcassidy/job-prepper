@@ -37,7 +37,7 @@ export function onScreen(room: VideoRoom, owner: string): string {
     case 'a picture':
       return from === 'laptop' ? `${owner}’s slides` : 'The room PC’s desktop';
     case 'an empty desktop':
-      return `An empty desktop. The slides are still on ${owner}’s laptop`;
+      return `An empty desktop. The slides are still in a window on ${owner}’s laptop`;
     case 'no signal':
       return '“No signal”';
     case 'blank':

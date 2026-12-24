@@ -88,7 +88,7 @@ export const ticket: Ticket = {
       label: 'Pass it on',
       term: 'Wall panel',
       about:
-        'Two computers share one projector. The panel passes on one of them at a time, whichever button is lit.',
+        'Two computers share one projector, and only the one whose button is lit gets through. This panel stays connected to both, so a laptop can find a screen even when the other button is lit.',
       checks: [
         {
           id: 'panel',
@@ -128,7 +128,7 @@ export const ticket: Ticket = {
           id: 'restart',
           label: 'Turn the projector off and on',
           action: { do: 'look', at: 'room/projector/restart' },
-          why: 'It feels like doing something. But a projector has to cool down and warm up again, so it’s the slowest check in the room, and it only helps when the projector is the problem.',
+          why: 'It feels like doing something. But this projector has a lamp, which has to cool down and warm up again. That makes it the slowest check in the room, and it only helps when the projector is the problem.',
         },
       ],
     },
@@ -188,7 +188,8 @@ export const ticket: Ticket = {
     {
       id: 'flickered',
       note: 'The picture flickered, then went',
-      means: 'A setting doesn’t flicker. Something is losing contact.',
+      means:
+        'A picture that comes and goes often means something is losing contact. She’d just moved the laptop, so look at what moved with it.',
     },
 
     {
@@ -218,7 +219,7 @@ export const ticket: Ticket = {
     {
       id: 'restart-nothing',
       note: 'Turning the projector off and on changed nothing',
-      means: 'It says the same as before, so the trouble was never in the projector.',
+      means: 'It says the same as before, so the projector wasn’t just stuck.',
       when: [{ topic: 'room.restarted', helped: false }],
     },
 
@@ -226,7 +227,7 @@ export const ticket: Ticket = {
       id: 'two-screens',
       note: 'The laptop finds a second screen',
       means:
-        'It can only find one through the cable, so the cable is connected and carrying something.',
+        'It can only find one through the cable, so the cable is connected at both ends and at least partly working. A bad cable is unlikely now, though not impossible.',
       highlight: 'Two: its own, and one more',
       when: [{ topic: 'room.displays', screens: 2 }],
       shows: { step: 'carry', state: 'working' },
@@ -235,22 +236,22 @@ export const ticket: Ticket = {
       id: 'one-screen',
       note: 'The laptop finds no screen but its own',
       means:
-        'As far as the laptop can tell, nothing is plugged in. That points at the cable, or at the socket at either end of it.',
+        'As far as the laptop can tell, nothing is plugged in. In this room that points at the cable, or at the socket at either end. With a simpler wall panel, it can also mean the other button is lit.',
       highlight: 'One: its own',
       when: [{ topic: 'room.displays', screens: 1 }],
     },
     {
       id: 'duplicating',
       note: 'The laptop is set to send its picture to the second screen',
-      means: 'Windows is doing its part. Whatever is wrong comes after the laptop.',
+      means: 'Windows is doing its part, so look further along.',
       highlight: 'Duplicate',
-      when: [{ topic: 'room.displays', sending: true }],
+      when: [{ topic: 'room.displays', mode: 'Duplicate' }],
       shows: { step: 'send', state: 'working' },
     },
     {
       id: 'not-sending',
       note: 'The laptop is set to “PC screen only”',
-      means: 'It keeps the picture to itself, whatever is plugged in.',
+      means: 'It has found a second screen, and it isn’t sending anything there.',
       highlight: 'PC screen only',
       when: [{ topic: 'room.displays', screens: 2, sending: false }],
       shows: { step: 'send', state: 'broken' },
@@ -271,18 +272,18 @@ export const ticket: Ticket = {
     },
     {
       id: 'reseat-flash',
-      note: 'The picture flashed up when the cable was moved',
+      note: 'The picture came up for a moment when the cable was moved',
       means:
         'Moving it made contact for a moment. That points at the cable or its sockets, and it doesn’t say which.',
-      highlight: 'flashes up for a second',
+      highlight: 'comes up for a moment',
       when: [{ topic: 'room.reseated', flash: true }],
     },
     {
       id: 'spare-no-help',
       note: 'The spare cable makes no difference',
-      means: 'Two cables give the same result, so the cable isn’t what’s wrong.',
+      means:
+        'Changing the cable alone doesn’t bring the picture back, so something else is wrong. It doesn’t prove the first cable is good.',
       when: [{ topic: 'room.tried', what: 'spare', works: false }],
-      shows: { step: 'carry', state: 'working' },
     },
     {
       id: 'spare-works',
@@ -430,13 +431,13 @@ export const ticket: Ticket = {
           facts: ['duplicating'],
         },
         'bad-cable': {
-          says: 'The laptop finds a second screen through that cable, and the spare does no better.',
-          facts: ['two-screens', 'spare-no-help'],
+          says: 'The laptop finds a second screen through that cable, so a dead cable is unlikely. Look for something you can see is set wrong.',
+          facts: ['two-screens'],
         },
         lamp: lampFine,
         'wrong-source': sourceFine,
         'laptop-socket': {
-          says: 'The laptop finds a second screen, and it’s that socket it finds it through.',
+          says: 'The laptop finds a second screen through that socket, so a broken socket is unlikely.',
           facts: ['two-screens'],
         },
       },
@@ -494,13 +495,13 @@ export const ticket: Ticket = {
           facts: ['right-input', 'panel-on-1'],
         },
         'bad-cable': {
-          says: 'The laptop finds a second screen through that cable, and the spare does no better.',
-          facts: ['two-screens', 'spare-no-help'],
+          says: 'The laptop finds a second screen through that cable, so a dead cable is unlikely. Look for something you can see is set wrong.',
+          facts: ['two-screens'],
         },
         lamp: lampFine,
         'wrong-source': sourceFine,
         'laptop-socket': {
-          says: 'The laptop finds a second screen, and it’s that socket it finds it through.',
+          says: 'The laptop finds a second screen through that socket, so a broken socket is unlikely.',
           facts: ['two-screens'],
         },
       },
@@ -513,7 +514,7 @@ export const ticket: Ticket = {
           'Put Windows key + P on the card by the lectern, with what the four choices do. Then someone who wants to hide their screen can also get it back.',
         mention: [
           'The laptop was keeping its picture to itself',
-          'It could see the second screen, so the rest was connected',
+          'It could see a second screen, so the cable was connected',
           'Something in the room that tells the next person',
         ],
       },
@@ -584,6 +585,11 @@ export const ticket: Ticket = {
   ],
 
   sources: [
+    {
+      title: 'Troubleshooting “No HDMI Signal Detected”, New Hampshire',
+      url: 'https://td.usnh.edu/TDClient/60/Portal/KB/ArticleDet?ID=5387',
+      checks: 'What “PC screen only” does to a classroom screen, and how to undo it',
+    },
     {
       title: 'Common classroom issues, Penn State',
       url: 'https://sites.psu.edu/wsithelp/common-classroom-issues',

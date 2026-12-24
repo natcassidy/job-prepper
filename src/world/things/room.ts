@@ -145,6 +145,7 @@ function displays(room: VideoRoom): Observation {
   return {
     topic: 'room.displays',
     screens,
+    mode: screens === 2 ? room.laptop.mode : 'none',
     sending: screens === 2 && room.laptop.mode !== 'PC screen only',
   };
 }
@@ -211,7 +212,10 @@ const looks: Record<string, (room: VideoRoom) => Look> = {
   }),
 
   'cable/reseat': (room) => {
-    const flash = !room.cable.good;
+    // A failing cable makes contact for a moment, but only shows it if the rest of the way is clear.
+    const flash =
+      !room.cable.good &&
+      picture({ ...room, cable: { ...room.cable, good: true } }).screen === 'a picture';
     return {
       minutes: 0.5,
       show: {
@@ -221,7 +225,7 @@ const looks: Record<string, (room: VideoRoom) => Look> = {
           [
             'On the big screen',
             flash
-              ? 'The picture flashes up for a second, then “No signal” again'
+              ? 'The picture comes up for a moment, then “No signal” again'
               : `${onScreen(room, room.owner)}, the same as before`,
           ],
         ],

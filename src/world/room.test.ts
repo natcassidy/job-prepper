@@ -29,7 +29,10 @@ describe('the picture on the wall', () => {
     ],
     ['Nothing. It’s off', (r) => (r.projector.power = 'off')],
     ['Nothing. It’s black', (r) => (r.projector.muted = true)],
-    ['An empty desktop. The slides are still on Priya’s laptop', (r) => (r.laptop.mode = 'Extend')],
+    [
+      'An empty desktop. The slides are still in a window on Priya’s laptop',
+      (r) => (r.laptop.mode = 'Extend'),
+    ],
   ])('%s', (says, change) => {
     expect(wall(room(change))).toBe(says);
   });
@@ -57,6 +60,21 @@ describe('working the room', () => {
       expect(inWords(world, action).does).toBe(label);
       if (action.do === 'look') expect(done.changed, label).toBe(false);
     }
+  });
+
+  it('only shows a picture for a moment when the rest of the way is clear', () => {
+    const flashes = (change: (room: VideoRoom) => void) => {
+      const { observed } = perform(room(change), { do: 'look', at: 'room/cable/reseat' });
+      return observed[0]?.flash;
+    };
+    expect(flashes((r) => (r.cable.good = false))).toBe(true);
+    expect(flashes(() => {})).toBe(false);
+    expect(
+      flashes((r) => {
+        r.cable.good = false;
+        r.panel.input = '2';
+      }),
+    ).toBe(false);
   });
 
   it('puts everything back after trying something', () => {
