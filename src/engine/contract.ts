@@ -113,6 +113,7 @@ export interface Ticket {
 /** The check that failed at the start, and what it has to show before the ticket can close. */
 export interface Goal {
   label: string;
+  why: string; // why this one has to pass
   action: Action;
   expect: Pattern;
 }
@@ -179,6 +180,7 @@ export interface Cause {
   change: (world: World) => void; // turns a copy of the healthy world into this fault
   path: Move[]; // the worked example. The walkthrough test plays it too.
   provenBy: string[][]; // any one complete set of facts is enough evidence, three at most
+  doubts: Record<string, string>; // for each fact in those sets, what's still in doubt without it
   notThese: Record<string, RuledOut>; // why each other cause doesn't fit
   solvedBy: string[][]; // fix ids. Any one complete list solves it.
   notYet?: { after: string; says: string }[]; // shown when a goal still fails with this fix in place

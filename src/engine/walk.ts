@@ -165,6 +165,9 @@ function ruledOut(ticket: Ticket, cause: Cause, world: World, report: Report) {
       }
     }
   }
+  for (const id of new Set(cause.provenBy.flat())) {
+    if (!cause.doubts[id]) report('proof', `${cause.id} doesn’t say what ${id} settles`);
+  }
   for (const set of cause.provenBy) {
     if (set.length > mostProof) report('proof', `${cause.id} needs more notes than can be picked`);
     for (const fact of set) {

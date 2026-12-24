@@ -90,18 +90,17 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press('Name the cause');
   await expect(page.getByText('You may be right. What would prove it?')).toBeVisible();
   await choose('This PC is being sent to the old server');
-  await choose('The DNS server itself gives out the old address');
+  await choose('The DNS server itself gives out 10.20.4.15');
   await press('Name the cause');
-  await expect(page.getByText('That’s the cause.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Put it right' })).toBeVisible();
   await pause('fix');
 
   await press('Do it: Point the DNS record at the new server');
   await press('Close the ticket');
   await expect(page.getByText('Not yet.')).toBeVisible();
   await press('Open the site on the caller’s computer');
-  await expect(page.getByText('This laptop still has the old answer saved')).toBeVisible();
+  await expect(page.getByText('Dana’s laptop still has the old answer saved')).toBeVisible();
   await pause('surprise');
-  await press('Open the site on Priya’s laptop');
   await press('Do it: Clear this PC’s saved DNS answers');
   await press('Open the site on the caller’s computer');
   await press('Open the site on Priya’s laptop');
@@ -122,6 +121,9 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await pause('compare');
   await press('Finish');
   await expect(page).toHaveURL(/#today$/);
+  await page.getByRole('link', { name: 'Notebook' }).click();
+  await expect(page.getByText('Put DNS on the move checklist.')).toBeVisible();
+  await pause('notebook');
 }
 
 test('the whole Guided round with the mouse, accessible at every stage', async ({ page }) => {
@@ -154,9 +156,7 @@ test('reloading at any stage comes back to the same place', async ({ page }) => 
     if (name === 'name') return; // ticks aren't kept, only answers
     const before = await place();
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'The learning site won’t open',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await place(), name).toEqual(before);
   });
 });

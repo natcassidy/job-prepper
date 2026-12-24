@@ -4,7 +4,8 @@ import type { Next } from '../../engine/moves';
 import { checkOf, known, type Run, type Stage, stepOf } from '../../engine/run';
 
 export interface Guide {
-  says: string; // why this comes next
+  does: string; // the move, in a few words
+  says: string; // why it comes next
   go?: { label: string; stage: Stage; step?: string }; // when it's somewhere else on the screen
 }
 
@@ -14,63 +15,96 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
   const name = ticket.caller.name;
   const at = (id: string) => stage === 'check' && open === id;
   const label = (id: string) => stepOf(ticket, id)?.label ?? '';
+  const toStep = (id: string) => ({
+    label: `Go to “${label(id)}”`,
+    stage: 'check' as const,
+    step: id,
+  });
+  // Everything after the cause is named happens in Fix.
+  const toFix = stage === 'fix' ? {} : { go: { label: 'Go to Fix', stage: 'fix' as const } };
 
   switch (next.move) {
     case 'ask': {
-      const why = ticket.questions.find(({ id }) => id === next.question)?.why ?? '';
+      const question = ticket.questions.find(({ id }) => id === next.question);
       return stage === 'ask'
-        ? { says: why }
-        : { says: `${name} can tell you more.`, go: { label: `Ask ${name}`, stage: 'ask' } };
-    }
-    case 'check':
-      return at(next.step)
-        ? { says: checkOf(ticket, next.check).why }
+        ? { does: `ask “${question?.text}”`, says: question?.why ?? '' }
         : {
-            says:
-              stage === 'ask'
-                ? 'That’s enough to start with. Now test the steps, beginning with the first.'
-                : `The next step to test is “${label(next.step)}”.`,
-            go: { label: `Go to “${label(next.step)}”`, stage: 'check', step: next.step },
+            does: `ask ${name} another question.`,
+            says: 'It’s the quickest way to narrow this down.',
+            go: { label: `Ask ${name}`, stage: 'ask' },
           };
+    }
+    case 'check': {
+      if (at(next.step)) {
+        const { label: does, why } = checkOf(ticket, next.check);
+        return { does: `${lower(does)}.`, says: why };
+      }
+      const broken = Object.values(run.marks).includes('broken');
+      return {
+        does: `test “${label(next.step)}”.`,
+        says: broken
+          ? 'You’ve found a broken step. Before you blame it, make sure the way past it is clear, or the fix won’t be enough.'
+          : stage === 'ask'
+            ? 'That’s enough to start with. Now test the steps, beginning with the first.'
+            : 'The steps before it have to work first, and they do.',
+        go: toStep(next.step),
+      };
+    }
     case 'mark': {
       const proof = known(run)
         .map((id) => fact(ticket, id))
         .find(({ shows }) => shows?.step === next.step && shows.state === next.as);
-      return at(next.step)
-        ? { says: `${proof?.note}. That settles this step, so mark it.` }
-        : {
-            says: `Your notes settle “${label(next.step)}”.`,
-            go: { label: `Go to “${label(next.step)}”`, stage: 'check', step: next.step },
-          };
+      return {
+        does: `mark “${label(next.step)}” as ${next.as}.`,
+        says: `Your notes settle it: ${proof?.note}.`,
+        ...(!at(next.step) && { go: toStep(next.step) }),
+      };
     }
     case 'name':
       return stage === 'fix'
         ? {
-            says: 'Read your notes again. Which one of these would make all of them true? Then pick the notes that prove it. It usually takes two.',
+            does: 'pick the cause, then the notes that prove it.',
+            says: 'Which one of these would make all your notes true? It usually takes two to prove.',
           }
         : {
-            says: 'You’ve found the broken step, and your notes say why it’s broken.',
+            does: 'name the cause.',
+            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait: opening the site at the end tests them all.',
             go: { label: 'Name the cause', stage: 'fix' },
           };
-    case 'fix':
-      return stage === 'fix'
-        ? {
-            says: run.fixes.length
-              ? 'So there’s one more thing to change.'
-              : 'Change the thing you found, and nothing else.',
-          }
-        : { says: 'You’ve named the cause.', go: { label: 'Choose a fix', stage: 'fix' } };
+    case 'fix': {
+      const does = `${lower(ticket.fixes.find(({ id }) => id === next.fix)?.label ?? '')}.`;
+      return {
+        does,
+        says: run.fixes.length
+          ? 'It still fails, so there’s one more thing to change.'
+          : 'Change what you found, and nothing else.',
+        ...toFix,
+      };
+    }
     case 'undo': {
       const harm = ticket.fixes.find(({ id }) => id === next.fix)?.harm;
-      return { says: `${harm ?? 'That change isn’t part of the answer.'} Undo it.` };
-    }
-    case 'prove':
       return {
-        says: 'A fix isn’t finished until you’ve seen it work. Run what failed at the start.',
+        does: 'undo that change.',
+        says: harm ?? 'It isn’t part of the answer.',
+        ...toFix,
       };
+    }
+    case 'prove': {
+      const goal = ticket.goal[next.goal];
+      return { does: `${lower(goal?.label ?? '')}.`, says: goal?.why ?? '', ...toFix };
+    }
     case 'close':
-      return { says: 'What failed at the start works now, so the whole chain does.' };
+      return {
+        does: 'close the ticket.',
+        says: 'What failed at the start works now, so every step in the chain does.',
+        ...toFix,
+      };
     case 'write':
       return null;
   }
+}
+
+/** For a label in the middle of a sentence. */
+function lower(label: string): string {
+  return label.charAt(0).toLowerCase() + label.slice(1);
 }
