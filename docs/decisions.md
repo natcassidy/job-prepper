@@ -277,3 +277,11 @@ Session 6. Asked for in the brief.
 **Decided:** each lab carries `tried: false`, and the page says so in plain words near the top. Only a person who has done it from start to finish on a real machine changes that.
 **Because:** nothing in the build sessions can run Windows Server. Someone following steps on a real machine should know how far to trust them.
 **To undo:** set it to true, one lab at a time.
+
+## D39. What the VPN ticket's playtest changed
+Session 6. A blind playtest of all three rounds and the lab, and a fact-check.
+**Decided, for every ticket:** when proof isn't complete, the app follows the notes the learner picked and asks for what goes with them. Hints then help with the proof, not the cause they already have. Typing the opposite of a change undoes it. Notes found after a change sit under their own heading, because they can say the opposite of earlier ones.
+**Decided, for this one:** each round has its own date, about a month apart, so the caller's story holds together from one to the next. The certificate view and the text go in the same order.
+**Because:** the playtester was turned away with sound proof, and then couldn't close a ticket that was fixed.
+**Kept:** opening something with the mouse is still offered beside the console, as it would be at work. The notes still say what a result means. The names of all the causes and fixes are on show from the Guided round, so the third round can be half guessed (D28).
+**To undo:** easy.

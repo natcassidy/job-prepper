@@ -78,9 +78,9 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `ask` | Adds the answer's facts. Each question once |
 | `act` | The only way to read or change the world. Then learn facts, including ones worked out from others |
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
-| `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for proof. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
+| `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
-| `undo` | Restores the world from before that fix, then makes any later fixes again |
+| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
 | `show` | Turns the rest of the run into a guided one. Counts as help |
 | `move` | Puts the console on another computer |

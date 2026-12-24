@@ -2,7 +2,7 @@
 
 **Spoilers.** Id `cant-connect-from-home`. Session 6.
 
-**Teaches:** a certificate has to pass three tests: in date, from an issuer this computer trusts, and made out to the name you asked for. Each round fails one.
+**Teaches:** a certificate has to pass three tests: made out to the name you asked for, from an issuer this computer trusts, and in date. Each round fails one. That's the order Windows' own window shows them in, so the ticket keeps to it.
 
 **Caller:** Elena. "The VPN won't connect, and I've got a class at ten."
 
@@ -12,11 +12,15 @@
 |---|---|---|---|
 | Guided | The VPN server's certificate expired overnight | Everyone working remotely | The certificate's end date was yesterday. The code is `0x800B0101` |
 | With hints | Elena's replacement laptop was never joined to the domain, so it doesn't trust the centre's own issuer | One person | The issuer isn't on the laptop's list. The code is `0x800B0109` |
-| On your own | A certificate renewed last week was made out to `vpn01.centre.test`, but people connect to `vpn.centre.test` | Everyone working remotely | The name on the certificate. The code is `0x800B010F` |
+| On your own | The certificate put in last week, when the server was rebuilt, was made out to `vpn01.centre.test`, but people connect to `vpn.centre.test` | Everyone working remotely | The name on the certificate. The code is `0x800B010F` |
+
+**Dates:** 10 March, 14 April and 12 May 2026, all Tuesdays. The certificate from the first round is still there in the second. In the third, the server has been rebuilt.
 
 One check, opening the certificate the server shows, decides all three. All three break the same step, on purpose: the lesson is what's inside it.
 
 **Tempting wrong answers:** "It was only just renewed, so it can't be the certificate." Changing the laptop's clock so an expired certificate looks valid. Adding the issuer to Elena's own trusted list, which the VPN doesn't read. Pointing one laptop at the other name.
+
+**What the playtester said after the Guided round,** without being asked: "A certificate gets three tests: is it in date, do I trust who issued it, is it made out to the name I asked for."
 
 **Fixes:** request a new certificate for the name people use, choose it for the VPN service and restart that. Or add the issuer to the *computer's* trusted roots, and finish the laptop's setup later.
 
