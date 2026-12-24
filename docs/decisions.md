@@ -208,3 +208,38 @@ Session 4. A known limit.
 **Because:** each round has a cause of its own, so by the third a careful player has crossed two off. The evidence step still makes them prove it.
 **Instead of:** more causes per ticket, which would be a lot of writing for one guess.
 **To undo:** easy.
+
+## D29. Classroom tickets have a clock, and costs belong to the room
+Session 5. Changes the ticket format, at the last cheap moment.
+**Decided:** a ticket can have a `clock`: how long there is, what counts as the class going, and which checks might get it going. How long something takes is set once, by the thing itself in `src/world/things/`. The fields for this on checks, fixes and causes are gone.
+**Because:** in the last round there are no check buttons, so the cost has to belong to the action. Setting it in one place means a ticket can't disagree with the room, and tickets 11 and 12 get the costs for free.
+**Instead of:** minutes on every check and fix.
+**To undo:** hard after session 12.
+
+## D30. Getting the class going means trying something and putting it back
+Session 5.
+**Decided:** the same two ways are offered in every round. Each is a check: do it, see what shows, and leave the room as it was. The class can start as soon as anything shows, and the clock stops for good.
+**Because:** the class has to come first, and a changed room would spoil the evidence for the cause. Offering the same two ways every time gives nothing away. Swapping one thing and swapping it back is also how a careful person tests a part.
+**Instead of:** leaving the change in place, or a workaround written for each cause.
+**To undo:** easy.
+
+## D31. The room is buttons first and a drawing second
+Session 5. Your call in the brief.
+**Decided:** a flat drawing of the front of the room. Every part is an ordinary button with its name and what's known about it, joined by lines. Nothing is dragged: a cable is moved with a button that says where to. A caption tells a screen reader how the parts connect and what each one shows.
+**Because:** it has to work by keyboard, by voice and on a phone, and the names are what the learner needs at work.
+**Instead of:** a realistic picture with places to click.
+**To undo:** easy. The drawing is in `src/ui/ticket/Room.tsx`.
+
+## D32. A part says “Not looked at” until someone looks
+Session 5.
+**Decided:** the drawing shows only what anyone could see from the door. Which button is lit, or what the laptop is set to, appears once the learner has looked.
+**Because:** otherwise the drawing would give away the answer, and looking would be pointless.
+**Instead of:** drawing the true state of everything.
+**To undo:** easy.
+
+## D33. Today lists the other tickets
+Session 5. Session 7 replaces it.
+**Decided:** under the main offer there's a plain list of the other tickets.
+**Because:** there are two now, and the second has to be reachable.
+**Instead of:** building the schedule early.
+**To undo:** easy.

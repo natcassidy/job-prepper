@@ -20,9 +20,11 @@ src/
     learn.ts       Turns observations into facts
     moves.ts       What to do next, and the hints that lead there
     walk.ts        The walkthrough check
+    review.ts      What the learner did, for the end of the run
   world/       What the simulated machines do
     perform.ts     The one way in: an action goes in, output and observations come out
     console.ts     Finds and runs a typed command
+    room.ts        The classroom: what's on the big screen, and every control
     powershell/    Reading a line, matching parameters, laying out output and errors
     commands/      One file per command family: dns, network, certificates, ...
     things/        Browsers, documents, settings, classroom equipment
@@ -81,7 +83,9 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `move` | Puts the console on another computer |
 | `close` | Needs every `goal` to pass in checks the learner ran after the last fix, and no fix with `harm` still in place |
 
-**Typed fixes.** In the On your own round a learner may type a command that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught.
+**The class clock.** Only classroom tickets have one. It adds up the story minutes of everything in the log until something shows on the big screen, and then it stops. Going below zero only means the class starts late. How long a thing takes is set in `world/things/`, never in a ticket.
+
+**Changes made early.** In the On your own round a learner may type a command, or work a control, that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught.
 
 ## Commands
 
@@ -94,6 +98,13 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 - Output is Windows PowerShell 5.1's, on a computer set to English (Canada). Columns are as narrow as they can be, so they fit a phone. The real width follows the window.
 - A name nobody has gets a line about its spelling, and never a fact. A fact about a lookup always gives the name it's about.
 - A pipe can reshape objects (`Select-Object`, `Format-Table`, `Format-List`). A fact is learned only if the column that shows it is still on screen.
+
+## The room
+
+- `world/room.ts` works out what's on the big screen from the state of every part, and lists the controls. `world/things/room.ts` says what each control shows, what it changes and how long it takes.
+- Something that's tried and put back is a look. It returns how the room was meanwhile, and the drawing shows that with the result.
+- Setting something to what it already was changes nothing and says so, which teaches the same as looking.
+- To add a part, such as a mixer: add it to `VideoRoom` and `partNames`, give it controls, then give it a place and a drawing in `ui/ticket/Room.tsx` and its stylesheet.
 
 ## The walkthrough check
 
@@ -108,6 +119,7 @@ This is what keeps 36 causes honest. For every ticket and every cause, it plays 
 7. Every other cause on the list has a reason it doesn't fit
 8. Each solution works, and no part of it is enough alone
 9. No other safe fix solves it
+10. In a classroom ticket, one of the ways offered always gets the class going, and the example fits in the time
 
 It also checks that ids point at things that exist, that every command is one the console knows, that undo leaves no trace, and that a run saved and loaded at any point carries on the same.
 
