@@ -263,7 +263,8 @@ export const ticket: Ticket = {
     {
       id: 'other-works',
       note: 'The VPN works on Marcus’s laptop',
-      means: 'The server lets him in, so look for what’s different about her laptop.',
+      means:
+        'The server and its certificate are good enough for his laptop. If hers fails, look for what’s different about it.',
       highlight: 'Connected',
       when: [{ topic: 'vpn.tried', on: 'other', ok: true }],
     },
