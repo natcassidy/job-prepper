@@ -26,6 +26,7 @@ src/
   terms/       Plain-language definitions
   progress/    Saving, scheduling, status
   ui/          Screens and parts
+e2e/           Browser tests. They save screenshots in test-results/screens/
 docs/          Specs. Nothing here ships.
 ```
 
@@ -114,6 +115,7 @@ Test the check itself with planted mistakes. A check that can't fail proves noth
 | `npm run check` | Types, lint, unit tests, walkthrough check, build |
 | `npm run e2e` | Playwright: plays runs in a real browser, with accessibility checks |
 | `npm run walk` | The walkthrough check alone |
+| `npm run format` | Fixes formatting, and the lint problems that have a safe fix |
 
 ## Hosting
 
