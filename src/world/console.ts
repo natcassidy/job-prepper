@@ -144,17 +144,22 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
     : layout.map((column) => (typeof column === 'string' ? column : (column.from ?? column.head)));
   const text = items.length === 0 ? '' : asList ? list(items, listed) : table(items, layout);
   const before = columns || shape ? '' : (objects.before ?? '');
+  const cut = !asList && /\.\.\.$/m.test(text);
   return {
     text: `${before}${text}`,
     observed: observed.flatMap((seen) =>
       !('saw' in seen)
         ? [seen as Observation]
-        : (seen.in as string[]).every((head) => visible.includes(head))
+        : (seen.in as string[]).every((head) => visible.includes(head)) &&
+            text.includes((seen.text as string | undefined) ?? '')
           ? [seen.saw as Observation]
           : [],
     ),
     known: true,
     ...extra,
+    ...(cut && {
+      note: 'PowerShell cuts off what doesn’t fit. Add | Format-List to read all of it.',
+    }),
   };
 }
 

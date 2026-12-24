@@ -135,6 +135,7 @@ export const commands: Command[] = [
             why: Object.values(failures).find((each) => each.code === code)?.why ?? '',
           },
           in: ['Message'],
+          text: `${decimal(code)}`,
         })),
       };
     },

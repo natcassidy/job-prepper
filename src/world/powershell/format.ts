@@ -6,11 +6,17 @@
 
 export type Item = Record<string, string>;
 
+/** How wide our console window is. Tables cut off what doesn't fit, and lists wrap it. */
+const WIDE = 120;
+const LIST = 84; // narrower than the window, so a wrapped list fits beside the notes
+
 export interface Column {
   head: string;
   from?: string; // the property it shows, when the heading differs
   width?: number; // at least this wide
 }
+
+const tooLong = new RegExp(`^(.{${WIDE - 3}}).{4,}$`);
 
 export function table(items: Item[], columns: (string | Column)[]): string {
   const cells = columns.map((column) => {
@@ -26,7 +32,8 @@ export function table(items: Item[], columns: (string | Column)[]): string {
     cells
       .map((cell) => pick(cell).padEnd(cell.wide))
       .join(' ')
-      .trimEnd();
+      .trimEnd()
+      .replace(tooLong, '$1...');
   return [
     '',
     row((cell) => cell.head),
@@ -40,9 +47,22 @@ export function list(items: Item[], columns?: string[]): string {
   const blocks = items.map((item) => {
     const heads = columns ?? Object.keys(item);
     const wide = Math.max(...heads.map((head) => head.length));
-    return heads.map((head) => `${head.padEnd(wide)} : ${property(item, head) ?? ''}`).join('\n');
+    return heads
+      .map((head) => `${head.padEnd(wide)} : ${wrap(property(item, head) ?? '', wide + 3)}`)
+      .join('\n');
   });
   return ['', blocks.join('\n\n'), ''].join('\n');
+}
+
+/** Breaks between words, and lines the rest up under the start of the value. */
+function wrap(value: string, indent: number): string {
+  const lines = [''];
+  for (const word of value.split(' ')) {
+    const line = lines.at(-1) ?? '';
+    if (line && indent + line.length + 1 + word.length > LIST) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return lines.join(`\n${' '.repeat(indent)}`);
 }
 
 /** Property names ignore case, like everything else in PowerShell. */

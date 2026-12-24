@@ -181,14 +181,12 @@ function trusts(world: World, on: string, store: Store, found: Certificate[]): S
       (each.certificates ?? []).map(({ issuer }) => issuer),
     ),
   );
-  return [...issuers].map((issuer) => ({
-    saw: {
-      topic: 'cert.root',
-      on,
-      store: store.path,
-      issuer,
-      trusted: found.some(({ subject }) => subject === issuer),
-    },
-    in: ['Subject'],
-  }));
+  return [...issuers].map((issuer) => {
+    const trusted = found.some(({ subject }) => subject === issuer);
+    return {
+      saw: { topic: 'cert.root', on, store: store.path, issuer, trusted },
+      in: ['Subject'],
+      ...(trusted && { text: issuer }),
+    };
+  });
 }

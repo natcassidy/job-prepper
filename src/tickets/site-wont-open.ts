@@ -780,14 +780,14 @@ export const ticket: Ticket = {
     minutes: 30,
     tried: false,
     needs: [
-      'A Windows Server virtual machine, to be the DNS server',
+      'A Windows Server virtual machine, to be the DNS server. Microsoft’s free evaluation copy will do',
       'A second Windows virtual machine on the same network, to be the PC',
       'An administrator account on both. Know how to reach the server without its name, because the PC’s DNS changes',
     ],
     setUp: [
       {
         on: 'The server',
-        do: 'Add the DNS role, then note the server’s address and the PC’s. The steps below call them SERVER and PC.',
+        do: 'Add the DNS role, then find the server’s address. Run the second command on the PC as well. Below, type those addresses wherever it says SERVER or PC.',
         type: [
           'Install-WindowsFeature DNS -IncludeManagementTools',
           'Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress',
@@ -796,10 +796,10 @@ export const ticket: Ticket = {
       },
       {
         on: 'The server',
-        do: 'Make a zone, and a record that points at the PC. The answer may be kept for five minutes.',
+        do: 'Make a zone, and a record that points at the PC. The answer may be kept for 15 minutes, which is how long you have for “Find it”.',
         type: [
           'Add-DnsServerPrimaryZone -Name centre.test -ZoneFile centre.test.dns',
-          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address PC -TimeToLive 00:05:00',
+          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address PC -TimeToLive 00:15:00',
         ],
         expect:
           'Get-DnsServerResourceRecord -ZoneName centre.test -Name lms shows the PC’s address.',
@@ -811,7 +811,14 @@ export const ticket: Ticket = {
           'Get-DnsClientServerAddress -AddressFamily IPv4',
           'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses SERVER',
         ],
-        expect: 'ipconfig /all lists the server under DNS Servers.',
+        expect:
+          'ipconfig /all lists the server under DNS Servers, and nothing else. If there’s an address with colons in it too, that’s a second DNS server over IPv6, and Windows may ask that one instead. The next step deals with it.',
+      },
+      {
+        on: 'The PC',
+        do: 'Only if it listed a second one: turn IPv6 off on this connection until you’re done.',
+        type: ['Disable-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6'],
+        expect: 'ipconfig /all lists the server and nothing else.',
       },
     ],
     breakIt: [
@@ -819,14 +826,14 @@ export const ticket: Ticket = {
         on: 'The PC',
         do: 'Look the name up once, so the PC saves the answer.',
         type: ['Resolve-DnsName lms.centre.test'],
-        expect: 'The PC’s own address, with a TTL of 300 or a little less.',
+        expect: 'The PC’s own address, with a TTL of 900 or a little less.',
       },
       {
         on: 'The server',
         do: 'Now “move” the site: change the record to an address that nothing uses.',
         type: [
           'Remove-DnsServerResourceRecord -ZoneName centre.test -Name lms -RRType A -Force',
-          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address 203.0.113.99 -TimeToLive 00:05:00',
+          'Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address 203.0.113.99 -TimeToLive 00:15:00',
         ],
       },
     ],
@@ -855,9 +862,10 @@ export const ticket: Ticket = {
     putItBack: [
       {
         on: 'The PC',
-        do: 'Get the DNS server from the network again.',
+        do: 'Get the DNS server from the network again. The second command is only for if you turned IPv6 off.',
         type: [
           'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
+          'Enable-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6',
           'ipconfig /flushdns',
         ],
         expect: 'Ordinary websites open.',

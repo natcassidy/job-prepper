@@ -37,10 +37,4 @@ export const terms: Term[] = [
     means:
       'A number that says which service on a computer you want, as when you run something on localhost:3000. Secure websites use 443.',
   },
-  {
-    name: 'Certificate',
-    words: ['certificate'],
-    means:
-      'A signed file that proves a server is who it says it is. The browser checks it before sending anything.',
-  },
 ];

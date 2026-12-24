@@ -372,13 +372,15 @@ export const ticket: Ticket = {
       id: 'cert-in-date',
       note: 'The server’s certificate is in date',
       means: 'First test, the dates: it passes. That says nothing about the other two.',
-      when: [{ topic: 'cert.shown', on: 'caller', dates: true }],
+      when: [
+        { topic: 'cert.shown', on: 'caller', dates: true },
+        { topic: 'cert.read', on: 'vpn01', inDate: true },
+      ],
     },
     {
       id: 'cert-known-issuer',
       note: 'The laptop trusts whoever issued the certificate',
       means: 'Second test, the issuer: it passes. The centre’s own issuer is on her laptop’s list.',
-      highlight: 'It’s on the list',
       when: [{ topic: 'cert.shown', on: 'caller', issuer: true }],
     },
     {
@@ -394,7 +396,10 @@ export const ticket: Ticket = {
       id: 'cert-right-name',
       note: `The certificate is made out to ${VPN}`,
       means: 'Third test, the name: it passes. That’s the name the laptop asked for.',
-      when: [{ topic: 'cert.shown', on: 'caller', name: true }],
+      when: [
+        { topic: 'cert.shown', on: 'caller', name: true },
+        { topic: 'cert.read', on: 'vpn01', name: VPN },
+      ],
     },
     {
       id: 'cert-wrong-name',
@@ -402,7 +407,10 @@ export const ticket: Ticket = {
       means:
         'Third test, the name: it fails. Both names lead to the same server, but the laptop only accepts the one it asked for.',
       highlight: HOST,
-      when: [{ topic: 'cert.shown', on: 'caller', name: false }],
+      when: [
+        { topic: 'cert.shown', on: 'caller', name: false },
+        { topic: 'cert.read', on: 'vpn01', name: HOST },
+      ],
       shows: { step: 'certificate', state: 'broken' },
     },
     {
@@ -933,7 +941,7 @@ export const ticket: Ticket = {
     minutes: 40,
     tried: false,
     needs: [
-      'One Windows Server virtual machine that you can throw away. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
+      'One Windows Server virtual machine that you can throw away. Microsoft’s free evaluation copy will do. The lab makes it trust an issuer you invent, so don’t use a computer you care about',
       'An administrator account on it',
     ],
     setUp: [
@@ -971,21 +979,22 @@ export const ticket: Ticket = {
     breakIt: [
       {
         do: 'The issuer test. In IIS Manager, select Default Web Site, then Bindings, then Add. Choose the type https, the port 443 and the certificate “Lab good”. Then open https://vpn.centre.test in Edge.',
-        expect: 'A warning page with NET::ERR_CERT_AUTHORITY_INVALID.',
+        expect:
+          'A warning page with NET::ERR_CERT_AUTHORITY_INVALID. Don’t choose to go on anyway, here or below: Edge remembers, and the warning stops coming back.',
       },
       {
-        do: 'Now trust the issuer. Close Edge completely and open the page again.',
+        do: 'Now trust the issuer. Then close every Edge window and open the page again.',
         type: [
           'Import-Certificate -FilePath C:\\LabCA.cer -CertStoreLocation Cert:\\LocalMachine\\Root',
         ],
         expect: 'The page opens with no warning. The certificate hasn’t changed. The computer has.',
       },
       {
-        do: 'The date test. Edit the https binding and choose “Lab expired”. Reload the page.',
+        do: 'The date test. Edit the https binding and choose “Lab expired”. Close every Edge window again, because an open one can keep its old connection, and open the page.',
         expect: 'A warning page with NET::ERR_CERT_DATE_INVALID.',
       },
       {
-        do: 'The name test. Edit the binding again and choose “Lab wrong name”. Reload the page.',
+        do: 'The name test. Edit the binding again and choose “Lab wrong name”. Close Edge and open the page.',
         expect:
           'A warning page with NET::ERR_CERT_COMMON_NAME_INVALID. Then open https://vpn01.centre.test, and the same certificate is fine.',
       },
@@ -995,7 +1004,7 @@ export const ticket: Ticket = {
         do: 'Open the computer’s certificates, then Personal, then Certificates. Double-click each of the three, and read the General tab.',
         type: ['certlm.msc'],
         expect:
-          'The expired one says so at the top. The one with the wrong name looks perfect. Why can’t this window warn you about it?',
+          'The expired one says so at the top. The one with the wrong name looks perfect: this window doesn’t know which name people type, so it can’t warn you.',
       },
       {
         do: 'Turn the VPN’s codes into words. The event log writes the same codes as ordinary numbers.',
@@ -1009,14 +1018,14 @@ export const ticket: Ticket = {
     ],
     putItBack: [
       {
-        do: 'Remove the binding in IIS Manager and the line you added to the hosts file.',
+        do: 'In IIS Manager, remove the https binding. Delete C:\\LabCA.cer, and the line you added to C:\\Windows\\System32\\drivers\\etc\\hosts.',
       },
       {
-        do: 'Delete “Lab CA” from Trusted Root Certification Authorities, and the four lab certificates from Personal. Or delete the virtual machine, which is quicker and surer.',
+        do: 'Delete everything “Lab CA” issued, from each place it can be: trusted roots, intermediate issuers and the computer’s own certificates. Or delete the virtual machine, which is quicker and surer.',
         type: [
-          "Get-ChildItem Cert:\\LocalMachine\\Root, Cert:\\LocalMachine\\My | Where-Object Issuer -eq 'CN=Lab CA' | Remove-Item",
+          "Get-ChildItem Cert:\\LocalMachine\\Root, Cert:\\LocalMachine\\CA, Cert:\\LocalMachine\\My | Where-Object Issuer -eq 'CN=Lab CA' | Remove-Item",
         ],
-        expect: 'https://vpn.centre.test no longer opens.',
+        expect: 'Run it again without the last part, | Remove-Item, and it finds nothing.',
       },
     ],
   },

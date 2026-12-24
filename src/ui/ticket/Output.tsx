@@ -116,18 +116,21 @@ function Certificate(props: { machine: string; show: CertificateView; marks: str
   const rows = [
     {
       test: 'Name',
-      says: [`Issued to: ${show.issuedTo}`],
-      here: `It asked for ${show.asked}`,
+      says: { 'Issued to': show.issuedTo },
+      here: 'It asked for',
+      value: show.asked,
     },
     {
       test: 'Dates',
-      says: [`Valid from ${show.validFrom}`, `to ${show.validTo}`],
-      here: `Today is ${show.today}`,
+      says: { 'Valid from': show.validFrom, to: show.validTo },
+      here: 'Today is',
+      value: show.today,
     },
     {
       test: 'Issuer',
-      says: [`Issued by: ${show.issuedBy}`],
-      here: show.trust,
+      says: { 'Issued by': show.issuedBy },
+      here: '',
+      value: show.trust,
     },
   ];
   return (
@@ -145,26 +148,35 @@ function Certificate(props: { machine: string; show: CertificateView; marks: str
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ test, says, here }) => (
+          {rows.map(({ test, says, here, value }) => (
             <tr key={test}>
               <th scope="row" className={parts.hidden}>
                 {test}
               </th>
               <td>
-                {says.map((line) => (
-                  <span key={line}>
-                    <Marked text={line} marks={marks} />{' '}
-                  </span>
+                {Object.entries(says).map(([label, said]) => (
+                  <p key={label}>
+                    {label} <Whole text={said} marks={marks} />
+                  </p>
                 ))}
               </td>
               <td>
-                <Marked text={here} marks={marks} />
+                {here} <Whole text={value} marks={marks} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** A name or a date, which moves to the next line in one piece if it can. */
+function Whole({ text, marks }: { text: string; marks: string[] }) {
+  return (
+    <span className={styles.word}>
+      <Marked text={text} marks={marks} />
+    </span>
   );
 }
 

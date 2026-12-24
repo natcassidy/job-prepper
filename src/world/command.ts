@@ -37,5 +37,8 @@ export interface Output {
   note?: string; // one line from us, never from the machine
 }
 
-/** An observation, and the columns that have to be on screen for the learner to have seen it. */
-export type Seen = Observation | { saw: Observation; in: string[] };
+/**
+ * An observation, and what has to be on screen for the learner to have seen it: the columns, and
+ * the `text` in them that says so, when it could be cut off.
+ */
+export type Seen = Observation | { saw: Observation; in: string[]; text?: string };

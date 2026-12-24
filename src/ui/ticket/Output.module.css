@@ -153,10 +153,6 @@
   border-left: 1px solid var(--line);
 }
 
-.certificate td span {
-  display: block;
-}
-
 .warning {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);

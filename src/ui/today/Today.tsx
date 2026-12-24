@@ -24,6 +24,8 @@ export function Today() {
     last && rounds(last) < 3 ? last : (tickets.find((each) => rounds(each) < 3) ?? tickets[0]);
   const next = first && saved.runs.length > 0 ? nextRun(first, saved.runs) : null;
   const others = tickets.filter((ticket) => ticket !== (unfinished ?? first));
+  // Only once every round is done, because an exercise shows each fault.
+  const labs = tickets.filter((ticket) => ticket.lab && rounds(ticket) >= 3);
 
   return (
     <>
@@ -72,6 +74,22 @@ export function Today() {
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+      {labs.length > 0 && (
+        <section aria-labelledby="labs" className={parts.others}>
+          <h2 id="labs">Or try it on a real server</h2>
+          <ul>
+            {labs.map(({ id, title, lab }) => (
+              <li key={id}>
+                <a href={`#lab/${id}`}>{lab?.title}</a>
+                <span className={parts.quiet}>
+                  About {lab?.minutes} minutes, on a virtual machine of your own. It goes with “
+                  {title}”.
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
       )}

@@ -1,0 +1,95 @@
+.part {
+  display: grid;
+  gap: var(--gap-2);
+  width: 100%;
+  max-width: 80ch;
+}
+
+.part h2 {
+  padding-top: var(--gap-2);
+  border-top: 1px solid var(--line);
+}
+
+.needs,
+.steps {
+  display: grid;
+  gap: var(--gap-1);
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+.steps {
+  gap: var(--gap-4);
+}
+
+.steps li::marker {
+  color: var(--ink-2);
+}
+
+.steps p {
+  max-width: 66ch;
+  overflow-wrap: anywhere;
+}
+
+.steps .on {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.untried {
+  max-width: 66ch;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--gap-1) var(--gap-2);
+  margin-block: var(--gap-1);
+  padding: 12px 14px;
+  border-radius: var(--round-control);
+  background: var(--term);
+  color: var(--term-ink);
+}
+
+.line code {
+  flex: 1 1 24ch;
+  min-width: 0;
+  font: var(--text-small) / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.line button {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--term-dim);
+  border-radius: var(--round-control);
+  background: none;
+  color: var(--term-ink);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.line button:focus-visible {
+  outline-color: #a3a8ff;
+}
+
+.line span[role] {
+  color: var(--term-dim);
+  font-size: var(--text-small);
+}
+
+.line span[role]:empty {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .line button {
+    min-height: 44px;
+  }
+}
