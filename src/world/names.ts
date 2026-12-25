@@ -1,10 +1,12 @@
 import type { Listener, Machine, World } from '../engine/contract';
+import { plugged } from './signin';
 
 export interface Answer {
   addresses: string[]; // empty when nobody knows the name
   ttl: number;
   // 'elsewhere': the server passed the question on. 'silence': nothing at that address answers DNS.
-  from: 'hosts' | 'saved' | 'server' | 'elsewhere' | 'silence';
+  // 'offline': this computer has no network to ask on.
+  from: 'hosts' | 'saved' | 'server' | 'elsewhere' | 'silence' | 'offline';
 }
 
 /** Lines in the PC's own list get a long lifetime. The number is from Microsoft's example. */
@@ -29,6 +31,7 @@ export function lookUp(world: World, machine: Machine, name: string): Answer {
   if (own) return { addresses: [own], ttl: HOSTS_TTL, from: 'hosts' };
   const saved = pick(machine.dnsCache, name);
   if (saved) return { addresses: [saved.address], ttl: saved.ttl, from: 'saved' };
+  if (!plugged(world, machine)) return { addresses: [], ttl: 0, from: 'offline' };
   return ask(world, dnsServers(machine)[0], name);
 }
 

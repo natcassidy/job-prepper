@@ -3,7 +3,7 @@
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
 **Now:** five tickets can be played in all three rounds. Today says which one to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
-**Next:** Session 10.
+**Next:** Session 10, in progress.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 7 | Today and Notebook | Done, 2026-12-25, [PR 7](https://github.com/natcassidy/job-prepper/pull/7) | Be told what to practise, and search what they've learned |
 | 8 | First version | Done, 2026-12-25, [PR 8](https://github.com/natcassidy/job-prepper/pull/8) | **Use it every day** |
 | 9 | Login error, site not safe | Done, 2026-12-25, [PR 9](https://github.com/natcassidy/job-prepper/pull/9) | Play two more tickets |
-| 10 | Accounts, classroom PC | Not started | Two more tickets |
+| 10 | Accounts, classroom PC | In progress | Two more tickets |
 | 11 | Broke overnight | Not started | Three more tickets |
 | 12 | Sound | Not started | Two more tickets, making twelve |
 | 13 | The mixed shift | Not started | **Work three tickets at once** |

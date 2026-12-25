@@ -1,5 +1,7 @@
-import type { Command } from '../command';
+import type { Command, Output, Seen } from '../command';
+import { unlock } from '../lockout';
 import { psError } from '../powershell/errors';
+import { when } from '../powershell/format';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -17,24 +19,31 @@ export const commands: Command[] = [
       { name: 'Filter' },
     ],
     errorId: 'Microsoft.ActiveDirectory.Management.Commands.GetADUser',
-    run: ({ on, machine, line, get, all }) => {
-      const who = (get('Identity') ?? '').replace(/^centre\\/i, '').toLowerCase();
+    run: ({ world, on, machine, line, get, all }) => {
+      const who = named(get('Identity'));
       if (!who) return { text: '', note: 'Say whose account: Get-ADUser elena.' };
       const account = machine.accounts?.[who];
-      if (!account) {
-        return {
-          text: psError({
-            from: 'Get-ADUser',
-            message: `Cannot find an object with identity: '${who}' under: 'DC=centre,DC=test'.`,
-            line,
-            about: `ObjectNotFound: (${who}:ADUser) [Get-ADUser], ADIdentityNotFoundException`,
-            id: 'ActiveDirectoryCmdlet:Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException,Microsoft.ActiveDirectory.Management.Commands.GetADUser',
-          }),
-        };
-      }
+      if (!account) return noObject('Get-ADUser', who, line);
       const extra = all('Properties').map((each) => each.toLowerCase());
-      const locked = extra.includes('*') || extra.includes('lockedout');
-      const bool = (value: boolean) => (value ? 'True' : 'False');
+      const wants = (name: string) => extra.includes('*') || extra.includes(name);
+      const [changed] = account.passwords ?? [];
+      const dated = wants('passwordlastset') && changed;
+      const seen: Seen[] = [];
+      if (wants('lockedout')) {
+        const ok = account.enabled && !account.locked;
+        seen.push({
+          saw: { topic: 'account.read', on, who, ok },
+          in: ['Enabled', 'LockedOut'],
+        });
+      }
+      if (dated) {
+        // A week is what “new” means here.
+        const days = (Date.parse(`${world.now}Z`) - Date.parse(`${changed}Z`)) / 86_400_000;
+        seen.push({
+          saw: { topic: 'password.read', on, who, recent: days < 7 },
+          in: ['PasswordLastSet'],
+        });
+      }
       return {
         objects: {
           items: [
@@ -42,10 +51,11 @@ export const commands: Command[] = [
               DistinguishedName: `CN=${account.name},OU=Staff,DC=centre,DC=test`,
               Enabled: bool(account.enabled),
               GivenName: account.name,
-              ...(locked && { LockedOut: bool(account.locked) }),
+              ...(wants('lockedout') && { LockedOut: bool(account.locked) }),
               Name: account.name,
               ObjectClass: 'user',
               ObjectGUID: '4b7e0f52-9c1d-4d0e-8a36-2f5b71c08e94',
+              ...(dated && { PasswordLastSet: when(changed) }),
               SamAccountName: who,
               SID: 'S-1-5-21-1004336348-1177238915-682003330-1187',
               Surname: '',
@@ -53,14 +63,236 @@ export const commands: Command[] = [
             },
           ],
         },
-        observed: locked
+        observed: seen,
+      };
+    },
+  },
+  {
+    name: 'Search-ADAccount',
+    summary: 'List the accounts that are locked right now',
+    example: 'Search-ADAccount -LockedOut | Format-Table Name, LockedOut',
+    source: `${learn}/activedirectory/search-adaccount`,
+    on: (machine) => !!machine.accounts,
+    params: [
+      { name: 'LockedOut', isSwitch: true },
+      { name: 'UsersOnly', isSwitch: true },
+    ],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.SearchADAccount',
+    run: ({ on, machine, has }) => {
+      if (!has('LockedOut')) return { text: '', note: 'This console only looks for -LockedOut.' };
+      const found = Object.entries(machine.accounts ?? {}).filter(([, { locked }]) => locked);
+      return {
+        objects: {
+          items: found.map(([who, account]) => ({
+            DistinguishedName: `CN=${account.name},OU=Staff,DC=centre,DC=test`,
+            Enabled: bool(account.enabled),
+            LockedOut: 'True',
+            Name: account.name,
+            ObjectClass: 'user',
+            SamAccountName: who,
+            UserPrincipalName: `${who}@centre.test`,
+          })),
+        },
+        observed: found.map(([who]) => ({ topic: 'account.read', on, who, ok: false })),
+        ...(found.length === 0 && { note: 'No output means nobody is locked out.' }),
+      };
+    },
+  },
+  {
+    name: 'Unlock-ADAccount',
+    summary: 'Unlock an account. It doesn’t stop whatever locked it',
+    example: 'Unlock-ADAccount priya',
+    source: `${learn}/activedirectory/unlock-adaccount`,
+    on: (machine) => !!machine.accounts,
+    params: [{ name: 'Identity', position: 0 }],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.UnlockADAccount',
+    run: ({ machine, line, get }) => {
+      const who = named(get('Identity'));
+      const account = machine.accounts?.[who];
+      if (!account) return noObject('Unlock-ADAccount', who, line);
+      // Unlocking an account that's open does nothing, and prints nothing either.
+      if (!account.locked) return { text: '' };
+      return { text: '', note: 'Half an hour goes by.', change: (draft) => unlock(draft, who) };
+    },
+  },
+  {
+    name: 'Set-ADAccountPassword',
+    summary: 'Give someone a new password. -Reset doesn’t ask for the old one',
+    example: 'Set-ADAccountPassword -Identity elena -Reset',
+    source: `${learn}/activedirectory/set-adaccountpassword`,
+    on: (machine) => !!machine.accounts,
+    params: [
+      { name: 'Identity', position: 0 },
+      { name: 'Reset', isSwitch: true },
+      { name: 'NewPassword' },
+      { name: 'OldPassword' },
+    ],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.SetADAccountPassword',
+    run: ({ on, machine, line, get, has }) => {
+      const who = named(get('Identity'));
+      if (!machine.accounts?.[who]) return noObject('Set-ADAccountPassword', who, line);
+      if (!has('Reset')) return { text: '', note: 'Without -Reset it needs the old password too.' };
+      return {
+        text: '',
+        note: 'It asked for the new password twice.',
+        change: (draft) => {
+          const domain = draft.machines?.[on];
+          const account = domain?.accounts?.[who];
+          if (!account) return;
+          account.passwords = [draft.now, ...(account.passwords ?? [])];
+          domain.noted = [{ at: draft.now, id: 4724, who, by: 'support' }, ...(domain.noted ?? [])];
+        },
+      };
+    },
+  },
+  {
+    name: 'Get-ADDefaultDomainPasswordPolicy',
+    summary: 'See the domain’s rules for passwords, and for locking accounts',
+    example: 'Get-ADDefaultDomainPasswordPolicy',
+    source: `${learn}/activedirectory/get-addefaultdomainpasswordpolicy`,
+    on: (machine) => !!machine.lockout,
+    params: [{ name: 'Identity' }],
+    run: ({ on, machine }) => {
+      const { threshold = 0, minutes = 0 } = machine.lockout ?? {};
+      return {
+        objects: {
+          items: [
+            {
+              ComplexityEnabled: 'True',
+              DistinguishedName: 'DC=centre,DC=test',
+              LockoutDuration: '08:00:00',
+              LockoutObservationWindow: `00:${String(minutes).padStart(2, '0')}:00`,
+              LockoutThreshold: String(threshold),
+              MaxPasswordAge: '120.00:00:00',
+              MinPasswordAge: '1.00:00:00',
+              MinPasswordLength: '14',
+              objectClass: '{domainDNS}',
+              objectGuid: '9d3b60a1-27fe-4c85-8b12-6ae0f4d7c953',
+              PasswordHistoryCount: '24',
+              ReversibleEncryptionEnabled: 'False',
+            },
+          ],
+        },
+        observed: [
+          {
+            saw: { topic: 'lockout.rule', on, threshold },
+            in: ['LockoutThreshold'],
+          },
+        ],
+      };
+    },
+  },
+  {
+    name: 'Set-ADDefaultDomainPasswordPolicy',
+    summary: 'Change the domain’s rules for passwords, for everyone in it',
+    example: 'Set-ADDefaultDomainPasswordPolicy -Identity centre.test -LockoutThreshold 10',
+    source: `${learn}/activedirectory/set-addefaultdomainpasswordpolicy`,
+    on: (machine) => !!machine.lockout,
+    params: [{ name: 'Identity', position: 0 }, { name: 'LockoutThreshold' }],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.SetADDefaultDomainPasswordPolicy',
+    run: ({ on, get }) => {
+      const to = get('LockoutThreshold') ?? '';
+      if (!get('Identity')) return { text: '', note: 'Say which domain: -Identity centre.test.' };
+      if (!/^\d+$/.test(to)) {
+        return { text: '', note: 'This console changes only -LockoutThreshold, to a number.' };
+      }
+      return {
+        text: '',
+        change: (draft) => {
+          const rule = draft.machines?.[on]?.lockout;
+          if (rule) rule.threshold = Number(to);
+        },
+      };
+    },
+  },
+  {
+    name: 'Get-ADComputer',
+    summary: 'See a computer’s entry in the domain, and where it’s filed',
+    example: 'Get-ADComputer LT-DANA',
+    source: `${learn}/activedirectory/get-adcomputer`,
+    on: (machine) => !!machine.accounts,
+    params: [
+      { name: 'Identity', position: 0 },
+      { name: 'Properties', aliases: ['Property'] },
+    ],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.GetADComputer',
+    run: ({ world, line, get }) => {
+      const asked = (get('Identity') ?? '').replace(/\$$/, '').toLowerCase();
+      if (!asked) return { text: '', note: 'Say which computer: Get-ADComputer LT-DANA.' };
+      const [key, machine] =
+        Object.entries(world.machines ?? {}).find(
+          ([, { host, joined }]) => host.toLowerCase() === asked && joined !== false,
+        ) ?? [];
+      if (!machine) return noObject('Get-ADComputer', asked, line);
+      const { host, unit } = machine;
+      return {
+        objects: {
+          items: [
+            {
+              DistinguishedName: filed(host, unit),
+              DNSHostName: `${host}.centre.test`,
+              Enabled: 'True',
+              Name: host,
+              ObjectClass: 'computer',
+              ObjectGUID: 'e15c8a37-0d42-4f7b-9a6e-c3b8d10f5e72',
+              SamAccountName: `${host}$`,
+              SID: 'S-1-5-21-1004336348-1177238915-682003330-1342',
+              UserPrincipalName: '',
+            },
+          ],
+        },
+        observed: unit
           ? [
               {
-                saw: { topic: 'account.read', on, who, ok: account.enabled && !account.locked },
-                in: ['Enabled', 'LockedOut'],
+                saw: { topic: 'computer.filed', computer: key ?? '', unit },
+                in: ['DistinguishedName'],
+                text: `OU=${unit}`,
               },
             ]
           : [],
+      };
+    },
+  },
+  {
+    name: 'Move-ADObject',
+    summary: 'File a computer or a person somewhere else in the domain',
+    example:
+      'Move-ADObject -Identity "CN=LT-DANA,OU=Staff laptops,DC=centre,DC=test" -TargetPath "OU=Teaching PCs,DC=centre,DC=test"',
+    source: `${learn}/activedirectory/move-adobject`,
+    on: (machine) => !!machine.accounts,
+    params: [
+      { name: 'Identity', position: 0 },
+      { name: 'TargetPath', position: 1 },
+    ],
+    errorId: 'Microsoft.ActiveDirectory.Management.Commands.MoveADObject',
+    run: ({ world, line, get, all }) => {
+      const identity = all('Identity').join(',');
+      const [, unit = ''] =
+        /^OU=([^,]+),DC=centre,DC=test$/i.exec(all('TargetPath').join(',')) ?? [];
+      const [key] =
+        Object.entries(world.machines ?? {}).find(
+          ([, each]) => filed(each.host, each.unit).toLowerCase() === identity.toLowerCase(),
+        ) ?? [];
+      if (!key) return noObject('Move-ADObject', get('Identity') ?? '', line);
+      const to = Object.keys(world.units ?? {}).find(
+        (each) => each.toLowerCase() === unit.toLowerCase(),
+      );
+      if (!to) {
+        return {
+          text: '',
+          note: `-TargetPath has to be one of these: ${Object.keys(world.units ?? {})
+            .map((each) => `"OU=${each},DC=centre,DC=test"`)
+            .join(', ')}.`,
+        };
+      }
+      return {
+        text: '',
+        change: (draft) => {
+          const moved = draft.machines?.[key];
+          if (!moved) return;
+          moved.rules ??= moved.unit ?? to; // the computer keeps its rules until it restarts
+          moved.unit = to;
+        },
       };
     },
   },
@@ -102,3 +334,29 @@ export const commands: Command[] = [
     },
   },
 ];
+
+const bool = (value: boolean) => (value ? 'True' : 'False');
+
+/** A person as they're typed, with or without the domain in front. */
+function named(typed = ''): string {
+  return typed.replace(/^centre\\/i, '').toLowerCase();
+}
+
+/** Where the domain files a computer, written the way it writes it. */
+function filed(host: string, unit: string | undefined): string {
+  return `CN=${host},${unit ? `OU=${unit}` : 'CN=Computers'},DC=centre,DC=test`;
+}
+
+function noObject(from: string, asked: string, line: string): Output {
+  const [verb = '', noun = ''] = from.split('-');
+  const missing = 'Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException';
+  return {
+    text: psError({
+      from,
+      message: `Cannot find an object with identity: '${asked}' under: 'DC=centre,DC=test'.`,
+      line,
+      about: `ObjectNotFound: (${asked}:${noun}) [${from}], ADIdentityNotFoundException`,
+      id: `ActiveDirectoryCmdlet:${missing},Microsoft.ActiveDirectory.Management.Commands.${verb}${noun}`,
+    }),
+  };
+}

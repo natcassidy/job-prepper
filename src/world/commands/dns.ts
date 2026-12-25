@@ -2,6 +2,7 @@ import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
 import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard } from '../names';
 import { psError } from '../powershell/errors';
+import { plugged } from '../signin';
 import { resolve } from '../vpn';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
@@ -36,10 +37,22 @@ export const commands: Command[] = [
       const server = get('Server');
       const ip = server && addressOf(world, server);
       const withoutHosts = has('NoHostsFile') ? { ...machine, hosts: {} } : machine;
-      let answer = ip ? ask(world, ip, name) : resolve(world, withoutHosts, name);
+      const offline = !plugged(world, machine);
+      let answer = ip && !offline ? ask(world, ip, name) : resolve(world, withoutHosts, name);
       if (has('CacheOnly') && answer.from !== 'saved') answer = { ...answer, addresses: [] };
       const via = ip ?? (has('NoHostsFile') || has('CacheOnly') ? 'part' : 'windows');
 
+      if (answer.from === 'offline') {
+        return {
+          text: psError({
+            from: 'Resolve-DnsName',
+            message: `${name} : No DNS servers configured for local system`,
+            line,
+            about: `ResourceUnavailable: (${name}:String) [Resolve-DnsName], Win32Exception`,
+            id: 'DNS_ERROR_NO_DNS_SERVERS,Microsoft.DnsClient.Commands.ResolveDnsName',
+          }),
+        };
+      }
       if (answer.from === 'silence') {
         return {
           text: psError({
@@ -99,6 +112,7 @@ export const commands: Command[] = [
           text: '',
           note: 'Give it a name to look up. Its own prompt isn’t part of this console.',
         };
+      if (!plugged(world, machine)) return noNetwork;
       const ip = addressOf(world, server);
       const label = world.dnsServers?.[ip]?.label ?? 'UnKnown';
       const answer = ask(world, ip, name);
@@ -176,18 +190,21 @@ export const commands: Command[] = [
     example: 'Get-DnsClientServerAddress',
     source: `${learn}/dnsclient/get-dnsclientserveraddress`,
     params: [{ name: 'InterfaceAlias', position: 0 }, { name: 'AddressFamily' }],
-    run: ({ on, machine }) => ({
-      text: [
-        '',
-        'InterfaceAlias               Interface Address ServerAddresses',
-        '                             Index     Family',
-        '--------------               --------- ------- ---------------',
-        `Ethernet                             6 IPv4    {${dnsServers(machine).join(', ')}}`,
-        'Ethernet                             6 IPv6    {}',
-        '',
-      ].join('\n'),
-      observed: [servers(on, machine)],
-    }),
+    run: ({ world, on, machine }) => {
+      if (!plugged(world, machine)) return noNetwork;
+      return {
+        text: [
+          '',
+          'InterfaceAlias               Interface Address ServerAddresses',
+          '                             Index     Family',
+          '--------------               --------- ------- ---------------',
+          `Ethernet                             6 IPv4    {${dnsServers(machine).join(', ')}}`,
+          'Ethernet                             6 IPv6    {}',
+          '',
+        ].join('\n'),
+        observed: [servers(on, machine)],
+      };
+    },
   },
   {
     name: 'Set-DnsClientServerAddress',
@@ -363,6 +380,12 @@ function full(name: string, zone: string): string {
 /**
  * What a PC would answer without asking anyone. Lines in its own list are loaded with the rest. Shared with ipconfig.
  */
+/** For what we couldn't find a real example of. Better to say so than to make it up. */
+export const noNetwork: Output = {
+  text: '',
+  note: 'This PC isn’t on any network, and this console doesn’t have what the real command prints then. ipconfig shows the connection.',
+};
+
 export function savedAnswers(machine: Machine) {
   return [
     ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({

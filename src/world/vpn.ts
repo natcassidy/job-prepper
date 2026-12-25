@@ -1,6 +1,7 @@
 import type { Machine, World } from '../engine/contract';
 import { letsIn } from './firewall';
 import { ask, listener, lookUp } from './names';
+import { plugged } from './signin';
 import { tests } from './trust';
 
 /**
@@ -82,6 +83,7 @@ export function tryAndLog(world: World, on: string, at: string) {
 
 /** True when a computer can use what's inside the centre: it's there, or its VPN gets it there. */
 export function isInside(world: World, machine: Machine): boolean {
+  if (!plugged(world, machine)) return false;
   return !machine.away || (!!machine.vpn && !whyNot(world, machine));
 }
 
@@ -94,6 +96,7 @@ export function resolve(world: World, machine: Machine, name: string) {
 
 /** What answers at an address and port, from where this computer is. Addresses in 10.x are inside. */
 export function answering(world: World, machine: Machine, ip: string, port: number) {
+  if (!plugged(world, machine)) return undefined;
   if (ip.startsWith('10.') && !isInside(world, machine)) return undefined;
   if (!letsIn(world, machine, ip, port)) return undefined;
   return listener(world, ip, port);
