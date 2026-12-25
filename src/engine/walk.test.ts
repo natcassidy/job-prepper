@@ -121,7 +121,7 @@ const mistakes: [Rule, string, (ticket: Ticket) => void][] = [
     'ruled-out',
     'a reason that rests on something nobody can see',
     (t) => {
-      cause(t, 'old-record').notThese['site-down'] = { says: 'Trust us.', facts: ['priya-right'] };
+      cause(t, 'old-record').notThese['site-down'] = { says: 'Trust us.', facts: ['other-right'] };
     },
   ],
   [
@@ -145,13 +145,11 @@ const mistakes: [Rule, string, (ticket: Ticket) => void][] = [
       t.fixes.push({
         id: 'another-way',
         label: 'Type in the centre’s DNS server',
-        actions: [
-          {
-            do: 'run',
-            on: 'caller',
-            command: 'Set-DnsClientServerAddress Ethernet -ServerAddresses 10.20.0.10',
-          },
-        ],
+        actions: ['caller', 'other'].map((on) => ({
+          do: 'run' as const,
+          on,
+          command: 'Set-DnsClientServerAddress Ethernet -ServerAddresses 10.20.0.10',
+        })),
         risk: '',
         undo: '',
       });

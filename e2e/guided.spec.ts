@@ -103,7 +103,7 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await pause('surprise');
   await press('Do it: Clear this PC’s saved DNS answers');
   await press('Open the site on the caller’s computer');
-  await press('Open the site on Priya’s laptop');
+  await press('Open the site on a second computer');
   await expect(page.getByRole('listitem').filter({ hasText: 'Get an answer' })).toContainText(
     'Working',
   );

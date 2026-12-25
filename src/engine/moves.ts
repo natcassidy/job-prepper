@@ -1,5 +1,5 @@
 import type { StepState, Ticket } from './contract';
-import { fact } from './learn';
+import { amounts, fact } from './learn';
 import {
   asked,
   causeOf,
@@ -31,7 +31,13 @@ export function next(ticket: Ticket, run: Run): Next {
 }
 
 function beforeNaming(ticket: Ticket, run: Run): Next {
-  for (const move of causeOf(ticket, run.cause).path) {
+  const { path, provenBy } = causeOf(ticket, run.cause);
+  // Someone choosing their own checks may get there another way. Don't send them back for more.
+  const found = amounts(ticket, known(run));
+  if (run.round !== 'guided' && provenBy.some((set) => set.every((id) => found.includes(id)))) {
+    return { move: 'name' };
+  }
+  for (const move of path) {
     if ('ask' in move) {
       if (!asked(run).includes(move.ask)) return { move: 'ask', question: move.ask };
     } else if ('check' in move) {
@@ -119,7 +125,8 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
       ];
     }
     case 'name': {
-      const proof = cause.provenBy.find((set) => set.every((id) => known(run).includes(id)));
+      const found = amounts(ticket, known(run));
+      const proof = cause.provenBy.find((set) => set.every((id) => found.includes(id)));
       const notes = (proof ?? []).map((id) => fact(ticket, id).note);
       return [
         'You have enough to name the cause.',
@@ -148,9 +155,12 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
     }
     case 'prove': {
       const goal = ticket.goal[move.goal];
+      const some = goals(ticket, run).includes('passing');
       return [
-        'A fix isn’t finished until you’ve seen it work.',
-        'Run the check that failed at the start again.',
+        some
+          ? 'That works. There’s one more thing to see.'
+          : 'A fix isn’t finished until you’ve seen it work.',
+        some ? (goal?.why ?? '') : 'Run the check that failed at the start again.',
         goal ? exactly(goal.label, goal.action) : '',
       ];
     }

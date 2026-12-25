@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Ticket as TicketData } from '../../engine/contract';
 import { next as nextMove } from '../../engine/moves';
 import {
@@ -6,6 +6,7 @@ import {
   type Event,
   fits,
   goals,
+  isGuided,
   play,
   type Run,
   type Stage,
@@ -13,6 +14,7 @@ import {
   start,
   stepState,
 } from '../../engine/run';
+import { nextRun } from '../../progress/schedule';
 import { discard, finish, keep } from '../../progress/store';
 import { Chain } from '../parts/Chain';
 import { Page } from '../parts/Page';
@@ -24,6 +26,8 @@ import { Ask } from './Ask';
 import { Check } from './Check';
 import { type Focus, type Playing, PlayingContext } from './context';
 import { Fix } from './Fix';
+import { Help } from './Help';
+import { Shortcuts } from './Shortcuts';
 import styles from './ticket.module.css';
 import { WriteUp } from './WriteUp';
 
@@ -36,9 +40,13 @@ const stages: { stage: Stage; label: string }[] = [
 
 /** The Ticket screen: one run, from the first question to the write-up. */
 export function Ticket({ ticket }: { ticket: TicketData }) {
-  const saved = useProgress().saved.current[ticket.id];
+  const { current, runs } = useProgress().saved;
+  const saved = current[ticket.id];
   // A new run is only saved once something has happened in it.
-  const [fresh] = useState(() => start(ticket, firstCause(ticket), 'guided'));
+  const [fresh] = useState(() => {
+    const { cause, round } = nextRun(ticket, runs);
+    return start(ticket, cause, round);
+  });
 
   if (saved && !fits(ticket, saved)) {
     return (
@@ -60,17 +68,18 @@ export function Ticket({ ticket }: { ticket: TicketData }) {
   return <Playthrough ticket={ticket} run={saved ?? fresh} />;
 }
 
-function firstCause(ticket: TicketData): string {
-  return ticket.causes.find(({ round }) => round === 'guided')?.id ?? '';
-}
-
 function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
   const narrow = useMedia('(max-width: 699px)');
   const [view, setView] = useState<number | null>(null);
   const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
+  const [line, setLine] = useState('');
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
-  const next = run.round === 'guided' ? nextMove(ticket, run) : null;
+  const focused = useRef<string | undefined>(undefined);
+  const next = isGuided(run) ? nextMove(ticket, run) : null;
+  const typing = run.round === 'solo' && !next;
+  const on = run.on ?? lastOn(run);
+  const moveTo = (to: string) => send({ do: 'move', to });
 
   // After the screen has changed, so there's something to move to.
   useEffect(() => {
@@ -82,6 +91,15 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     if (top < 0 || bottom > window.innerHeight) found.scrollIntoView({ block: 'start' });
   }, [target]);
 
+  // Crossing into the phone layout rebuilds the panel, so what had focus needs it back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the layout changes
+  useLayoutEffect(() => {
+    if (document.activeElement !== document.body || !focused.current) return;
+    screen.current
+      ?.querySelector<HTMLElement>(`[data-focus="${focused.current}"]`)
+      ?.focus({ preventScroll: true });
+  }, [narrow]);
+
   // Read from the store each time, because one click can send two events.
   function send(event: Event, focus?: Focus) {
     const before = store.get().saved.current[ticket.id] ?? run;
@@ -89,13 +107,16 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     if (after !== before) store.update(keep(after));
     if (event.do !== 'write') setView(null);
     // A stage that has just been unlocked opens at its top.
-    if (focus) setTarget({ focus: after.stage === before.stage ? focus : 'panel' });
+    const opened = after.stage !== before.stage || !!after.named !== !!before.named;
+    if (focus) setTarget({ focus: opened ? 'panel' : focus });
   }
 
   function look(entry: number) {
     const from = run.log[entry];
     if (!from || run.closed) return;
     if (from.event.do === 'ask') return send({ do: 'go', stage: 'ask' }, 'panel');
+    const { action } = from.shown[0] ?? {};
+    if (action?.do === 'run') moveTo(action.on);
     const step = ticket.steps.find((each) =>
       each.checks.some((check) => from.shown.some((shown) => same(shown.action, check.action))),
     );
@@ -111,6 +132,11 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     run,
     send,
     next,
+    typing,
+    on,
+    moveTo,
+    line,
+    setLine,
     view,
     look,
     picked,
@@ -129,7 +155,12 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
       />
     ),
   };
-  const work = <section className={styles.panel}>{panels[run.stage]}</section>;
+  const work = (
+    <section className={styles.panel}>
+      {panels[run.stage]}
+      <Help />
+    </section>
+  );
   const checking = run.stage === 'check';
   const inside = narrow && checking;
   const proven = !!run.named && goals(ticket, run).every((state) => state === 'passing');
@@ -163,13 +194,19 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
 
   return (
     <PlayingContext value={playing}>
-      <div ref={screen}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only remembers what had focus */}
+      <div
+        ref={screen}
+        onFocus={({ target }) => {
+          focused.current = (target as HTMLElement).dataset.focus;
+        }}
+      >
         <Page
           title={ticket.title}
           beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}
         >
           {narrow && (
-            <details className={styles.drawer}>
+            <details className={`${styles.fold} ${styles.drawer}`}>
               <summary>
                 {ticket.caller.name}’s words and your notes ({run.notes.length})
               </summary>
@@ -183,10 +220,27 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
               {!narrow && beside}
             </div>
           )}
+          <Shortcuts
+            typing={typing && !run.closed}
+            toConsole={() => {
+              if (run.stage !== 'check' && !(run.stage === 'fix' && run.named)) {
+                send({ do: 'go', stage: 'check' });
+              }
+              setTarget({ focus: 'console' });
+            }}
+          />
         </Page>
       </div>
     </PlayingContext>
   );
+}
+
+/** The computer the last command ran on, so a reload comes back to the same one. */
+function lastOn(run: Run): string {
+  const last = run.log.findLast(({ event }) => event.do === 'act' && event.action.do === 'run');
+  return last?.event.do === 'act' && last.event.action.do === 'run'
+    ? last.event.action.on
+    : (Object.keys(run.world.machines ?? {})[0] ?? '');
 }
 
 function Stages({ run, onGo }: { run: Run; onGo: (stage: Stage) => void }) {

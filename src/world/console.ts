@@ -4,6 +4,7 @@ import { bind } from './powershell/bind';
 import { notRecognized } from './powershell/errors';
 import { type Column, list, realName, table } from './powershell/format';
 import { parse, type Stage } from './powershell/parse';
+import { real } from './real';
 
 // Each file adds its own commands, so a new one never means editing a shared list.
 const files = import.meta.glob<{ commands: Command[] }>(['./commands/*.ts', '!**/*.test.ts'], {
@@ -30,6 +31,14 @@ export function commandsOn(world: World, on: string): Command[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** `ipconfig/all` works in the old Command Prompt, but PowerShell needs the space. */
+function space(typed: string, world: World, on: string): string | undefined {
+  const [, name = '', option = ''] = /^([\w-]+)(\/\w+)$/.exec(typed) ?? [];
+  return find(name, commandsOn(world, on))
+    ? `PowerShell needs a space before the option: ${name} ${option}`
+    : undefined;
+}
+
 /** Types one line on one machine. */
 export function type(world: World, on: string, typed: string): Ran {
   const machine = world.machines?.[on];
@@ -42,13 +51,22 @@ export function type(world: World, on: string, typed: string): Ran {
   const command = find(first.name, commandsOn(world, on));
   if (!command) {
     const elsewhere = find(first.name, all);
+    // Never call a real command unknown. That would teach something false.
+    if (!elsewhere && real.has(first.name.toLowerCase().replace(/\.exe$/, ''))) {
+      return {
+        text: '',
+        observed: [],
+        known: false,
+        note: `${first.name} is a real command, but this console doesn’t have it. Type help for what works here.`,
+      };
+    }
     return {
       text: notRecognized(first.name, line),
       observed: [],
       known: false,
       note: elsewhere
         ? `${machine.label} doesn’t have that command. Another machine might.`
-        : tryHelp,
+        : (space(first.name, world, on) ?? tryHelp),
     };
   }
 

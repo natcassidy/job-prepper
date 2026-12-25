@@ -28,7 +28,7 @@ function tidy(line: string): string {
     .replace(/[\u201c\u201d\u201e]/g, '"')
     .replace(/(^| )[\u2013\u2014\u2015](?=\w)/g, '$1-')
     .replace(/\$env:(\w+)/gi, (whole, name: string) => folders[name.toLowerCase()] ?? whole)
-    .replace(/^ ?PS(?: [A-Za-z]:\\[^>]*)?> ?/, '') // a prompt that was copied along with the command
+    .replace(/^ ?(?:\[[^\]]+\]: ?)?PS(?: [A-Za-z]:\\[^>]*)?> ?/, '') // a prompt that was copied along with the command
     .trim();
 }
 

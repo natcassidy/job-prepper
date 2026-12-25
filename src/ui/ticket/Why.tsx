@@ -1,0 +1,95 @@
+import { useId, useState } from 'react';
+import { forClaude } from '../../engine/claude';
+import { fact } from '../../engine/learn';
+import type { Entry } from '../../engine/run';
+import { same } from '../../engine/run';
+import parts from '../parts/parts.module.css';
+import { TermText } from '../parts/TermText';
+import { usePlaying } from './context';
+import styles from './ticket.module.css';
+
+/** “Ask why” about one result: the written answer, then a way to take the question to Claude. */
+export function Why({ entry }: { entry: Entry }) {
+  const { ticket, next } = usePlaying();
+  const action = entry.shown[0]?.action;
+  const check = ticket.steps
+    .flatMap((step) => step.checks)
+    .find((each) => same(each.action, action));
+  const facts = entry.shown.flatMap((one) => one.facts);
+
+  return (
+    <details className={styles.fold}>
+      <summary>Ask why</summary>
+      {check && (
+        <p>
+          <b>Why run this?</b> <TermText>{check.why}</TermText>
+        </p>
+      )}
+      {/* The Guided round has said this already, right under the output. */}
+      {!next &&
+        facts.map((id) => (
+          <p key={id}>
+            <b>{facts.length > 1 ? `${fact(ticket, id).note}.` : 'What does it mean?'}</b>{' '}
+            <TermText>{fact(ticket, id).means}</TermText>
+          </p>
+        ))}
+      <ForClaude />
+    </details>
+  );
+}
+
+/** Copies the ticket so far as text. The app never talks to Claude itself. */
+export function ForClaude() {
+  const { ticket, run } = usePlaying();
+  const id = useId();
+  const [question, setQuestion] = useState('');
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
+  const text = forClaude(ticket, run, question);
+
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id}>Still wondering? Ask Claude</label>
+      <textarea
+        id={id}
+        rows={2}
+        placeholder="Your question"
+        value={question}
+        onChange={({ target }) => {
+          setQuestion(target.value);
+          setCopied(null);
+        }}
+      />
+      <div>
+        <button
+          type="button"
+          className={parts.button}
+          onClick={() =>
+            Promise.resolve()
+              .then(() => navigator.clipboard.writeText(text))
+              .then(
+                () => setCopied('yes'),
+                () => setCopied('no'),
+              )
+          }
+        >
+          Copy for Claude
+        </button>
+      </div>
+      <p className={parts.quiet} role="status">
+        {copied === 'yes' && 'Copied. Paste it into Claude.'}
+        {copied === 'no' && 'This browser won’t copy for you. Select the text below instead.'}
+        {!copied &&
+          'Copies your question with what you’ve heard, noted and seen so far. Nothing leaves this page until you paste it.'}
+      </p>
+      {copied === 'no' && (
+        <textarea
+          rows={8}
+          readOnly
+          value={text}
+          aria-label="Text for Claude"
+          onFocus={({ target }) => target.select()}
+        />
+      )}
+    </div>
+  );
+}

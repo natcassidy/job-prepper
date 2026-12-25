@@ -1,6 +1,6 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { type Answer, ask, clean, dnsServers, resolve } from '../names';
+import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard, resolve } from '../names';
 import { psError } from '../powershell/errors';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
@@ -57,6 +57,7 @@ export const commands: Command[] = [
             about: `ResourceUnavailable: (${name}:String) [Resolve-DnsName], Win32Exception`,
             id: 'DNS_ERROR_RCODE_NAME_ERROR,Microsoft.DnsClient.Commands.ResolveDnsName',
           }),
+          ...unheard(world, name),
           observed: answers(on, via, name, answer),
         };
       }
@@ -127,10 +128,42 @@ export const commands: Command[] = [
                   ...rest.map((each) => `          ${each}`),
                 ]
               : [`Name:    ${clean(name)}`, `Address:  ${first}`]
-            : [`*** ${label} can't find ${clean(name)}: Non-existent domain`]),
+            : [`*** ${label} can't find ${name}: Non-existent domain`]),
           '',
         ].join('\n'),
-        observed: answers(on, ip, name, answer),
+        ...unheard(world, name),
+        // Without a server on the line, it says which one the PC asks.
+        observed: [
+          ...answers(on, ip, name, answer),
+          ...(words.includes(server) ? [] : [servers(on, machine)]),
+        ],
+      };
+    },
+  },
+  {
+    name: 'Get-DnsClientCache',
+    summary: 'See the answers a PC has saved',
+    example: 'Get-DnsClientCache',
+    source: `${learn}/dnsclient/get-dnsclientcache`,
+    params: [{ name: 'Entry', aliases: ['Name'], position: 0 }],
+    run: ({ on, machine, get }) => {
+      const want = get('Entry');
+      const saved = savedAnswers(machine).filter(({ name }) => !want || name === clean(want));
+      const rows = saved.map(({ name, address, ttl }) =>
+        [
+          name.padEnd(25),
+          name.padEnd(25),
+          'A'.padEnd(6),
+          'Success'.padEnd(9),
+          'Answer ',
+          String(ttl).padStart(6),
+          '     4',
+          address,
+        ].join(' '),
+      );
+      return {
+        text: rows.length ? [...cacheHead, ...rows, ''].join('\n') : '',
+        observed: saved.map(({ name, address }) => ({ topic: 'dns.saved', on, name, address })),
       };
     },
   },
@@ -155,7 +188,8 @@ export const commands: Command[] = [
   },
   {
     name: 'Set-DnsClientServerAddress',
-    summary: 'Change which DNS servers a PC asks',
+    summary:
+      'Change which DNS servers a PC asks, or go back to the ones the network hands out (-ResetServerAddresses)',
     example: 'Set-DnsClientServerAddress -InterfaceAlias Ethernet -ResetServerAddresses',
     source: `${learn}/dnsclient/set-dnsclientserveraddress`,
     params: [
@@ -177,12 +211,17 @@ export const commands: Command[] = [
           note: 'Say what to change it to: -ServerAddresses and an address, or -ResetServerAddresses.',
         };
       }
-      return done((draft) => {
-        const machine = draft.machines?.[on];
-        if (!machine) return;
-        if (has('ResetServerAddresses')) delete machine.dnsSet;
-        else machine.dnsSet = wanted;
-      });
+      return done(
+        (draft) => {
+          const machine = draft.machines?.[on];
+          if (!machine) return;
+          if (has('ResetServerAddresses')) delete machine.dnsSet;
+          else machine.dnsSet = wanted;
+        },
+        has('ResetServerAddresses')
+          ? undefined
+          : 'No output means it worked. The PC now keeps that address, whatever the network hands out later.',
+      );
     },
   },
   {
@@ -205,7 +244,7 @@ export const commands: Command[] = [
       if (!zone) return prompts('ZoneName');
       const records = Object.entries(world.dnsServers?.[machine.ip]?.records ?? {}).filter(
         ([name]) =>
-          name.endsWith(`.${clean(zone)}`) &&
+          name.endsWith(`.${zone.toLowerCase()}`) &&
           (!get('Name') || name === full(get('Name') ?? '', zone)),
       );
       if (records.length === 0)
@@ -214,7 +253,7 @@ export const commands: Command[] = [
         objects: {
           items: records.flatMap(([name, { addresses, ttl }]) =>
             addresses.map((address) => ({
-              HostName: name.slice(0, -clean(zone).length - 1),
+              HostName: name.slice(0, -zone.length - 1),
               RecordType: 'A',
               Type: '1',
               Timestamp: '0',
@@ -318,6 +357,27 @@ function full(name: string, zone: string): string {
   return clean(`${name}.${zone}`);
 }
 
+/**
+ * What a PC would answer without asking anyone. Lines in its own list are loaded with the rest. Shared with ipconfig.
+ */
+export function savedAnswers(machine: Machine) {
+  return [
+    ...Object.entries(machine.hosts ?? {}).map(([name, address]) => ({
+      name,
+      address,
+      ttl: HOSTS_TTL,
+    })),
+    ...Object.entries(machine.dnsCache ?? {}).map(([name, answer]) => ({ name, ...answer })),
+  ];
+}
+
+const cacheHead = [
+  '',
+  'Entry                     RecordName                Record Status    Section TimeTo Data   Data',
+  '                                                    Type                     Live   Length',
+  '-----                     ----------                ------ ------    ------- ------ ------ ----',
+];
+
 /** Clears saved answers. Shared with ipconfig. */
 export function forget(on: string) {
   return (draft: World) => {
@@ -339,15 +399,19 @@ export function answers(on: string, via: string, name: string, answer: Answer) {
 
 /** Accepts a server's address, or its name. */
 function addressOf(world: World, server: string): string {
-  const want = clean(server);
   const known = Object.entries(world.dnsServers ?? {}).find(
-    ([ip, { label }]) => ip === want || label === want || label.split('.')[0] === want,
+    ([ip, { label }]) => ip === server || label === clean(server),
   );
   return known?.[0] ?? server;
 }
 
-function done(change: (draft: World) => void): Output {
-  return { text: '', change, note: 'No output means it worked.' };
+/** A slip of the keys shouldn't look like a finding. */
+function unheard(world: World, name: string) {
+  return isUnheard(world, name) ? { note: `Nothing is called ${name}. Check the spelling.` } : {};
+}
+
+function done(change: (draft: World) => void, note = 'No output means it worked.'): Output {
+  return { text: '', change, note };
 }
 
 function prompts(param: string): Output {

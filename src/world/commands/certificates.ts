@@ -14,6 +14,7 @@ export const commands: Command[] = [
       { name: 'Path', position: 0 },
       { name: 'Recurse', isSwitch: true },
     ],
+    paths: ['Cert:\\LocalMachine\\My'],
     errorId: 'Microsoft.PowerShell.Commands.GetChildItemCommand',
     run: ({ world, on, machine, get }) => {
       const path = (get('Path') ?? '').replace(/\//g, '\\').replace(/\\$/, '');

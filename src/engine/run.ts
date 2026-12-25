@@ -34,6 +34,8 @@ export interface Run {
   closed: boolean;
   writeUp: WriteUp; // saved as it's typed
   compared: boolean; // true once the model answer has been shown beside it
+  showing?: true; // the learner asked to be shown the rest
+  on?: string; // the computer the console is on, by its key in the world
 }
 
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
@@ -62,6 +64,7 @@ export interface WriteUp {
 export type Event =
   | { do: 'go'; stage: Stage }
   | { do: 'open'; step: string }
+  | { do: 'move'; to: string } // the console, to another computer
   | { do: 'ask'; question: string }
   | { do: 'act'; action: Action; typed?: true }
   | { do: 'mark'; step: string; as: StepState | null }
@@ -69,6 +72,7 @@ export type Event =
   | { do: 'fix'; fix: string }
   | { do: 'undo'; entry: number }
   | { do: 'hint' }
+  | { do: 'show' }
   | { do: 'close' }
   | { do: 'write'; writeUp: WriteUp }
   | { do: 'compare' };
@@ -88,6 +92,7 @@ export type Reply =
   | { is: 'fixed'; fresh: string[] }
   | { is: 'undone' }
   | { is: 'hinted'; level: Level; says: string }
+  | { is: 'showing' }
   | { is: 'not-proven' }
   | { is: 'harm'; fix: string }
   | { is: 'closed' }
@@ -152,6 +157,8 @@ export function play(ticket: Ticket, run: Run, event: Event): Run {
       return event.stage === 'write' ? run : { ...run, stage: event.stage };
     case 'open':
       return stepOf(ticket, event.step) ? { ...run, step: event.step } : run;
+    case 'move':
+      return run.world.machines?.[event.to] ? { ...run, on: event.to } : run;
     case 'ask':
       return ask(ticket, run, event);
     case 'act':
@@ -172,6 +179,8 @@ export function play(ticket: Ticket, run: Run, event: Event): Run {
         says: next.says,
       });
     }
+    case 'show':
+      return isGuided(run) ? run : add({ ...run, showing: true }, event, { is: 'showing' });
     case 'close':
       return close(ticket, run, event);
     default:
@@ -235,7 +244,7 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
     .map((id) => fact(ticket, id))
     .filter((each) => each.shows?.step === step.id);
   const backed = says.some((each) => each.shows?.state === event.as);
-  if (!backed && run.round !== 'solo') {
+  if (!backed && (run.round !== 'solo' || isGuided(run))) {
     const against = says[0]?.id;
     const settles = settling(ticket, run, step.checks);
     return add(run, event, {
@@ -461,7 +470,12 @@ export function stepState(ticket: Ticket, run: Run, step: string): StepState | '
   return run.closed || proven ? 'working' : (run.marks[step] ?? 'unknown');
 }
 
-/** True when any hint was used, which turns “Done alone” into “Done with help”. */
+/** True when any help was used, which turns “Done alone” into “Done with help”. */
 export function helped(run: Run): boolean {
-  return run.log.some((entry) => entry.reply.is === 'hinted');
+  return run.log.some(({ reply }) => reply.is === 'hinted' || reply.is === 'showing');
+}
+
+/** True when the app points at each move: the Guided round, or after “Show me”. */
+export function isGuided(run: Run): boolean {
+  return run.round === 'guided' || !!run.showing;
 }

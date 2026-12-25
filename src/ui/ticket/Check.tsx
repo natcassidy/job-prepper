@@ -4,14 +4,16 @@ import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
+import { Console } from './Console';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
+import { Places } from './Places';
 import styles from './ticket.module.css';
 
 /** The second stage: one step of the chain, its checks, and what the last one showed. */
 export function Check() {
-  const { ticket, run, send, next, view } = usePlaying();
+  const { ticket, run, send, next, typing, view } = usePlaying();
   const step = stepOf(ticket, run.step);
   if (!step) return null;
 
@@ -22,7 +24,15 @@ export function Check() {
     entry.event.do === 'act' &&
     entry.shown.some((shown) => step.checks.some((check) => same(check.action, shown.action)));
   const chosen = view === null ? undefined : run.log[view];
-  const latest = chosen && isHere(chosen) ? chosen : run.log.findLast(isHere);
+  const last = run.log.at(-1);
+  // Typed output stays in the console. Anything else that was opened shows above it.
+  const opened = last?.event.do === 'act' && last.event.action.do === 'look' ? last : undefined;
+  const latest = typing
+    ? (chosen ?? opened)
+    : chosen && isHere(chosen)
+      ? chosen
+      : run.log.findLast(isHere);
+  const found = Object.values(run.marks).includes('broken');
 
   return (
     <>
@@ -40,40 +50,63 @@ export function Check() {
           key={run.log.indexOf(latest)}
           tabIndex={-1}
           data-focus="output"
-          aria-label={`Result: ${step.checks.find((check) => same(check.action, latest.shown[0]?.action))?.label}`}
+          aria-label={
+            typing
+              ? 'Result'
+              : `Result: ${step.checks.find((check) => same(check.action, latest.shown[0]?.action))?.label}`
+          }
         >
           <Findings entry={latest} />
         </section>
       )}
 
       {!leaving && <GuideLine />}
-      <fieldset className={styles.group}>
-        <legend>Checks for this step</legend>
-        <div className={parts.row}>
-          {step.checks.map((check) => {
-            const isNext = next?.move === 'check' && next.check === check.id;
-            const done = ran(run, check.action);
-            return (
-              <button
-                key={check.id}
-                type="button"
-                className={isNext ? parts.mainButton : parts.button}
-                onClick={() => send({ do: 'act', action: check.action }, 'output')}
-              >
-                {done && (
-                  <span className={isNext ? undefined : styles.done}>
-                    <Icon name="working" />
-                    <span className={parts.hidden}>Done:</span>
-                  </span>
-                )}
-                {check.label}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      {typing && (
+        <>
+          <Console />
+          <Places />
+        </>
+      )}
+      {!typing && (
+        <fieldset className={styles.group}>
+          <legend>Checks for this step</legend>
+          <div className={parts.row}>
+            {step.checks.map((check) => {
+              const isNext = next?.move === 'check' && next.check === check.id;
+              const done = ran(run, check.action);
+              return (
+                <button
+                  key={check.id}
+                  type="button"
+                  className={isNext ? parts.mainButton : parts.button}
+                  onClick={() => send({ do: 'act', action: check.action }, 'output')}
+                >
+                  {done && (
+                    <span className={isNext ? undefined : styles.done}>
+                      <Icon name="working" />
+                      <span className={parts.hidden}>Done:</span>
+                    </span>
+                  )}
+                  {check.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
       <Judge step={step.id} />
       {leaving && <GuideLine />}
+      {found && !next && !run.named && (
+        <div>
+          <button
+            type="button"
+            className={parts.mainButton}
+            onClick={() => send({ do: 'go', stage: 'fix' }, 'panel')}
+          >
+            Name the cause
+          </button>
+        </div>
+      )}
     </>
   );
 }

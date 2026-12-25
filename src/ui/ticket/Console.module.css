@@ -1,0 +1,139 @@
+.console {
+  overflow: hidden;
+  border-radius: var(--round-panel);
+  background: var(--term);
+  color: var(--term-ink);
+}
+
+.console :focus-visible {
+  outline: 3px solid #a3a8ff;
+  outline-offset: -3px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--gap-1);
+  padding: 8px 14px;
+  border-bottom: 1px solid #2b2f34;
+  color: var(--term-dim);
+  font-size: var(--text-small);
+}
+
+.head select {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #757c84;
+  border-radius: var(--round-control);
+  background: var(--term);
+  color: var(--term-ink);
+  font: inherit;
+}
+
+.screen {
+  overflow: auto;
+  scrollbar-color: #757c84 transparent;
+  max-height: 24rem;
+  padding: 14px;
+  font: var(--text-small) / 1.55 var(--mono);
+}
+
+.screen:empty {
+  display: none;
+}
+
+.screen > div + div {
+  margin-top: var(--gap-3);
+}
+
+.screen code {
+  display: block;
+  color: var(--term-dim);
+  font: inherit;
+}
+
+.screen pre {
+  width: max-content;
+  padding-right: 14px;
+  font: inherit;
+}
+
+.screen pre[data-wrap="true"] {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Our words, not the machine's, so they never look like output. */
+.screen p {
+  padding-left: 10px;
+  border-left: 2px solid #a3a8ff;
+  margin-top: 6px;
+  max-width: 60ch;
+  font-family: var(--sans);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+  padding: 8px 14px;
+  border-top: 1px solid #2b2f34;
+  font: var(--text-small) / 1.55 var(--mono);
+}
+
+.line label {
+  white-space: nowrap;
+}
+
+.line input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid #757c84;
+  border-radius: var(--round-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.line button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid #757c84;
+  border-radius: var(--round-control);
+  background: none;
+  color: inherit;
+  font-family: var(--sans);
+  cursor: pointer;
+}
+
+.keys {
+  margin-top: var(--gap-1);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 699px) {
+  .head select,
+  .line input,
+  .line button {
+    min-height: 44px;
+  }
+
+  .line {
+    flex-wrap: wrap;
+  }
+
+  .line label {
+    flex-basis: 100%;
+  }
+
+  /* Anything smaller makes a phone zoom in when the learner starts to type. */
+  .line input {
+    font-size: 16px;
+  }
+}

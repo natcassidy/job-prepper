@@ -48,6 +48,8 @@ export async function expectSound(page: Page) {
 /** Saves a picture to look at: test-results/screens/<screen>-<size>-<theme>.png */
 export async function picture(page: Page, screen: string) {
   const path = `test-results/screens/${screen}-${test.info().project.name}.png`;
+  // Anything that moves, such as the cable filling, has to get where it's going first.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path, fullPage: true });
 }
 

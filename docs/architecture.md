@@ -76,7 +76,9 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for proof. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
 | `undo` | Restores the world from before that fix, then makes any later fixes again |
-| `hint` | Next level for the next unfinished move in `path`. Counts as help |
+| `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
+| `show` | Turns the rest of the run into a guided one. Counts as help |
+| `move` | Puts the console on another computer |
 | `close` | Needs every `goal` to pass in checks the learner ran after the last fix, and no fix with `harm` still in place |
 
 **Typed fixes.** In the On your own round a learner may type a command that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught.
@@ -90,6 +92,7 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 - The machine is part of every command. The same lookup on two laptops can differ, and often that's the lesson.
 - Every command's output format has a source, noted in its file.
 - Output is Windows PowerShell 5.1's, on a computer set to English (Canada). Columns are as narrow as they can be, so they fit a phone. The real width follows the window.
+- A name nobody has gets a line about its spelling, and never a fact. A fact about a lookup always gives the name it's about.
 - A pipe can reshape objects (`Select-Object`, `Format-Table`, `Format-List`). A fact is learned only if the column that shows it is still on screen.
 
 ## The walkthrough check

@@ -151,6 +151,11 @@
   max-width: 66ch;
 }
 
+.reply:empty {
+  height: 0;
+  margin-top: -10px; /* no gap for a line that says nothing yet */
+}
+
 .form {
   display: grid;
   gap: var(--gap-4);
@@ -322,26 +327,144 @@
   font-weight: 600;
 }
 
-.drawer {
-  width: 100%;
+.help {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap-1);
+  padding-top: var(--gap-3);
+  border-top: 1px solid var(--line);
 }
 
-.drawer summary {
+.help > :empty {
+  display: none;
+}
+
+.fold {
+  width: 100%;
+  max-width: 66ch;
+}
+
+.drawer {
+  max-width: none;
+}
+
+.fold summary {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  width: fit-content;
+  min-height: 32px;
   color: var(--cable);
   cursor: pointer;
 }
 
-.drawer summary::before {
+.fold summary::before {
   content: "+";
   width: 1.2em;
   font-weight: 600;
 }
 
-.drawer[open] summary::before {
+.fold[open] summary::before {
   content: "–";
+}
+
+.fold:not(.drawer) > :not(summary) {
+  margin-bottom: var(--gap-2);
+}
+
+.held {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap-1);
+}
+
+.inside[data-typed] {
+  padding-top: var(--gap-2);
+}
+
+.review {
+  display: grid;
+  gap: var(--gap-2);
+  padding-top: var(--gap-3);
+  border-top: 1px solid var(--line);
+}
+
+/* The run as a line down the side, thick where it was decided. */
+.review ol {
+  padding: 0;
+  list-style: none;
+}
+
+.review li {
+  position: relative;
+  padding: 0 0 var(--gap-2) 28px;
+}
+
+.review li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 4px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.review li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  bottom: -5px;
+  left: 8px;
+  border-left: 2px solid var(--line);
+}
+
+.review li[data-aside="true"]::before {
+  border-style: dotted;
+}
+
+.review li[data-decided="true"]::before {
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-color: var(--cable);
+  background: var(--cable);
+}
+
+.review code {
+  display: block;
+  font: var(--text-small) / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.dialog {
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.dialog dl > div {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--gap-2);
+  padding-block: 4px;
+}
+
+.dialog dd {
+  margin: 0;
+}
+
+.dialog kbd {
+  font-family: var(--mono);
 }
 
 @media (max-width: 999px) {
@@ -351,6 +474,10 @@
 }
 
 @media (max-width: 699px) {
+  .fold summary {
+    min-height: 44px;
+  }
+
   .stage {
     min-height: 44px;
     padding-inline: 10px;
