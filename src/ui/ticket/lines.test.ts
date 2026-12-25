@@ -11,6 +11,11 @@ describe('console output', () => {
     ]);
   });
 
+  it('knows a list that starts further in', () => {
+    const [first] = lines('    IP:port                      : 0.0.0.0:443');
+    expect(first?.under).toBe(35);
+  });
+
   it('leaves tables, warnings and ipconfig as they are', () => {
     const text = [
       'WARNING: Ping to 10.20.4.40 failed with status: TimedOut',

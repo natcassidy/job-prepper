@@ -18,7 +18,7 @@ test('the warning, Guided: the code names the test', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'guided');
 
-  await press('Is it only you, or other people too?');
+  await press('Please don’t go past the warning yet. Have you already?');
   await press('How do you get to the site?');
   await look('ask');
   await press('Go to “Get to the server”');
@@ -26,16 +26,15 @@ test('the warning, Guided: the code names the test', async ({ page }) => {
   await expect(page.getByText('NET::ERR_CERT_COMMON_NAME_INVALID')).toBeVisible();
   await look('warning');
   await press('Working');
-  await press('Go to “Have the right name”');
+  await press('Go to “Come from someone trusted”');
   await press('Open the certificate the site shows');
   await look('certificate');
-  await press('Go to “Be in date”');
   await press('Working');
   await press('Go to “Have nothing missing in between”');
   await press('Working');
   await press('Go to “Have the right name”');
-  await press('Type the site’s full address instead');
   await press('Broken');
+  await press('Type the site’s full address instead');
   await press('Name the cause');
   await page.getByLabel('The link uses a name that isn’t on the site’s certificate').check();
   await page.getByLabel('The same laptop trusts the site by its full name').check();
@@ -64,6 +63,7 @@ test('the warning, With hints: another new one doesn’t help', async ({ page })
   await press('List the certificates on the web server');
   await look('two');
   await press('See which certificate the site is set to use');
+  await look('hash');
   await press('Broken');
   await press('Name the cause');
   await page.getByLabel('The site is still using its old certificate').check();

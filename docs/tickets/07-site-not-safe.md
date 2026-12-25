@@ -6,7 +6,7 @@
 
 **Caller:** Marcus. "The browser says the learning site isn't safe. Should I just click through?"
 
-**Chain:** Get to the server (Connection) → Have the right name (Name) → Be in date (Dates) → Come from someone trusted (Trusted root) → Have nothing missing in between (Intermediate certificate)
+**Chain:** Get to the server (Connection) → Come from someone trusted (Trusted root) → Have nothing missing in between (Intermediate certificate) → Have the right name (Name) → Be in date (Dates). The last four are in the order the browser reports them
 
 | Round | Cause | Affected | Deciding check |
 |---|---|---|---|
@@ -46,5 +46,7 @@ Against Chromium 159, which Edge and Chrome build on, and Microsoft's documentat
 
 ## How it plays
 
+- A blind playtester finished all three rounds and named every cause. After the Guided round they said back that the code names the test that failed.
+- The first question asks Marcus not to go past the warning, and says why. Before the playtest he asked for that and never got an answer.
 - `lms01` isn't in the domain here. If it were, the third round couldn't happen.
 - Elena's laptop has the centre's root, because Sam put it there, and nothing else. It gets the warning in all three rounds, so it's the second thing to prove at the end.

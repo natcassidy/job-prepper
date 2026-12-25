@@ -369,8 +369,8 @@ Session 8.
 
 ## D50. Ticket 7's chain changed
 Session 9. The brief leaves the chain open once the facts are settled.
-**Decided:** its five steps are now: get to the server, have the right name, be in date, come from someone trusted, have nothing missing in between. The first is new. Which certificate the site uses is looked up under the dates, and isn't a step of its own.
-**Because:** a warning about a certificate can only come after the browser has reached the server, and beginners often take it for a network fault. The steps are now also the order the learner meets them in, and each is something the browser itself tests.
+**Decided:** its five steps are now: get to the server, come from someone trusted, have nothing missing in between, have the right name, be in date. The first is new. Which certificate the site uses is looked up under the dates, and isn't a step of its own.
+**Because:** a warning about a certificate can only come after the browser has reached the server, and beginners often take it for a network fault. The other four are the browser's own tests, in the order it reports them, so a code also says that the steps before it passed. They had another order until a playtester was told one thing by the picture and another by the text.
 **Instead of:** the brief's chain, which started at the name and ended at the site's settings.
 **To undo:** a morning's work.
 
@@ -385,3 +385,13 @@ Session 9. One fact-check and one blind playtest of all three rounds. All three 
 - Facts can now name what matters in more than one kind of output, so a test that shows two things teaches both.
 **Left:** the tester could half guess the last round from the list of causes in the first two. That's D48 again, and the mixed shift is still the answer.
 **To undo:** easy, one at a time.
+
+## D52. What the playtest of ticket 7 changed everywhere
+Session 9. One blind playtest of all three rounds. All three were finished.
+**Decided:**
+- A line that prints nothing, such as a path the console doesn't have, isn't counted as a check in the review.
+- `help` and a command's name also lists the places that command can look, and Tab finishes the name.
+- Lists that start further in, such as those from `netsh`, wrap on a phone like the others.
+**Because:** the tester lost count of checks to paths they were guessing at, and nothing on screen said which ones exist.
+**Not changed:** each result still replaces the last one on the page, and reloading forgets what was picked under “Name the cause” until it's sent.
+**To undo:** each is a few lines.

@@ -52,7 +52,7 @@ const nothingMissing: RuledOut = {
 };
 const trusted: RuledOut = {
   says: 'Centre CA is on the laptop’s list of issuers it trusts.',
-  facts: ['root-there'],
+  facts: ['root-there', 'top-trusted'],
 };
 const clockRight: RuledOut = {
   says: 'The laptop has the right date and time.',
@@ -99,11 +99,11 @@ export const ticket: Ticket = {
       ],
     },
     {
-      id: 'name',
-      label: 'Have the right name',
-      term: 'Name',
+      id: 'root',
+      label: 'Come from someone trusted',
+      term: 'Trusted root',
       about:
-        'The certificate lists the names it’s good for. The name in the address bar has to match one of them, even when both names lead to the same server.',
+        'The computer keeps a short list of issuers it believes. Every certificate has to lead back to one of them.',
       checks: [
         {
           id: 'certificate',
@@ -112,6 +112,62 @@ export const ticket: Ticket = {
           hint: 'What is the site using to prove who it is?',
           why: 'It has all the browser tested: a name, two dates and an issuer. This is Windows’ own view of it. In a real browser, select “Not secure” beside the address, then the certificate. To see it like this, export it from Details and open the file.',
         },
+        {
+          id: 'roots',
+          label: 'See which issuers the laptop trusts',
+          action: {
+            do: 'run',
+            on: 'caller',
+            command: 'Get-ChildItem Cert:\\LocalMachine\\Root | Format-Table Subject',
+          },
+          why: 'Centre CA vouches for everything the centre issues. If a laptop has never been given it, it believes none of the centre’s sites.',
+        },
+      ],
+    },
+    {
+      id: 'between',
+      label: 'Have nothing missing in between',
+      term: 'Intermediate certificate',
+      about:
+        'Centre CA doesn’t sign the site’s certificate itself. It signs for Centre Issuing CA, and that one signs for sites, so the browser needs the certificate in the middle to join the two.',
+      checks: [
+        {
+          id: 'server-between',
+          label: 'See which in-between certificates the server has',
+          action: {
+            do: 'run',
+            on: 'lms01',
+            command: 'Get-ChildItem Cert:\\LocalMachine\\CA | Format-List Subject, Issuer',
+          },
+          hint: 'Who has to hand the browser the certificate in the middle?',
+          why: 'A server should send the ones in between along with its own. Windows takes them from this list, called Intermediate Certification Authorities, so it can’t send what isn’t there.',
+        },
+        {
+          id: 'dana',
+          label: 'Open the site on Dana’s laptop',
+          action: { do: 'look', at: `other/browser/${SITE}` },
+          hint: 'Does every computer get the warning?',
+          why: 'It’s one of the centre’s laptops, set up like all the others. If it gets the warning too, look at the site. If it doesn’t, look at what’s different.',
+        },
+        {
+          id: 'dana-between',
+          label: 'See which ones Dana’s laptop has',
+          action: {
+            do: 'run',
+            on: 'other',
+            command: 'Get-ChildItem Cert:\\LocalMachine\\CA | Format-List Subject, Issuer',
+          },
+          why: 'A computer that already has the one in the middle doesn’t need to be sent it. That’s how a site can work on one laptop and fail on the next.',
+        },
+      ],
+    },
+    {
+      id: 'name',
+      label: 'Have the right name',
+      term: 'Name',
+      about:
+        'The certificate lists the names it’s good for. The name in the address bar has to match one of them, even when both names lead to the same server.',
+      checks: [
         {
           id: 'full-name',
           label: 'Type the site’s full address instead',
@@ -145,7 +201,7 @@ export const ticket: Ticket = {
           label: 'See which certificate the site is set to use',
           action: { do: 'run', on: 'lms01', command: 'netsh http show sslcert' },
           hint: 'Which one was the site told to use?',
-          why: 'Each site on port 443 is tied to one certificate, by its thumbprint. That’s called a binding. Compare the hash here with the thumbprints on the server. Capitals don’t matter.',
+          why: 'Each site on port 443 is tied to one certificate, by its thumbprint. That’s called a binding. The hash here is that certificate’s thumbprint. The first four characters are enough to tell two apart, and capitals don’t matter.',
         },
         {
           id: 'clock',
@@ -155,65 +211,14 @@ export const ticket: Ticket = {
         },
       ],
     },
-    {
-      id: 'root',
-      label: 'Come from someone trusted',
-      term: 'Trusted root',
-      about:
-        'The computer keeps a short list of issuers it believes. Every certificate has to lead back to one of them.',
-      checks: [
-        {
-          id: 'roots',
-          label: 'See which issuers the laptop trusts',
-          action: {
-            do: 'run',
-            on: 'caller',
-            command: 'Get-ChildItem Cert:\\LocalMachine\\Root | Format-Table Subject',
-          },
-          why: 'Centre CA vouches for everything the centre issues. If a laptop has never been given it, it believes none of the centre’s sites.',
-        },
-        {
-          id: 'dana',
-          label: 'Open the site on Dana’s laptop',
-          action: { do: 'look', at: `other/browser/${SITE}` },
-          hint: 'Does every computer get the warning?',
-          why: 'It’s one of the centre’s laptops, set up like all the others. If it gets the warning too, look at the site. If it doesn’t, look at what’s different.',
-        },
-      ],
-    },
-    {
-      id: 'between',
-      label: 'Have nothing missing in between',
-      term: 'Intermediate certificate',
-      about:
-        'Centre CA doesn’t sign the site’s certificate itself. It signs for Centre Issuing CA, and that one signs for sites, so the browser needs the certificate in the middle to join the two.',
-      checks: [
-        {
-          id: 'server-between',
-          label: 'See which in-between certificates the server has',
-          action: {
-            do: 'run',
-            on: 'lms01',
-            command: 'Get-ChildItem Cert:\\LocalMachine\\CA | Format-List Subject, Issuer',
-          },
-          hint: 'Who has to hand the browser the certificate in the middle?',
-          why: 'A server should send the ones in between along with its own. Windows takes them from this list, called Intermediate Certification Authorities, so it can’t send what isn’t there.',
-        },
-        {
-          id: 'dana-between',
-          label: 'See which ones Dana’s laptop has',
-          action: {
-            do: 'run',
-            on: 'other',
-            command: 'Get-ChildItem Cert:\\LocalMachine\\CA | Format-List Subject, Issuer',
-          },
-          why: 'A computer that already has the one in the middle doesn’t need to be sent it. That’s how a site can work on one laptop and fail on the next.',
-        },
-      ],
-    },
   ],
 
   questions: [
+    {
+      id: 'waited',
+      text: 'Please don’t go past the warning yet. Have you already?',
+      why: 'It’s the only thing that would stop a fake copy of the site from getting someone’s password. Nobody should go past it until you know why it’s there.',
+    },
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
@@ -237,6 +242,12 @@ export const ticket: Ticket = {
   ],
 
   facts: [
+    {
+      id: 'stopped',
+      note: 'Marcus hasn’t gone past the warning',
+      means:
+        'Good. If this were a fake copy of the site, the next thing he typed would have been his password.',
+    },
     {
       id: 'everyone',
       note: 'Everyone gets the warning',
@@ -291,7 +302,7 @@ export const ticket: Ticket = {
       id: 'code-name',
       note: 'The browser stops at COMMON_NAME_INVALID',
       means:
-        'It’s the name test that failed. The code is short for what the page says under it: the certificate is for a different name from the one in the address.',
+        'It’s the name test that failed. The line above the code says it in full: the certificate is for a different name from the one in the address.',
       highlight: 'COMMON_NAME_INVALID',
       when: [{ topic: 'site.opened', on: 'caller', error: 'COMMON_NAME_INVALID' }],
       shows: { step: 'name', state: 'broken' },
@@ -300,7 +311,7 @@ export const ticket: Ticket = {
       id: 'code-date',
       note: 'The browser stops at DATE_INVALID',
       means:
-        'It’s the date test that failed. The name and the issuer passed, because the browser reports those first.',
+        'It’s the date test that failed. The issuer and the name passed, because the browser reports those first.',
       highlight: 'DATE_INVALID',
       when: [{ topic: 'site.opened', on: 'caller', error: 'DATE_INVALID' }],
       shows: { step: 'date', state: 'broken' },
@@ -376,9 +387,18 @@ export const ticket: Ticket = {
       shows: { step: 'date', state: 'broken' },
     },
     {
+      id: 'top-trusted',
+      note: 'The certificate leads to Centre CA, and the laptop trusts that',
+      means:
+        'The issuer at the top is one this laptop believes, so the first half of that test passes.',
+      highlight: 'on the list of issuers it trusts',
+      when: [{ topic: 'cert.shown', on: 'caller', issuer: true }],
+      shows: { step: 'root', state: 'working' },
+    },
+    {
       id: 'path-whole',
-      note: 'The laptop can follow the certificate back to Centre CA',
-      means: 'This laptop has every certificate on the way. It may have had some of them already.',
+      note: 'The laptop found every certificate between the site’s and Centre CA',
+      means: 'Nothing is missing on the way, on this laptop. It may have had some of them already.',
       highlight: 'It leads back to Centre CA',
       when: [{ topic: 'cert.shown', on: 'caller', issuer: true }],
       shows: { step: 'between', state: 'working' },
@@ -476,6 +496,21 @@ export const ticket: Ticket = {
         },
       ],
       shows: { step: 'between', state: 'broken' },
+    },
+    {
+      id: 'laptop-lacks',
+      note: 'The laptop doesn’t have Centre Issuing CA’s certificate',
+      means:
+        'That’s normal for a computer that isn’t in the centre’s domain. It has to be sent one, so look at whoever should send it.',
+      when: [
+        {
+          topic: 'cert.listed',
+          on: 'caller',
+          store: 'LocalMachine\\CA',
+          issuer: ISSUING,
+          there: false,
+        },
+      ],
     },
     {
       id: 'dana-has',
@@ -638,7 +673,7 @@ export const ticket: Ticket = {
           ['Learning site', `https://${SITE}, on lms01, ${LMS}`],
           [
             'Looked after',
-            'By hand. It isn’t in the centre’s domain, so nothing is put on it for you',
+            'By hand. It hasn’t joined the centre’s Windows domain, so nothing is put on it for you',
           ],
         ],
       },
@@ -655,7 +690,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'Open the link on Elena’s own laptop',
-      why: 'She got the warning too. Her laptop trusts Centre CA, but it isn’t in the centre’s domain.',
+      why: 'Elena got the warning too. Her laptop trusts Centre CA, but it isn’t in the centre’s domain.',
       action: { do: 'look', at: `elena/link/${EMAIL}` },
       expect: { topic: 'site.opened', on: 'elena', link: EMAIL, ok: true },
     },
@@ -670,6 +705,7 @@ export const ticket: Ticket = {
       says: 'The browser says the learning site isn’t safe. Should I just click through?',
       thanks: 'That opens straight away. I’ll send everyone the new link.',
       answers: {
+        waited: { says: 'No, I stopped there and called you.', facts: ['stopped'] },
         who: {
           says: 'Elena gets it too. Dana says hers is fine, but she has it bookmarked.',
           facts: ['some'],
@@ -694,15 +730,15 @@ export const ticket: Ticket = {
         list.proves = 'email';
       },
       path: [
-        { ask: 'who' },
+        { ask: 'waited' },
         { ask: 'how' },
         { check: 'open-link' },
         { mark: 'reach', as: 'working' },
         { check: 'certificate' },
-        { mark: 'date', as: 'working' },
+        { mark: 'root', as: 'working' },
         { mark: 'between', as: 'working' },
-        { check: 'full-name' },
         { mark: 'name', as: 'broken' },
+        { check: 'full-name' },
       ],
       provenBy: [['only-the-name'], ['name-wrong']],
       doubts: {
@@ -713,7 +749,7 @@ export const ticket: Ticket = {
         'old-certificate': inDate,
         'missing-between': nothingMissing,
         'never-renewed': inDate,
-        'no-root': { ...trusted, facts: ['root-there', 'path-whole', 'full-name-works'] },
+        'no-root': { ...trusted, facts: ['root-there', 'top-trusted', 'full-name-works'] },
         clock: clockRight,
       },
       solvedBy: [['fix-link']],
@@ -725,7 +761,7 @@ export const ticket: Ticket = {
         mention: [
           'The code, COMMON_NAME_INVALID, named the test that failed',
           'The site was fine by its full name',
-          'You didn’t tell anyone to click through',
+          'Nobody should click past a warning like this until someone knows why it’s there',
         ],
       },
     },
@@ -735,8 +771,12 @@ export const ticket: Ticket = {
       label: 'The site is still using its old certificate',
       breaks: 'date',
       says: 'Good morning. The learning site says it isn’t safe. Is it all right to click past that?',
-      thanks: 'No warning any more. Thank you for telling me not to click.',
+      thanks: 'No warning any more. I’m glad I asked first.',
       answers: {
+        waited: {
+          says: 'No. I got as far as Advanced, and then I thought I’d better ask.',
+          facts: ['stopped'],
+        },
         who: {
           says: 'Everyone in the staff room, and Elena on her own laptop.',
           facts: ['everyone'],
@@ -788,7 +828,7 @@ export const ticket: Ticket = {
           says: 'There’s a new one, in date, on the web server already.',
           facts: ['server-in-date'],
         },
-        'no-root': { ...trusted, facts: ['root-there', 'path-whole'] },
+        'no-root': { ...trusted, facts: ['root-there', 'top-trusted'] },
         clock: {
           ...clockRight,
           says: 'The laptop has the right date and time, and other people get the same warning.',
@@ -823,6 +863,7 @@ export const ticket: Ticket = {
       says: 'I’ve got that page saying the learning site isn’t safe. Can I ignore it, or not?',
       thanks: 'It’s gone. I’ll tell the others to try again.',
       answers: {
+        waited: { says: 'Not yet. I wasn’t sure, so I’m asking.', facts: ['stopped'] },
         who: {
           says: 'Elena’s got it too. Dana hasn’t, so I thought it was just us.',
           facts: ['some'],
