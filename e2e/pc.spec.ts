@@ -65,7 +65,7 @@ test('the classroom PC, With hints: it lets one person in', async ({ page }) => 
   await press('Open the list of wall sockets');
   await press('Broken');
   await press('Name the cause');
-  await page.getByLabel('The PC isn’t connected to the network').check();
+  await page.getByRole('radio', { name: 'The PC isn’t connected to the network' }).check();
   await page.getByLabel('The PC is plugged into a wall socket that leads nowhere').check();
   await press('Name the cause');
   await press(/Give Dana a new password/);
@@ -120,7 +120,7 @@ test('the classroom PC, On your own: right until the power goes', async ({ page 
   await press(/^Do it: Set the PC’s date and time by hand/);
   await press('Open the learning site on the PC');
   await press('Turn the PC off at the wall and on again, then have Priya sign in');
-  await expect(page.getByText('It was right until the power went off')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Still fails: Turn the PC off/ })).toBeVisible();
   await look('not-yet');
   await press(/Turn the time service back on/);
   await press(/^Do it: Turn the time service back on/);

@@ -638,7 +638,7 @@ export const ticket: Ticket = {
       thanks: 'It took my password straight away. Thanks.',
       answers: {
         what: {
-          says: 'Windows. I type my password and it says “The trust relationship between this workstation and the primary domain failed.”',
+          says: 'Windows. I type my password and it says ‘The trust relationship between this workstation and the primary domain failed.’',
           facts: ['says-trust'],
         },
         others: {
