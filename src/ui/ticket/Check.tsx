@@ -43,6 +43,9 @@ export function Check() {
       ? chosen
       : run.log.findLast(isHere);
   const found = Object.values(run.marks).includes('broken');
+  const after = ticket.steps
+    .slice(ticket.steps.indexOf(step) + 1)
+    .find(({ id }) => run.marks[id] === undefined);
 
   return (
     <>
@@ -110,6 +113,17 @@ export function Check() {
       )}
       <Judge step={step.id} />
       {leaving && <GuideLine />}
+      {!found && !next && !run.named && run.marks[step.id] === 'working' && after && (
+        <div>
+          <button
+            type="button"
+            className={parts.button}
+            onClick={() => send({ do: 'open', step: after.id }, 'panel')}
+          >
+            Go on to “{after.label}”
+          </button>
+        </div>
+      )}
       {found && !next && !run.named && (
         <div>
           <button

@@ -25,7 +25,7 @@ test('Guided: the whole round', async ({ page }) => {
   await press('Go to “Get online”');
   await press('Open a different site');
   await press('Working');
-  await press('Go to “Find the gateway”');
+  await press('Go to “Find the VPN server”');
   await press('Look up the VPN server’s name');
   await press('Working');
   await press('Go to “Reach it”');
@@ -80,9 +80,12 @@ test('With hints: a fix that looks right, then the one that is', async ({ page }
   await press(/personal trusted list/);
   await press('Do it: Add the centre’s issuer to Elena’s personal trusted list');
   await press('Connect the VPN on Elena’s laptop');
+  await expect(page.getByRole('region', { name: 'Result' })).toContainText(
+    'so it reads the computer’s list',
+  );
   await press('Hint');
   await press('A clearer hint');
-  await expect(page.getByText('so it reads the computer’s list')).toBeVisible();
+  await expect(page.getByText('It has to put this right')).toBeVisible();
   await looking(page, 'hints')('not-yet');
   await press(/to the laptop’s trusted list/);
   await press('Do it: Add the centre’s issuer to the laptop’s trusted list');

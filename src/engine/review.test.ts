@@ -40,13 +40,14 @@ describe('looking back', () => {
     look('lookup'),
     look('lookup'),
     typed('nonsense'),
+    typed('Get-Service nothing-like-it', 'dns01'),
     typed('help'),
     look('ask-server'),
     look('dns-servers'),
     { do: 'name', cause: 'site-down', proof: ['server-right'] },
     { do: 'name', cause: 'outside-dns', proof: ['asks-outside', 'server-right'] },
   );
-  const { lines, checks } = review(ticket, solo);
+  const { lines, checks, wrong } = review(ticket, solo);
 
   it('marks what decided it, and nothing else', () => {
     expect(lines.filter((line) => line.decided).map((line) => line.learned)).toEqual([
@@ -60,9 +61,11 @@ describe('looking back', () => {
       'You were right, but nothing in your notes showed it yet.',
       'You’d already seen this one.',
       'This console doesn’t have that command.',
-      ticket.causes[2]?.notThese['site-down']?.says,
+      'Nothing in this went into your notes.',
+      `That was a guess: your notes didn’t say yet. ${ticket.causes[2]?.notThese['site-down']?.says}`,
     ]);
     expect(checks).toBe(4);
+    expect(wrong).toBe(1);
   });
 
   it('traces a combined note back to both checks behind it', () => {

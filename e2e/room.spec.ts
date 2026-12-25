@@ -68,7 +68,9 @@ test('the classroom, With hints: class first, cause after', async ({ page }) => 
   await expect(clock).toContainText('Class starts in 9 minutes.');
   await press(/^Show the room’s own PC on the big screen/);
   await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
-  await expect(page.getByText('This is what the class has between your checks.')).toBeVisible();
+  await expect(
+    page.getByText('This is how it looked while you tried it, and what the class has now.'),
+  ).toBeVisible();
   await look('going');
 
   // The run carries on. Pressing something in the room opens its step.
@@ -142,7 +144,7 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   }
   await press('Name the cause');
   // What was held is one of the cards, so it isn't offered twice.
-  await expect(page.getByText('You held this back earlier')).toHaveCount(0);
+  await expect(page.getByText('You wanted to do this earlier')).toHaveCount(0);
   await press(/Swap in the spare cable and take the first one out$/);
   await press(/^Do it: Swap in the spare cable/);
   await expect(room).toContainText('Big screen: Priya’s slides.');

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { rewrite, type SavedWriteUp } from '../../progress/store';
 import { ticketById } from '../../tickets';
 import parts from '../parts/parts.module.css';
-import { store } from '../progress';
+import { store, useProgress } from '../progress';
 import styles from './Notebook.module.css';
 
 const day = new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' });
@@ -19,7 +19,11 @@ export function WriteUps({ writeUps }: { writeUps: SavedWriteUp[] }) {
 }
 
 function WriteUp({ writeUp }: { writeUp: SavedWriteUp }) {
-  const title = ticketById(writeUp.ticket)?.title ?? 'A ticket that’s no longer here';
+  const ticket = ticketById(writeUp.ticket);
+  const title = ticket?.title ?? 'A ticket that’s no longer here';
+  // The run it came from ended at the same moment. Its cause tells one round from another.
+  const { cause } = useProgress().saved.runs.find(({ at }) => at === writeUp.at) ?? {};
+  const found = ticket?.causes.find(({ id }) => id === cause)?.label;
   const [words, setWords] = useState<Pick<SavedWriteUp, 'what' | 'fix' | 'prevent'> | null>(null);
   const card = useRef<HTMLElement>(null);
   const moved = useRef(false);
@@ -42,8 +46,11 @@ function WriteUp({ writeUp }: { writeUp: SavedWriteUp }) {
     <article ref={card} className={parts.card}>
       <div className={styles.head}>
         <div>
-          <h3>{title}</h3>
-          <p className={parts.quiet}>{day.format(new Date(writeUp.at))}</p>
+          <h3>{found ?? title}</h3>
+          <p className={parts.quiet}>
+            {found && `${title}. `}
+            {day.format(new Date(writeUp.at))}
+          </p>
         </div>
         {!words && (
           <button
@@ -53,10 +60,10 @@ function WriteUp({ writeUp }: { writeUp: SavedWriteUp }) {
               change({ what: writeUp.what, fix: writeUp.fix, prevent: writeUp.prevent })
             }
           >
-            Change the words
+            Edit
             <span className={parts.hidden}>
               {' '}
-              of {title}, {day.format(new Date(writeUp.at))}
+              “{found ?? title}”, {day.format(new Date(writeUp.at))}
             </span>
           </button>
         )}

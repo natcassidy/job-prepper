@@ -14,3 +14,7 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// The console's font would otherwise load with the first command, and by then there may be no
+// connection. Everything else is here once the page has opened.
+document.fonts.load('1em "Atkinson Hyperlegible Mono Variable"').catch(() => {});

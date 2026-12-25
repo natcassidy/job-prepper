@@ -164,4 +164,13 @@ Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A che
 
 ## Hosting
 
-Local until the owner says otherwise. When they do, GitHub Pages is the simplest choice: the repo is already there and the app is static. Session 8 prepares it without turning it on.
+Off until the owner says otherwise. Everything else is ready: GitHub Pages is free for a public repo, and the app is static.
+
+**To turn it on**, in the repo on GitHub, choose Settings > Pages > Build and deployment > Source > **GitHub Actions**. That's the only step. The next merge to `main` puts the app at `https://<owner>.github.io/<repo>/`, or run the Publish workflow by hand to do it right away.
+
+**To turn it off**, choose Unpublish site on the same page, then set Source to Deploy from a branch with None as the branch.
+
+- `.github/workflows/publish.yml` runs on every merge. It asks GitHub whether Pages is on and stops if it isn't. When it is, it runs `npm run check` first, so a broken build is never published.
+- The site would be public, like the repo. It has no analytics, and it asks for nothing from anywhere else.
+- Progress belongs to one browser at one address. It doesn't move from a local copy to the hosted one by itself: use Save a copy and Load a copy in the Notebook.
+- Once a page has loaded, the app needs no network. Closing it and opening it again does. There's no service worker, for the reason in D47.

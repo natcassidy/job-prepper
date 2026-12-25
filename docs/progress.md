@@ -2,8 +2,8 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** three tickets can be played in all three rounds: the learning site, the VPN and the projector. Today says which one to do next, and the Notebook keeps what's been learned.
-**Next:** Session 8.
+**Now:** the first version is ready to use every day. Three tickets can be played in all three rounds, Today says which one to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
+**Next:** Session 9.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 5 | The classroom | Done, 2026-12-24, [PR 5](https://github.com/natcassidy/job-prepper/pull/5) | Play the projector ticket |
 | 6 | Connecting from home | Done, 2026-12-24, [PR 6](https://github.com/natcassidy/job-prepper/pull/6) | Play the VPN ticket |
 | 7 | Today and Notebook | Done, 2026-12-25, [PR 7](https://github.com/natcassidy/job-prepper/pull/7) | Be told what to practise, and search what they've learned |
-| 8 | First version | Not started | **Use it every day** |
+| 8 | First version | Done, 2026-12-25, [PR 8](https://github.com/natcassidy/job-prepper/pull/8) | **Use it every day** |
 | 9 | Login error, site not safe | Not started | Two more tickets |
 | 10 | Accounts, classroom PC | Not started | Two more tickets |
 | 11 | Broke overnight | Not started | Three more tickets |
@@ -34,13 +34,15 @@ Briefs are in `docs/sessions/`.
 - What Today offers is decided in `src/progress/schedule.ts`, and what the Notebook shows in `notebook.ts` beside it. Both are pure functions of the finished runs and the date.
 - A ticket now needs `again`, the caller's words for a review, and `skills` from the list in `src/engine/skills.ts`.
 - The Notebook's “Not covered yet” gets shorter by itself as tickets are added.
-- What each playtest changed is in `docs/decisions.md`, from D21 on.
+- What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone.
 - Changing a ticket's world is safe for unfinished runs: they're played again on the new one (D45). Renaming an id still means starting that ticket over.
+- The first page may weigh 300 kB at most, and a browser test holds it to that. It was about 220 kB with three tickets. If new ones push it over, load each ticket when it's opened. Don't raise the number without timing it on a slow connection.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
 - learn.microsoft.com opens from the build machine now, and the first two tickets have been checked against its pages. Most other sites still don't, including Microsoft's support pages. Each ticket's brief says what that left open.
 
 ## Questions for the owner
 
 - **Any time:** could someone run the two labs on a real Windows Server? Until then each one says that nobody has.
-- **After session 8:** should the app be hosted, so it opens on any device? It would be public, like this repo.
+- **Now:** please use it for a few days, and write anything that bothers you in `docs/feedback.md`, however roughly.
+- **Now:** should the app be hosted, so it opens on any device? It would be public, like this repo. It takes one setting: see Hosting in `docs/architecture.md`.
 - **Any time:** does the app want its own name? Session 1 suggests Patchbay, not yet checked against other products.

@@ -33,6 +33,7 @@
 }
 
 .screen {
+  position: relative; /* so an answer's place is measured from here */
   overflow: auto;
   scrollbar-color: #757c84 transparent;
   max-height: 24rem;
@@ -89,6 +90,7 @@
 }
 
 .line input {
+  scroll-margin: 20px;
   flex: 1;
   min-width: 0;
   min-height: 36px;
@@ -115,6 +117,13 @@
   margin-top: var(--gap-1);
   color: var(--ink-2);
   font-size: var(--text-small);
+}
+
+/* Nothing here has those keys without a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .keys span {
+    display: none;
+  }
 }
 
 @media (max-width: 699px) {

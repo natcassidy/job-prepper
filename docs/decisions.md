@@ -327,3 +327,42 @@ Session 7. Replaces part of D20.
 **Because:** a run left unfinished in session 3 loaded, looked fine, and then crashed at the very last check. The world had grown since then. A run is lost progress too.
 **Instead of:** a migration for every ticket that changes, which someone would forget.
 **To undo:** easy.
+
+## D46. Hosting is one switch, and it's off
+Session 8. Asked for in the brief.
+**Decided:** a workflow builds, checks and publishes the app after every merge, but only if GitHub Pages is on. The owner turns it on in the repo's settings. The steps are in `docs/architecture.md`.
+**Because:** nothing goes live without the owner's yes, and turning it on shouldn't need another session.
+**Instead of:** leaving the workflow out, or having it switch Pages on by itself.
+**To undo:** easy. Delete `.github/workflows/publish.yml`.
+**Not tested:** the publishing half can't run until Pages is on, so its first run will also be its first test.
+
+## D47. No service worker
+Session 8. Your call in the brief.
+**Decided:** the app works offline once it has loaded, because everything it needs comes with the first page. It isn't saved for opening offline the next day. A test plays with the network cut off, and another fails if the first page grows past 300 kB.
+**Because:** a service worker is a second copy of the app that has to be kept up to date. When that goes wrong, someone is stuck on an old version, and that's harder to fix than being offline is to live with.
+**Instead of:** an installable app.
+**To undo:** easy to add once it's hosted and someone wants it.
+
+## D48. What nine playtests changed
+Session 8. Three blind playtests, one for each ticket, all three rounds each, on a laptop and a phone, with and without a mouse. All nine rounds were finished.
+**Decided:**
+- A wrong cause used to be answered with the fact that rules it out, even one the learner had never looked up. Two guesses could solve a ticket. Now a guess is called a guess, with a check to try, and the review counts wrong causes.
+- Outside the Guided round, nothing said that the steps could be opened, or what to do after marking one. The first screen says so now, and a step marked Working offers the one after it.
+- When a change goes in and the ticket still fails, the With hints round says why. On your own, that waits for the review.
+- Mistyped commands no longer count as checks or go in the Notebook. One that ends in an error still does when the error is the answer.
+- Write-ups are headed by the cause, because three with the same title looked alike.
+- The Notebook collects the terms that were in the notes and the model answer. It used to miss most of a classroom ticket's.
+- After a ticket has been closed, Today says that's enough, instead of “Ready for a new one” over a big button.
+- About thirty sentences that nobody would say out loud.
+**Removed:** “Ask why” in the Guided round. All three testers said it repeated the line above it word for word. The question for Claude stays.
+**Left, and why:**
+- The list of causes is the same in each round, so by the third it can be half guessed. A longer list would help a little and be harder to read. The mixed shift in session 13 is the real answer.
+- One tester thought that notes should compare less for the learner in the last round. The notes are what makes a proof possible, so they stay as they are.
+- Notes can be pressed to see where they came from, and they don't look it. Underlining them all was worse.
+**To undo:** easy, one at a time.
+
+## D49. The four screen sizes and colours are tested side by side
+Session 8.
+**Decided:** the browser tests run as four jobs in GitHub, one each for wide and narrow, light and dark.
+**Because:** they took over four minutes in one job, and each new ticket adds more.
+**To undo:** easy. It's the matrix in `.github/workflows/check.yml`.

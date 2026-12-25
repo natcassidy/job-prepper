@@ -35,7 +35,7 @@ export const ticket: Ticket = {
           id: 'other-site',
           label: 'Open a different site',
           action: { do: 'look', at: 'caller/browser/any-other-site' },
-          why: 'One quick test clears this whole step. If other sites open, the PC, the network and the way out all work.',
+          why: 'It’s quick, and it can settle this step by itself. If other sites open, the PC is online.',
         },
         {
           id: 'browser-error',
@@ -215,7 +215,7 @@ export const ticket: Ticket = {
     {
       id: 'online',
       note: 'Other sites open normally',
-      means: 'The PC, the network and the way out all work. You can rule this step out.',
+      means: 'The PC is online, so the trouble is further along.',
       when: [{ topic: 'site.opened', on: 'caller', site: 'any-other-site', ok: true }],
       shows: { step: 'network', state: 'working' },
     },
@@ -223,7 +223,7 @@ export const ticket: Ticket = {
       id: 'timed-out',
       note: 'The browser has an address, but nothing answers there',
       means:
-        'It got past the name and is waiting on a server. Either the address is wrong or the server isn’t answering.',
+        'It found an address and got no reply from it. Either the address is wrong or the server isn’t answering.',
       highlight: 'took too long to respond',
       when: [{ topic: 'site.opened', on: 'caller', site: NAME, error: 'timed out' }],
     },
@@ -239,7 +239,8 @@ export const ticket: Ticket = {
     {
       id: 'answer-old',
       note: `On this PC the name points to ${OLD}`,
-      means: 'That’s where the browser is going. Now find out whether it’s the right place.',
+      means:
+        'That’s where the browser is going. Now find out whether it’s the right place. A saved answer is kept for the number of seconds under TTL.',
       highlight: OLD,
       when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: OLD }],
     },
@@ -275,14 +276,14 @@ export const ticket: Ticket = {
     },
     {
       id: 'server-old',
-      note: `The DNS server itself gives out ${OLD}`,
+      note: `The centre’s own DNS server gives out ${OLD}`,
       means: 'So the answer comes from the shared record, and everyone who asks gets the same one.',
       highlight: OLD,
       when: [{ topic: 'dns.answer', via: DNS, name: NAME, address: OLD }],
     },
     {
       id: 'server-right',
-      note: `The DNS server gives out ${NEW}`,
+      note: `The centre’s own DNS server gives out ${NEW}`,
       means:
         'That’s the new server, so the shared record is fine. If this PC gets something else, the difference is on the PC.',
       highlight: NEW,
@@ -291,7 +292,7 @@ export const ticket: Ticket = {
     {
       id: 'other-right',
       note: `A second computer gets ${NEW}`,
-      means: 'Same name, different answer. So the difference is on the caller’s computer.',
+      means: 'Same name, different answer. So the difference is on the PC that fails.',
       highlight: NEW,
       when: [{ topic: 'dns.answer', on: 'other', via: 'windows', name: NAME, address: NEW }],
     },
@@ -313,7 +314,8 @@ export const ticket: Ticket = {
     {
       id: 'own-entry',
       note: `This laptop has its own entry for the site: ${OLD}`,
-      means: 'Windows uses this line and never asks the DNS server.',
+      means:
+        'The line is in the hosts file, which is a PC’s own address list. Windows uses it and never asks the DNS server.',
       highlight: OLD,
       when: [{ topic: 'hosts.read', on: 'caller', entries: 1 }],
       shows: { step: 'dns', state: 'broken' },
@@ -406,14 +408,14 @@ export const ticket: Ticket = {
           command: `Add-DnsServerResourceRecordA -ZoneName centre.test -Name lms -IPv4Address ${NEW}`,
         },
       ],
-      risk: 'This removes every address the name has, and nobody can find the site until the new one is added. Check the address before you press Enter.',
+      risk: 'This removes every address the name has, and nobody can find the site until the new one is added. Check the new address first.',
       undo: `Remove the new record, then add one with ${OLD}.`,
     },
     {
       id: 'clear-saved',
       label: 'Clear this PC’s saved DNS answers',
       actions: [{ do: 'run', on: 'caller', command: 'ipconfig /flushdns' }],
-      risk: 'Almost none. The next few lookups take slightly longer. Windows may ask you to open PowerShell as administrator.',
+      risk: 'Very little. The next few lookups take slightly longer. Windows may ask you to open PowerShell as administrator.',
       undo: 'Nothing to undo. Answers are saved again as they are used.',
     },
     {
@@ -498,14 +500,14 @@ export const ticket: Ticket = {
 
   goal: [
     {
-      label: 'Open the site on the caller’s computer',
-      why: 'That’s where it failed, so that’s where it has to work.',
+      label: 'Open the site where it failed',
+      why: 'The caller said it didn’t work here, so see it work here.',
       action: { do: 'look', at: `caller/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'caller', site: NAME, ok: true },
     },
     {
       label: 'Open the site on a second computer',
-      why: 'One computer that works doesn’t show that everyone’s does, or that nothing else broke.',
+      why: 'Other people use it too. A change that helps one person mustn’t leave out the rest, or break it for them.',
       action: { do: 'look', at: `other/browser/${NAME}` },
       expect: { topic: 'site.opened', on: 'other', site: NAME, ok: true },
     },
@@ -584,7 +586,7 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'update-record',
-          says: 'The record is right now, so anyone who looks the name up gets the new address. Dana’s laptop still has the old answer saved, and uses it until it expires.',
+          says: 'The record is right now, so anyone who looks the name up gets the new address. Dana’s laptop looked it up earlier, so it still has the old answer saved and uses that until it expires.',
         },
         {
           after: 'clear-saved',

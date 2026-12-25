@@ -55,7 +55,7 @@ export function ClassClock() {
           <p>
             {caller.name}: “{clock.started}”
             {!run.named &&
-              ' They have that to go on with between your checks. While you check, everything is the way you found it.'}
+              ' They can use that while you look for the cause. The room you see is still the way you found it.'}
           </p>
         )}
         {!began && left < 0 && (
