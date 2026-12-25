@@ -1,0 +1,217 @@
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+  font-size: var(--text-small);
+}
+
+.search input {
+  width: 16rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  padding-bottom: var(--gap-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.parts button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--round-control);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.parts button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.parts button[aria-current] {
+  background: var(--cable-tint);
+  color: var(--cable);
+  font-weight: 600;
+}
+
+.section {
+  display: grid;
+  gap: var(--gap-3);
+  width: 100%;
+}
+
+.section h3 {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.section a:not([class]) {
+  color: var(--cable);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0 var(--gap-4);
+}
+
+.entries,
+.used,
+.skills {
+  padding: 0;
+  list-style: none;
+}
+
+.entries > li,
+.skills li,
+.terms > div {
+  padding-block: var(--gap-3);
+  border-top: 1px solid var(--line);
+}
+
+.entries > li {
+  display: grid;
+  gap: var(--gap-1);
+}
+
+.entries code {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.used {
+  display: grid;
+  gap: var(--gap-1);
+}
+
+.used li {
+  padding: 10px 14px;
+  border-radius: var(--round-control);
+  background: var(--panel);
+  font-size: var(--text-small);
+}
+
+.terms {
+  margin: 0;
+}
+
+.terms dt {
+  font-weight: 600;
+}
+
+.terms dd {
+  max-width: 66ch;
+  margin: 0;
+}
+
+.skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  gap: 2px var(--gap-4);
+}
+
+.skills li > p {
+  grid-column: 1;
+}
+
+.edit {
+  display: grid;
+  gap: var(--gap-3);
+  margin-top: var(--gap-2);
+}
+
+.edit > div {
+  display: grid;
+  gap: 6px;
+}
+
+.edit > div:last-child {
+  display: flex;
+}
+
+.edit label {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.edit textarea {
+  width: 100%;
+  min-height: calc(3lh + 22px);
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.said:empty {
+  display: none;
+}
+
+.ask {
+  display: grid;
+  gap: var(--gap-3);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.ask::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+/* The first entry sits under a line already. */
+.entries > li:first-child,
+.skills li:first-child,
+.terms > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 699px) {
+  .search {
+    width: 100%;
+  }
+
+  .search input {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .parts button {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+
+  .skills li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .head button {
+    min-height: 44px;
+  }
+}

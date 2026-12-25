@@ -64,7 +64,11 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Looking back' })).toBeVisible();
   await look('review');
   await press('Finish');
-  await expect(page.getByText('You type the checks yourself.')).toBeVisible();
+  // It comes back in two days, on your own.
+  const every = page.getByRole('region', { name: 'Every ticket' });
+  await expect(every.getByRole('listitem').filter({ hasText: 'The learning site' })).toContainText(
+    /Done with help\s*On your own on \w+day/,
+  );
 });
 
 test('On your own: the whole round, typed, with the keyboard only', async ({ page }) => {

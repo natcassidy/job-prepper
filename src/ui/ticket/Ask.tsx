@@ -1,6 +1,5 @@
-import { asked } from '../../engine/run';
+import { asked, opening } from '../../engine/run';
 import parts from '../parts/parts.module.css';
-import { useProgress } from '../progress';
 import { usePlaying } from './context';
 import { Proved } from './Findings';
 import { GuideLine } from './GuideLine';
@@ -17,10 +16,8 @@ const about = {
 
 /** The first stage: what the caller says, and what they say when asked. */
 export function Ask() {
-  const { ticket, cause, run, send, next } = usePlaying();
-  const { runs } = useProgress().saved;
+  const { ticket, run, send, next } = usePlaying();
   const { name, role } = ticket.caller;
-  const seen = runs.some((each) => each.ticket === ticket.id && each.cause === run.cause);
   const done = asked(run);
   const left = ticket.questions.filter(({ id }) => !done.includes(id));
   const answers = run.log.filter(({ reply }) => reply.is === 'answered');
@@ -32,14 +29,14 @@ export function Ask() {
       </h2>
       {run.log.length === 0 && run.round !== 'guided' && (
         <p className={parts.quiet}>
-          {seen
+          {run.again
             ? about.again
             : run.round === 'solo' && ticket.clock
               ? about.room
               : about[run.round]}
         </p>
       )}
-      <p className={styles.opening}>“{cause.says}”</p>
+      <p className={styles.opening}>“{opening(ticket, run)}”</p>
 
       {answers.length > 0 && (
         <div className={styles.talk}>

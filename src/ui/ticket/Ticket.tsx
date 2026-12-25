@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ticket as TicketData } from '../../engine/contract';
 import { next as nextMove } from '../../engine/moves';
 import {
+  catchUp,
   causeOf,
   type Event,
   fits,
@@ -47,11 +48,19 @@ export function Ticket({ ticket }: { ticket: TicketData }) {
   const saved = current[ticket.id];
   // A new run is only saved once something has happened in it.
   const [fresh] = useState(() => {
-    const { cause, round } = nextRun(ticket, runs);
-    return start(ticket, cause, round);
+    const { cause, round, again } = nextRun(ticket, runs);
+    return start(ticket, cause, round, again);
   });
+  // One left before the ticket was rewritten is brought up to date, if it can be.
+  const run = useMemo(
+    () => (!saved || fits(ticket, saved) ? saved : catchUp(ticket, saved)),
+    [ticket, saved],
+  );
+  useEffect(() => {
+    if (run && run !== saved) store.update(keep(run));
+  }, [run, saved]);
 
-  if (saved && !fits(ticket, saved)) {
+  if (run === null) {
     return (
       <Page title={ticket.title}>
         <p className={parts.reading}>
@@ -68,7 +77,7 @@ export function Ticket({ ticket }: { ticket: TicketData }) {
       </Page>
     );
   }
-  return <Playthrough ticket={ticket} run={saved ?? fresh} />;
+  return <Playthrough ticket={ticket} run={run ?? fresh} />;
 }
 
 function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {

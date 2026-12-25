@@ -1,10 +1,22 @@
-import type { Round, Ticket } from '../../engine/contract';
-import { nextRun } from '../../progress/schedule';
+import type { Group, Round, Ticket } from '../../engine/contract';
+import {
+  dayOf,
+  type NextRun,
+  type Offer,
+  plan,
+  type Standing as Stands,
+  sayDay,
+  standing,
+} from '../../progress/schedule';
 import { tickets } from '../../tickets';
 import { Chain, type ChainStep } from '../parts/Chain';
+import { download } from '../parts/download';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
+import { Standing } from '../parts/Standing';
 import { store, useProgress } from '../progress';
+import styles from './Today.module.css';
+import { useToday } from './useToday';
 
 // An everyday example, so it can't give away anything about a real ticket.
 const lamp: ChainStep[] = [
@@ -14,102 +26,111 @@ const lamp: ChainStep[] = [
   { id: 'bulb', name: 'Light the room', term: 'Bulb', status: 'unknown' },
 ];
 
+/** What to do next, and one button for it. Everything else on the page is quieter. */
 export function Today() {
   const { saved } = useProgress();
-  const unfinished = tickets.find(({ id }) => saved.current[id]);
-  const rounds = (ticket: Ticket) => saved.runs.filter((run) => run.ticket === ticket.id).length;
-  // The one last played until its three rounds are done, then the first that has some left.
-  const last = tickets.find(({ id }) => id === saved.runs.at(-1)?.ticket);
-  const first =
-    last && rounds(last) < 3 ? last : (tickets.find((each) => rounds(each) < 3) ?? tickets[0]);
-  const next = first && saved.runs.length > 0 ? nextRun(first, saved.runs) : null;
-  const others = tickets.filter((ticket) => ticket !== (unfinished ?? first));
-  // Only once every round is done, because an exercise shows each fault.
-  const labs = tickets.filter((ticket) => ticket.lab && rounds(ticket) >= 3);
+  const today = useToday();
+  const { first, waiting, early } = plan(tickets, saved, today);
+  if (!first) return null;
+
+  const isNew = saved.runs.length === 0 && first.reason === 'new';
+  const doneToday = saved.runs.some((run) => dayOf(new Date(run.at)) === today);
+  const { title, says } = words(first, early, today);
 
   return (
     <>
       <Trouble />
-      {unfinished ? (
-        <Page title="Carry on where you left off">
-          <Offer
-            ticket={unfinished}
-            round={saved.current[unfinished.id]?.round ?? 'guided'}
-            label="Carry on"
-          />
-        </Page>
-      ) : first && next ? (
-        <Page title={headings[rounds(first)] ?? 'Keep it fresh'}>
-          <p className={parts.reading}>
-            {rounds(first) < 3
-              ? after[next.round]
-              : 'You’ve seen all three faults. This time it could be any of them, so go by what you find.'}
-          </p>
-          <Offer ticket={first} round={next.round} label="Start" />
-        </Page>
-      ) : (
+      {isNew ? (
         <Page title="Find the broken step">
           <p className={parts.reading}>
             Every ticket shows you the steps that have to work, and your job is to find the one that
             doesn’t, prove it and fix it.
           </p>
           <Chain caption="Say a lamp won’t light. Each of these has to work" steps={lamp} />
-          {first && <Offer ticket={first} round="guided" label="Start" />}
+          <Card offer={first} />
+        </Page>
+      ) : (
+        <Page title={title}>
+          <p className={parts.reading}>
+            {says}
+            {doneToday &&
+              (first.reason === 'new' || first.reason === 'due') &&
+              ' You’ve closed a ticket today, so this can wait until tomorrow.'}
+          </p>
+          <Card offer={first} />
         </Page>
       )}
-      {others.length > 0 && (
-        <section aria-labelledby="others" className={parts.others}>
-          <h2 id="others">Or play another one</h2>
+
+      {waiting.length > 0 && (
+        <section aria-labelledby="waiting" className={parts.others}>
+          <h2 id="waiting">Also waiting</h2>
           <ul>
-            {others.map((ticket) => {
-              const run = saved.current[ticket.id];
-              const round = run?.round ?? nextRun(ticket, saved.runs).round;
-              return (
-                <li key={ticket.id}>
-                  <a href={`#ticket/${ticket.id}`}>{ticket.title}</a>
-                  <span className={parts.quiet}>
-                    {ticket.caller.name}, {ticket.caller.role.toLowerCase()}.{' '}
-                    {run ? 'You’ve started this one.' : about(ticket, round)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-      {labs.length > 0 && (
-        <section aria-labelledby="labs" className={parts.others}>
-          <h2 id="labs">Or try it on a real server</h2>
-          <ul>
-            {labs.map(({ id, title, lab }) => (
-              <li key={id}>
-                <a href={`#lab/${id}`}>{lab?.title}</a>
+            {waiting.map((each) => (
+              <li key={each.ticket.id}>
+                <a href={`#ticket/${each.ticket.id}`}>{each.ticket.title}</a>
                 <span className={parts.quiet}>
-                  About {lab?.minutes} minutes, on a virtual machine of your own. It goes with “
-                  {title}”.
+                  {each.reason === 'unfinished'
+                    ? 'You’ve started this one.'
+                    : `${named(each.next)}, ${since(each, today)}.`}
                 </span>
               </li>
             ))}
           </ul>
         </section>
       )}
+      <Every today={today} />
+      <Labs />
     </>
   );
 }
 
-/** By how many rounds of the ticket are done. */
-const headings = [
-  'Ready for a new one',
-  'Same complaint, different cause',
-  'Same complaint, different cause',
-];
+function words(first: Offer, early: Stands | null, today: number) {
+  const { ticket, next, reason, due } = first;
+  switch (reason) {
+    case 'unfinished':
+      return { title: 'Carry on where you left off', says: 'Everything is as you left it.' };
+    case 'new':
+      return { title: 'Ready for a new one', says: after.guided };
+    case 'due':
+      return next.again
+        ? {
+            title: 'Time for another look',
+            says: 'You’ve seen all three faults on this one. This time it could be any of them, so go by what you find.',
+          }
+        : { title: 'Same complaint, different cause', says: after[next.round] };
+    case 'early':
+      return {
+        title: 'Nothing is due today',
+        says:
+          early && due === null
+            ? `“${early.ticket.title}” is the next to come back, ${on(early.due, today)}. If you’d like to do something now, here’s a new one.`
+            : `“${ticket.title}” is the next to come back, ${on(due, today)}. Leaving it until then helps it stick, but you can do it now.`,
+      };
+  }
+}
 
 const after: Record<Round, string> = {
   guided: 'Someone new is calling, about something new. The first round shows you the way through.',
   hints:
-    'The next round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
+    'This round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
   solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',
 };
+
+/** 'tomorrow', 'on Thursday'. */
+function on(due: number | null, today: number): string {
+  const day = sayDay(due ?? today, today);
+  return /^(today|tomorrow)$/.test(day) ? day : `on ${day}`;
+}
+
+function since({ due }: Stands, today: number): string {
+  const late = today - (due ?? today);
+  return late > 0 ? `due since ${sayDay(due ?? today, today)}` : 'due today';
+}
+
+function named({ round, again }: NextRun): string {
+  if (again) return 'A review';
+  return { guided: 'Guided', hints: 'With hints', solo: 'On your own' }[round];
+}
 
 function about(ticket: Ticket, round: Round): string {
   if (round === 'guided') return 'Guided: every step is explained.';
@@ -119,7 +140,10 @@ function about(ticket: Ticket, round: Round): string {
     : 'On your own: you type the checks.';
 }
 
-function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: string }) {
+function Card({ offer }: { offer: Offer }) {
+  const { ticket, next, reason } = offer;
+  const { saved } = useProgress();
+  const round = saved.current[ticket.id]?.round ?? next.round;
   return (
     <div className={parts.offer}>
       <div>
@@ -130,9 +154,84 @@ function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: 
         </p>
       </div>
       <a className={parts.mainButton} href={`#ticket/${ticket.id}`}>
-        {label}
+        {reason === 'unfinished' ? 'Carry on' : 'Start'}
       </a>
     </div>
+  );
+}
+
+const groups: Record<Group, string> = {
+  reach: 'Can’t reach it',
+  'sign-in': 'Can’t get in',
+  overnight: 'Broke overnight',
+  classroom: 'Classroom',
+};
+
+/** The full list. Any ticket can be opened at any time. It never says what one is really about. */
+function Every({ today }: { today: number }) {
+  const { saved } = useProgress();
+  return (
+    <section aria-labelledby="every" className={styles.every}>
+      <h2 id="every">Every ticket</h2>
+      {Object.entries(groups).map(([group, name]) => {
+        const mine = tickets.filter((ticket) => ticket.group === group);
+        if (mine.length === 0) return null;
+        return (
+          <div key={group}>
+            <h3 id={`group-${group}`}>{name}</h3>
+            <ul aria-labelledby={`group-${group}`}>
+              {mine.map((ticket) => {
+                const { status, next, due } = standing(ticket, saved.runs);
+                return (
+                  <li key={ticket.id}>
+                    <div>
+                      <a href={`#ticket/${ticket.id}`}>{ticket.title}</a>
+                      <p className={parts.quiet}>
+                        {ticket.caller.name}, {ticket.caller.role.toLowerCase()}
+                      </p>
+                    </div>
+                    <div className={styles.where}>
+                      <Standing status={status} />
+                      <p className={parts.quiet}>
+                        {saved.current[ticket.id]
+                          ? 'You’ve started it'
+                          : due !== null &&
+                            (due <= today
+                              ? `Next: ${named(next)}`
+                              : `${named(next)} ${on(due, today)}`)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/** Only once every round is done, because an exercise shows each fault. */
+function Labs() {
+  const { runs } = useProgress().saved;
+  const labs = tickets.filter((ticket) => ticket.lab && standing(ticket, runs).next.again);
+  if (labs.length === 0) return null;
+  return (
+    <section aria-labelledby="labs" className={parts.others}>
+      <h2 id="labs">Try it on a real server</h2>
+      <ul>
+        {labs.map(({ id, title, lab }) => (
+          <li key={id}>
+            <a href={`#lab/${id}`}>{lab?.title}</a>
+            <span className={parts.quiet}>
+              About {lab?.minutes} minutes, on a virtual machine of your own. It goes with “{title}
+              ”.
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -140,16 +239,6 @@ function Offer({ ticket, round, label }: { ticket: Ticket; round: Round; label: 
 function Trouble() {
   const { trouble } = useProgress();
   if (!trouble) return null;
-
-  function download() {
-    const file = new Blob([store.unreadable() ?? ''], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = 'job-prepper-progress.json';
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
-
   return (
     <div className={parts.trouble} role="status">
       {trouble === 'unreadable' ? (
@@ -158,7 +247,11 @@ function Trouble() {
             <b>Your saved progress couldn’t be read.</b> Nothing has been deleted. The app has set
             the original aside and started a new record.
           </p>
-          <button type="button" className={parts.button} onClick={download}>
+          <button
+            type="button"
+            className={parts.button}
+            onClick={() => download('job-prepper-progress.json', store.damaged().at(-1) ?? '')}
+          >
             Save a copy of the original
           </button>
         </>

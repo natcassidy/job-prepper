@@ -25,7 +25,7 @@ export async function tabTo(page: Page, reached: () => Promise<boolean>) {
 }
 
 /** Starts with some rounds already finished, as the app itself saves them: ticket, then causes. */
-export async function after(page: Page, finished: Record<string, string[]>) {
+export async function after(page: Page, finished: Record<string, string[]>, more: object = {}) {
   const runs = Object.entries(finished).flatMap(([ticket, causes]) =>
     causes.map((cause, i) => ({
       ticket,
@@ -36,7 +36,8 @@ export async function after(page: Page, finished: Record<string, string[]>) {
       wrong: 0,
     })),
   );
-  const saved = { version: 1, current: {}, runs, writeUps: [], settings: {} };
+  runs.sort((a, b) => a.at.localeCompare(b.at));
+  const saved = { version: 1, current: {}, runs, writeUps: [], settings: {}, ...more };
   await page.addInitScript((text) => {
     if (!localStorage.getItem('job-prepper')) localStorage.setItem('job-prepper', text);
   }, JSON.stringify(saved));
