@@ -25,9 +25,15 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  # One job for each size and theme, side by side, so more tickets don't mean a longer wait.
   e2e:
+    name: e2e ${{ matrix.look }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        look: [wide-light, wide-dark, narrow-light, narrow-dark]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,9 +42,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --project ${{ matrix.look }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.look }}
           path: test-results
