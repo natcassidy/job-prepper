@@ -12,8 +12,10 @@ export function Printed({ text, marks = [] }: { text: string; marks?: string[] }
       <span
         // biome-ignore lint/suspicious/noArrayIndexKey: output never changes once it's printed
         key={i}
-        className={each.under === undefined ? styles.whole : styles.entry}
-        style={{ '--under': `${each.under ?? 0}ch` } as CSSProperties}
+        className={
+          each.within ? styles.within : each.under === undefined ? styles.whole : styles.entry
+        }
+        style={{ '--under': `${each.within ?? each.under ?? 0}ch` } as CSSProperties}
       >
         <Marked text={each.text} marks={here} />
         {'\n'}

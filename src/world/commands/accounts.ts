@@ -1,5 +1,6 @@
 import type { Command } from '../command';
 import { psError } from '../powershell/errors';
+import { when } from '../powershell/format';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -34,6 +35,8 @@ export const commands: Command[] = [
       }
       const extra = all('Properties').map((each) => each.toLowerCase());
       const locked = extra.includes('*') || extra.includes('lockedout');
+      const set = extra.includes('*') || extra.includes('passwordlastset');
+      const last = account.passwords?.at(-1);
       const bool = (value: boolean) => (value ? 'True' : 'False');
       return {
         objects: {
@@ -46,6 +49,7 @@ export const commands: Command[] = [
               Name: account.name,
               ObjectClass: 'user',
               ObjectGUID: '4b7e0f52-9c1d-4d0e-8a36-2f5b71c08e94',
+              ...(set && last && { PasswordLastSet: when(last) }),
               SamAccountName: who,
               SID: 'S-1-5-21-1004336348-1177238915-682003330-1187',
               Surname: '',
@@ -53,14 +57,19 @@ export const commands: Command[] = [
             },
           ],
         },
-        observed: locked
-          ? [
-              {
-                saw: { topic: 'account.read', on, who, ok: account.enabled && !account.locked },
-                in: ['Enabled', 'LockedOut'],
-              },
-            ]
-          : [],
+        observed: [
+          ...(locked
+            ? [
+                {
+                  saw: { topic: 'account.read', on, who, ok: account.enabled && !account.locked },
+                  in: ['Enabled', 'LockedOut'],
+                },
+              ]
+            : []),
+          ...(set && last
+            ? [{ saw: { topic: 'password.set', on, who, at: last }, in: ['PasswordLastSet'] }]
+            : []),
+        ],
       };
     },
   },

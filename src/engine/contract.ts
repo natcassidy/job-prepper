@@ -59,6 +59,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
+  phones?: Record<string, { kind: string; since: string }>; // by person. When its mail password was typed in
   sockets?: Record<string, boolean>; // network sockets in the walls, and whether they lead anywhere
   links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
@@ -95,6 +96,9 @@ export interface Machine {
   failures?: { at: string; code: number }[]; // failed VPN connections in its Application log
   vpnService?: { chosen: string; using: string }; // certificates, by thumbprint. A restart picks up a new choice
   accounts?: Record<string, Account>; // a domain controller's
+  locksAfter?: number; // a domain controller's: wrong passwords before an account locks. 0 is never
+  sessions?: Session[]; // who is signed in, when it's not only its `user`
+  savedPasswords?: { target: string; who: string; since: string }[]; // in Credential Manager
 }
 
 /** Someone's account in the domain. */
@@ -102,7 +106,16 @@ export interface Account {
   name: string;
   enabled: boolean;
   locked: boolean;
-  passwordSet?: string; // when they last got a new password
+  passwords?: string[]; // when each of their passwords was set. The last is the one they have now
+  lockouts?: { at: string; from: string }[]; // and the computer that passed on the wrong password
+}
+
+/** Someone signed in to a computer, whether or not they're sitting there. */
+export interface Session {
+  id: number;
+  who: string;
+  since: string;
+  idle: string; // as quser puts it: days+hours:minutes
 }
 
 export interface Certificate {
@@ -257,7 +270,9 @@ export interface LabStep {
   expect?: string; // what they should see, so they know it worked
 }
 
-export type Move = { ask: string } | { check: string } | { mark: string; as: StepState };
+/** `because` is for a check in a step that isn't next in line: why to go there now. */
+export type Move =
+  { ask: string } | { check: string; because?: string } | { mark: string; as: StepState };
 
 /** One hidden fault. Each round uses a different one, so an answer can't be memorised. */
 export interface Cause {

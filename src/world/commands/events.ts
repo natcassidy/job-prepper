@@ -66,8 +66,10 @@ export const commands: Command[] = [
         observed: found.flatMap(({ seen, text }) =>
           seen ? [{ saw: seen, in: ['Message'], ...(text && { text }) }] : [],
         ),
-        ...(log && {
-          note: 'A real log is much longer. This console keeps only a few programs’ events.',
+        ...((log || found.some(({ message }) => message.includes('\n'))) && {
+          note: found.some(({ message }) => message.includes('\n'))
+            ? 'A table shows only the first line of each message. End the command with | Format-List to read them whole. A real log also has many other events.'
+            : 'A real log is much longer. This console keeps only a few programs’ events.',
         }),
       };
     },

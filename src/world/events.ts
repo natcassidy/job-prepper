@@ -18,8 +18,43 @@ export interface Logged {
  * never disagree with the fault it's about.
  */
 export function eventsOn(world: World, on: string): Logged[] {
-  return [...vpnFailures(world, on), ...database(world, on)].sort((a, b) =>
+  return [...vpnFailures(world, on), ...database(world, on), ...lockouts(world, on)].sort((a, b) =>
     b.at.localeCompare(a.at),
+  );
+}
+
+/**
+ * A domain controller writes one of these each time it locks somebody's account.
+ * https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740
+ */
+function lockouts(world: World, on: string): Logged[] {
+  const { accounts = {}, host } = world.machines?.[on] ?? {};
+  return Object.entries(accounts).flatMap(([who, { lockouts = [] }]) =>
+    lockouts.map(({ at, from }) => ({
+      at,
+      log: 'Security' as const,
+      from: 'Microsoft-Windows-Security-Auditing',
+      id: 4740,
+      level: 'Information' as const,
+      message: [
+        'A user account was locked out.',
+        '',
+        'Subject:',
+        '\tSecurity ID:\tS-1-5-18',
+        `\tAccount Name:\t${host}$`,
+        '\tAccount Domain:\tCENTRE',
+        '\tLogon ID:\t0x3E7',
+        '',
+        'Account That Was Locked Out:',
+        '\tSecurity ID:\tS-1-5-21-1004336348-1177238915-682003330-1187',
+        `\tAccount Name:\t${who}`,
+        '',
+        'Additional Information:',
+        `\tCaller Computer Name:\t${from}`,
+      ].join('\n'),
+      seen: { topic: 'lockout.logged', on, who, from, past: true },
+      text: from,
+    })),
   );
 }
 

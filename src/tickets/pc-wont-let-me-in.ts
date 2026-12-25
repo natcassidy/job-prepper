@@ -579,8 +579,8 @@ export const ticket: Ticket = {
         ip: DC,
         dns: [DNS],
         accounts: {
-          dana: { name: 'Dana', enabled: true, locked: false, passwordSet: '2026-08-31T09:12' },
-          priya: { name: 'Priya', enabled: true, locked: false, passwordSet: '2026-07-06T13:40' },
+          dana: { name: 'Dana', enabled: true, locked: false, passwords: ['2026-08-31T09:12'] },
+          priya: { name: 'Priya', enabled: true, locked: false, passwords: ['2026-07-06T13:40'] },
         },
       },
     },

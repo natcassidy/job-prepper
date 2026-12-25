@@ -111,7 +111,7 @@ export const commands: Command[] = [
         note: 'It asks for the new password, and doesn’t show it as you type.',
         change: (draft) => {
           const account = draft.machines?.[on]?.accounts?.[who];
-          if (account) account.passwordSet = world.now;
+          if (account) account.passwords = [...(account.passwords ?? []), world.now];
         },
       };
     },

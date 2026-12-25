@@ -49,15 +49,17 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
         .find(({ id }) => run.marks[id] !== 'working' && tested(id));
       return {
         does: `test “${label(next.step)}”.`,
-        says: broken
-          ? 'You’ve found a broken step. One more look first: this one tells you what the fix has to be.'
-          : stage === 'ask'
-            ? 'That’s enough to start with. Now test the steps, beginning with the first.'
-            : tested(next.step)
-              ? 'What you’ve found since points back to this one. The next check shows why.'
-              : unsettled
-                ? `You can’t tell yet whether the trouble is at “${unsettled.label}” or further on. This test splits the two.`
-                : 'The steps before it have to work first, and they do.',
+        says: next.because
+          ? next.because
+          : broken
+            ? 'You’ve found a broken step. One more look first: this one tells you what the fix has to be.'
+            : stage === 'ask'
+              ? 'That’s enough to start with. Now test the steps, beginning with the first.'
+              : tested(next.step)
+                ? 'What you’ve found since points back to this one. The next check shows why.'
+                : unsettled
+                  ? `You can’t tell yet whether the trouble is at “${unsettled.label}” or further on. This test splits the two.`
+                  : 'The steps before it have to work first, and they do.',
         go: toStep(next.step),
       };
     }

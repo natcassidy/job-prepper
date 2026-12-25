@@ -17,7 +17,7 @@ import {
 /** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
 export type Next =
   | { move: 'ask'; question: string }
-  | { move: 'check'; step: string; check: string }
+  | { move: 'check'; step: string; check: string; because?: string }
   | { move: 'mark'; step: string; as: StepState }
   | { move: 'name' }
   | { move: 'fix'; fix: string }
@@ -44,7 +44,12 @@ function beforeNaming(ticket: Ticket, run: Run): Next {
     } else if ('check' in move) {
       if (!checked(ticket, run, checkOf(ticket, move.check))) {
         const step = ticket.steps.find((each) => each.checks.some(({ id }) => id === move.check));
-        return { move: 'check', step: step?.id ?? '', check: move.check };
+        return {
+          move: 'check',
+          step: step?.id ?? '',
+          check: move.check,
+          ...(move.because && { because: move.because }),
+        };
       }
     } else if (run.marks[move.mark] !== move.as) {
       return { move: 'mark', step: move.mark, as: move.as };

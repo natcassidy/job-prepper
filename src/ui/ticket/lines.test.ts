@@ -11,6 +11,18 @@ describe('console output', () => {
     ]);
   });
 
+  it('keeps the lines of a longer message apart, after its first paragraph', () => {
+    const text =
+      'Message : It was locked.\n\n          Subject:\n          \tName:\tpriya\nId      : 4';
+    expect(lines(text)).toEqual([
+      { text: 'Message : It was locked.', under: 10 },
+      { text: '' },
+      { text: 'Subject:', within: 10 },
+      { text: '\tName:\tpriya', within: 10 },
+      { text: 'Id      : 4', under: 10 },
+    ]);
+  });
+
   it('knows a list that starts further in', () => {
     const [first] = lines('    IP:port                      : 0.0.0.0:443');
     expect(first?.under).toBe(35);

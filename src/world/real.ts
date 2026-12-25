@@ -5,7 +5,7 @@ export const real = new Set(
   get-itemproperty get-member get-module get-netipaddress
   get-netroute get-nettcpconnection get-process get-psdrive get-smbshare get-volume   gpresult gpupdate icacls import-module inetmgr install-windowsfeature klist mmc mmsys more move
   msinfo32 mstsc nbtstat net net1 netstat new-item new-pssession nltest notepad pathping
-  powershell quser reg regedit register-dnsclient remove-item repadmin restart-computer robocopy
+  powershell reg regedit register-dnsclient remove-item repadmin restart-computer robocopy
   route runas sc schtasks set-content add-content set-item set-itemproperty sfc shutdown
   sort-object where-object start-process stop-process systeminfo taskkill tasklist taskmgr telnet
   test-connection test-path tracert tree wf whoami winrm

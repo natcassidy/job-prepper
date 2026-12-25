@@ -1,6 +1,7 @@
 export interface Printed {
   text: string;
   under?: number; // in a list, how far in its value starts
+  within?: number; // a line of its own in a longer value, and how far in that value starts
 }
 
 /**
@@ -10,13 +11,18 @@ export interface Printed {
  */
 export function lines(text: string): Printed[] {
   const found: Printed[] = [];
+  let within = 0;
   for (const line of text.split('\n')) {
     const label = /^ *[A-Za-z][\w ():]*? +: (?=\S)|^[A-Za-z][\w ()]*? : /.exec(line)?.[0];
     const above = found.at(-1);
-    if (label) found.push({ text: line, under: label.length });
-    else if (above?.under && line.trim() && line.startsWith(' '.repeat(above.under))) {
+    const more = within > 0 && line.trim() && line.startsWith(' '.repeat(within));
+    if (label) {
+      within = label.length;
+      found.push({ text: line, under: within });
+    } else if (more && above?.under) {
       above.text += ` ${line.trim()}`;
-    } else found.push({ text: line });
+    } else if (more) found.push({ text: line.slice(within), within });
+    else found.push({ text: line });
   }
   return found;
 }

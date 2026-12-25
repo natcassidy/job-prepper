@@ -11,9 +11,23 @@
   overflow-wrap: anywhere;
 }
 
+/* A line of a longer message, such as an event's. Those are laid out with tabs. */
+.within {
+  display: block;
+  --in: var(--under);
+  margin-left: var(--in);
+  padding-left: 8ch;
+  text-indent: -8ch;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Lined up under the value, a phone would have room for two words a line. */
 @media (max-width: 699px) {
-  .entry {
+  .entry,
+  .within {
     --in: 2ch;
+    tab-size: 2;
   }
 }

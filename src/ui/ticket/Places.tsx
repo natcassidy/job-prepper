@@ -7,6 +7,10 @@ import styles from './ticket.module.css';
 const windows: Record<string, string> = {
   firewall: 'Windows Defender Firewall',
   'site log': 'The site’s own log',
+  files: 'The shared files',
+  credentials: 'Credential Manager',
+  phone: 'Mail on her phone',
+  'phone log': 'Its web log, phones only',
   cable: 'Where its network cable goes',
   restart: 'Turn it off at the wall and on again, and have Priya sign in',
 };
