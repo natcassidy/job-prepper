@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "current": {
+    "site-wont-open": {
+      "ticket": "site-wont-open",
+      "cause": "old-record",
+      "round": "guided",
+      "stage": "check",
+      "step": "network",
+      "world": {
+        "now": "2026-03-09T08:40",
+        "machines": {
+          "caller": {
+            "label": "Dana’s laptop",
+            "host": "LT-DANA",
+            "ip": "10.20.8.51",
+            "dns": ["10.20.0.10"],
+            "dnsCache": { "lms.centre.test": { "address": "10.20.4.15", "ttl": 2911 } }
+          },
+          "priya": {
+            "label": "Priya’s laptop",
+            "host": "LT-PRIYA",
+            "ip": "10.20.8.64",
+            "dns": ["10.20.0.10"]
+          },
+          "dns01": {
+            "label": "DNS server",
+            "host": "DNS01",
+            "ip": "10.20.0.10",
+            "dns": ["10.20.0.10"]
+          },
+          "lms01": {
+            "label": "Learning site server",
+            "host": "LMS01",
+            "ip": "10.20.4.32",
+            "dns": ["10.20.0.10"],
+            "services": { "W3SVC": "Running" },
+            "certificates": [
+              {
+                "subject": "CN=lms.centre.test",
+                "names": ["lms.centre.test"],
+                "issuer": "CN=Centre Issuing CA",
+                "notAfter": "2026-11-14T23:59:59",
+                "thumbprint": "7C1E5A90B2D34F6688A1C0E93B57D2F41A6E8D05"
+              }
+            ]
+          }
+        },
+        "dnsServers": {
+          "10.20.0.10": {
+            "label": "dns01.centre.test",
+            "records": { "lms.centre.test": { "addresses": ["10.20.4.15"], "ttl": 3600 } }
+          },
+          "8.8.8.8": { "label": "dns.google", "records": {} }
+        },
+        "listeners": [
+          { "ip": "10.20.4.32", "port": 443, "label": "Learning site", "site": "lms.centre.test" }
+        ],
+        "documents": {
+          "server list": {
+            "title": "Server list",
+            "rows": [
+              [
+                "Learning site",
+                "lms.centre.test, 10.20.4.32. Moved Friday 6 March, 21:30. Was 10.20.4.15."
+              ],
+              ["DNS server", "dns01.centre.test, 10.20.0.10"]
+            ]
+          }
+        }
+      },
+      "log": [
+        {
+          "event": { "do": "ask", "question": "who" },
+          "reply": {
+            "is": "answered",
+            "says": "Everyone. I’ve had people at my door all morning.",
+            "fresh": ["everyone"]
+          },
+          "shown": []
+        },
+        {
+          "event": {
+            "do": "act",
+            "action": { "do": "look", "at": "caller/browser/any-other-site" }
+          },
+          "reply": { "is": "shown", "fresh": ["online"] },
+          "shown": [
+            {
+              "action": { "do": "look", "at": "caller/browser/any-other-site" },
+              "show": {
+                "as": "browser",
+                "address": "https://www.example.com",
+                "title": "Example Domain",
+                "lines": ["The page opens straight away."]
+              },
+              "observed": [
+                { "topic": "site.opened", "on": "caller", "site": "any-other-site", "ok": true }
+              ],
+              "facts": ["online"],
+              "known": true
+            }
+          ]
+        },
+        {
+          "event": { "do": "mark", "step": "network", "as": "working" },
+          "reply": { "is": "marked", "backed": true },
+          "shown": []
+        }
+      ],
+      "notes": [{ "fact": "everyone", "entry": 0 }, { "fact": "online", "entry": 1 }],
+      "marks": { "network": "working" },
+      "named": null,
+      "fixes": [],
+      "changedAt": 0,
+      "hint": null,
+      "closed": false,
+      "writeUp": { "cause": "", "fix": "", "prevent": "", "ticked": [] },
+      "compared": false
+    }
+  },
+  "runs": [
+    {
+      "ticket": "site-wont-open",
+      "cause": "old-record",
+      "round": "guided",
+      "at": "2026-12-25T15:39:26.753Z",
+      "helped": false,
+      "wrong": 1
+    }
+  ],
+  "writeUps": [
+    {
+      "ticket": "site-wont-open",
+      "round": "guided",
+      "at": "2026-12-25T15:39:26.753Z",
+      "what": "The name still pointed at the old server.",
+      "fix": "Pointed it at the new one and cleared the saved answer.",
+      "prevent": "Put DNS on the move checklist.",
+      "ticked": [0]
+    }
+  ],
+  "settings": {}
+}

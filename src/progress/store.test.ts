@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { play, start } from '../engine/run';
+import { catchUp, causeOf, checkOf, type Event, fits, play, start } from '../engine/run';
+import { ticketById } from '../tickets';
 import { ticket } from '../tickets/site-wont-open';
+import session3 from './samples/session-3.json?raw';
 import version1 from './samples/version-1.json?raw';
-import { createStore, finish, keep, read } from './store';
+import { createStore, finish, keep, read, rewrite } from './store';
 
 function memory(start: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(start));
@@ -43,15 +45,111 @@ describe('saving', () => {
         at: '2026-03-09T13:00:00.000Z',
         helped: true,
         wrong: 0,
+        commands: [],
       },
     ]);
     expect(writeUps).toHaveLength(1);
   });
 
-  it.each([['version 1', version1]])('still reads %s', (_, text) => {
-    const saved = read(text);
+  it('remembers what was typed, for the Notebook', () => {
+    const store = createStore(() => memory());
+    const line = 'Resolve-DnsName lms.centre.test';
+    let typed = start(ticket, 'old-record', 'solo');
+    for (const command of [line, 'nonsense', line]) {
+      typed = play(ticket, typed, { do: 'act', action: { do: 'run', on: 'caller', command } });
+    }
+    store.update(finish(typed, '2026-03-09T13:00:00.000Z'));
+    expect(store.get().saved.runs[0]?.commands).toEqual([line]);
+  });
+
+  it('lets a write-up be changed, and only that one', () => {
+    const store = createStore(() => memory());
+    store.update(finish(run, '2026-03-09T13:00:00.000Z'));
+    store.update(finish(run, '2026-03-10T13:00:00.000Z'));
+    const words = { what: 'One.', fix: 'Two.', prevent: 'Three.' };
+    store.update(rewrite('2026-03-10T13:00:00.000Z', words));
+    const { writeUps } = store.get().saved;
+    expect(writeUps[0]?.what).toBe('');
+    expect(writeUps[1]).toMatchObject({ ...words, ticket: ticket.id, round: 'guided' });
+  });
+});
+
+describe('saves from earlier versions', () => {
+  it('still reads version 1', () => {
+    const saved = read(version1);
+    expect(saved.version).toBe(2);
     expect(saved.runs).toHaveLength(1);
     expect(saved.writeUps[0]?.what).toBe('The name still pointed at the old server.');
+  });
+
+  it('loads what session 3 saved with nothing lost', () => {
+    const old = JSON.parse(session3);
+    const { version, ...rest } = read(session3);
+    expect(version).toBe(2);
+    expect({ version: 1, ...rest }).toEqual(old);
+  });
+
+  // The world has changed shape since then, so the run is played again on today's ticket.
+  it('picks up the run session 3 left unfinished, and it can be finished', () => {
+    const [old] = Object.values(read(session3).current);
+    const now = old && ticketById(old.ticket);
+    if (!old || !now) throw new Error('the sample has an unfinished run');
+    expect(fits(now, old)).toBe(false);
+
+    const run = catchUp(now, old);
+    if (!run) throw new Error('it couldn’t be brought up to date');
+    expect(fits(now, run)).toBe(true);
+    expect(run).toMatchObject({ cause: old.cause, round: old.round, stage: old.stage });
+    expect(run.notes.map(({ fact }) => fact)).toEqual(old.notes.map(({ fact }) => fact));
+    expect(run.fixes).toEqual(old.fixes);
+
+    const cause = causeOf(now, run.cause);
+    const path = cause.path.map(
+      (move): Event =>
+        'ask' in move
+          ? { do: 'ask', question: move.ask }
+          : 'check' in move
+            ? { do: 'act', action: checkOf(now, move.check).action }
+            : { do: 'mark', step: move.mark, as: move.as },
+    );
+    const last = [
+      ...path,
+      { do: 'name', cause: cause.id, proof: cause.provenBy[0] ?? [] } as const,
+      ...(cause.solvedBy[0] ?? []).map((fix) => ({ do: 'fix', fix }) as const),
+      ...now.goal.map(({ action }) => ({ do: 'act', action }) as const),
+      { do: 'close' } as const,
+    ].reduce((all, event) => play(now, all, event), run);
+    expect(last.closed).toBe(true);
+  });
+});
+
+describe('moving to another browser', () => {
+  it('gives back exactly what was there after a copy, a clear and a load', () => {
+    const storage = memory({ 'job-prepper': session3 });
+    const store = createStore(() => storage);
+    store.update(finish(play(ticket, run, { do: 'hint' }), '2026-03-09T13:00:00.000Z'));
+    const { saved } = store.get();
+    const copy = store.copy();
+
+    store.clear();
+    expect(storage.length).toBe(0);
+    expect(store.get().saved).toEqual(read('{"version":2}'));
+
+    store.update(() => read(copy));
+    expect(store.get().saved).toEqual(saved);
+    expect(createStore(() => storage).get().saved).toEqual(saved);
+  });
+
+  it.each([
+    'not even JSON',
+    '{"version":2,"runs":[{"ticket":"a"}]}',
+    '{"version":2,"runs":[{"ticket":"a","cause":"b","round":"solo","at":"soon"}]}',
+    '{"version":2,"writeUps":[{"ticket":"a","round":"solo","at":"2026-03-09"}]}',
+    '{"version":2,"current":{"a":{"ticket":"a"}}}',
+    '{"version":2,"current":[]}',
+    '{"version":2,"settings":null}',
+  ])('refuses a file no screen could show: %s', (text) => {
+    expect(() => read(text)).toThrow();
   });
 });
 
@@ -63,9 +161,36 @@ describe('when saving goes wrong', () => {
       const store = createStore(() => storage);
       expect(store.get().trouble).toBe('unreadable');
       store.update(keep(run));
-      expect(store.unreadable()).toBe(text);
+      expect(store.damaged()).toEqual([text]);
     },
   );
+
+  it('keeps each unreadable record once, and never one over another', () => {
+    const storage = memory({ 'job-prepper': 'first' });
+    createStore(() => storage);
+    createStore(() => storage);
+    storage.setItem('job-prepper', 'second');
+    const store = createStore(() => storage);
+    expect(store.damaged()).toEqual(['first', 'second']);
+    store.clear();
+    expect(store.damaged()).toEqual([]);
+    expect(store.get().trouble).toBeNull();
+  });
+
+  it('never saves over the only copy of a record it can’t read', () => {
+    const storage = memory({ 'job-prepper': 'precious' });
+    const full = {
+      ...storage,
+      setItem: (key: string, value: string) => {
+        if (key !== 'job-prepper') throw new Error('full');
+        storage.setItem(key, value);
+      },
+    };
+    const store = createStore(() => full);
+    store.update(keep(run));
+    expect(store.get().trouble).toBe('not-saved');
+    expect(storage.getItem('job-prepper')).toBe('precious');
+  });
 
   it('works without storage, and says so', () => {
     const store = createStore(() => {

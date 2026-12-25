@@ -1,5 +1,5 @@
 import type { Round } from '../engine/contract';
-import { helped, type Run, type WriteUp } from '../engine/run';
+import { commandsUsed, helped, type Run, type WriteUp } from '../engine/run';
 
 /**
  * Everything the app keeps, under one key in the learner's browser.
@@ -8,7 +8,7 @@ import { helped, type Run, type WriteUp } from '../engine/run';
  * `migrations`, and adds a saved sample of the old shape to the tests.
  */
 export interface Saved {
-  version: 1;
+  version: 2;
   current: Record<string, Run>; // unfinished runs, by ticket
   runs: Finished[]; // oldest first
   writeUps: SavedWriteUp[];
@@ -23,22 +23,26 @@ export interface Finished {
   at: string; // when it was finished, as an ISO date
   helped: boolean; // used a hint
   wrong: number; // causes named that didn't fit
+  commands?: string[]; // what was typed or run, for the Notebook. Version 1 didn't keep it
 }
 
 export interface SavedWriteUp extends Omit<WriteUp, 'cause'> {
   ticket: string;
   round: Round;
-  at: string;
+  at: string; // the same moment as its run, which also tells write-ups apart
   what: string; // what was wrong, in the learner's words
 }
 
 export type Trouble = 'unreadable' | 'not-saved' | null;
 
 const key = 'job-prepper';
-const empty: Saved = { version: 1, current: {}, runs: [], writeUps: [], settings: {} };
+const damagedKey = `${key}-unreadable`;
+const empty: Saved = { version: 2, current: {}, runs: [], writeUps: [], settings: {} };
 
 /** From each version to the next. */
-const migrations: Record<number, (old: unknown) => unknown> = {};
+const migrations: Record<number, (old: object) => object> = {
+  1: (old) => ({ ...old, version: 2 }),
+};
 
 /** Reads saved data of any version this app has had. Throws if it can't. */
 export function read(text: string): Saved {
@@ -52,14 +56,35 @@ export function read(text: string): Saved {
     data = migrate(data) as { version: number };
   }
   const saved = { ...empty, ...data } as Saved;
-  if (
-    !Array.isArray(saved.runs) ||
-    !Array.isArray(saved.writeUps) ||
-    typeof saved.current !== 'object'
-  ) {
-    throw new Error('parts are missing');
-  }
+  if (!isWhole(saved)) throw new Error('parts are missing');
   return saved;
+}
+
+/** Enough of a check that no screen can trip over what's inside, whoever wrote the file. */
+function isWhole({ current, runs, writeUps, settings }: Saved): boolean {
+  const isObject = (value: unknown) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  const texts = (each: object, ...fields: string[]) =>
+    fields.every((field) => typeof (each as Record<string, unknown>)[field] === 'string');
+  const placed = (each: Finished | SavedWriteUp) =>
+    isObject(each) &&
+    texts(each, 'ticket', 'round', 'at') &&
+    !Number.isNaN(new Date(each.at).getTime());
+  return (
+    Array.isArray(runs) &&
+    runs.every((run) => placed(run) && texts(run, 'cause')) &&
+    Array.isArray(writeUps) &&
+    writeUps.every((each) => placed(each) && texts(each, 'what', 'fix', 'prevent')) &&
+    isObject(settings) &&
+    isObject(current) &&
+    Object.values(current).every(
+      (run) =>
+        isObject(run) &&
+        texts(run, 'ticket', 'cause', 'round', 'stage', 'step') &&
+        [run.log, run.notes, run.fixes].every(Array.isArray) &&
+        [run.world, run.marks, run.writeUp].every(isObject),
+    )
+  );
 }
 
 export type Store = ReturnType<typeof createStore>;
@@ -68,6 +93,7 @@ export type Store = ReturnType<typeof createStore>;
 export function createStore(storage: () => Storage) {
   let saved = empty;
   let trouble = null as Trouble;
+  let locked = false; // true when saving would overwrite the only copy of something
   const listeners = new Set<() => void>();
   let snapshot = { saved, trouble };
 
@@ -78,6 +104,8 @@ export function createStore(storage: () => Storage) {
 
   function load() {
     let text: string | null = null;
+    trouble = null;
+    locked = false;
     try {
       text = storage().getItem(key);
     } catch {
@@ -92,10 +120,42 @@ export function createStore(storage: () => Storage) {
         saved = empty;
         trouble = 'unreadable';
         try {
-          storage().setItem(`${key}-unreadable`, text);
+          setAside(text);
         } catch {
           trouble = 'not-saved';
+          locked = true;
         }
+      }
+    }
+    announce();
+  }
+
+  /** Records that couldn't be read, each under a key of its own, so one never replaces another. */
+  function setAside(text: string) {
+    const kept = damagedKeys();
+    if (kept.some((each) => storage().getItem(each) === text)) return;
+    let free = damagedKey;
+    for (let n = 2; kept.includes(free); n++) free = `${damagedKey}-${n}`;
+    storage().setItem(free, text);
+  }
+
+  function damagedKeys(): string[] {
+    const found: string[] = [];
+    for (let n = 1; ; n++) {
+      const each = n === 1 ? damagedKey : `${damagedKey}-${n}`;
+      if (storage().getItem(each) === null) return found;
+      found.push(each);
+    }
+  }
+
+  function write(next: Saved) {
+    saved = next;
+    if (!locked) {
+      try {
+        storage().setItem(key, JSON.stringify(saved));
+        if (trouble === 'not-saved') trouble = null;
+      } catch {
+        trouble = 'not-saved';
       }
     }
     announce();
@@ -113,22 +173,30 @@ export function createStore(storage: () => Storage) {
       if (changed === key || changed === null) load();
     },
     update(change: (saved: Saved) => Saved) {
-      saved = change(saved);
+      write(change(saved));
+    },
+    /** Everything there is, as text for a file. */
+    copy: () => JSON.stringify(saved, null, 2),
+    /** The records that couldn't be read, oldest first, so the learner can keep them. */
+    damaged(): string[] {
       try {
-        storage().setItem(key, JSON.stringify(saved));
-        if (trouble === 'not-saved') trouble = null;
+        return damagedKeys().map((each) => storage().getItem(each) ?? '');
+      } catch {
+        return [];
+      }
+    },
+    /** Forgets everything, damaged records too. The screen asks first. */
+    clear() {
+      try {
+        for (const each of damagedKeys()) storage().removeItem(each);
+        storage().removeItem(key);
+        trouble = null;
+        locked = false;
       } catch {
         trouble = 'not-saved';
       }
+      saved = empty;
       announce();
-    },
-    /** The text that couldn't be read, so the learner can keep it. */
-    unreadable(): string | null {
-      try {
-        return storage().getItem(`${key}-unreadable`);
-      } catch {
-        return null;
-      }
     },
   };
 }
@@ -156,6 +224,7 @@ export function finish(run: Run, at: string) {
       at,
       helped: helped(run),
       wrong: log.filter((entry) => entry.reply.is === 'wrong').length,
+      commands: commandsUsed(run),
     };
     return {
       ...discard(ticket)(saved),
@@ -163,4 +232,12 @@ export function finish(run: Run, at: string) {
       writeUps: [...saved.writeUps, { ticket, round, at, what, ...rest }],
     };
   };
+}
+
+/** Changes the words of a write-up that's already in the Notebook. */
+export function rewrite(at: string, words: Pick<SavedWriteUp, 'what' | 'fix' | 'prevent'>) {
+  return (saved: Saved): Saved => ({
+    ...saved,
+    writeUps: saved.writeUps.map((each) => (each.at === at ? { ...each, ...words } : each)),
+  });
 }
