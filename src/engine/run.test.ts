@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest';
+import { ticket } from '../tickets/site-wont-open';
+import { next } from './moves';
+import {
+  checkOf,
+  type Event,
+  goals,
+  helped,
+  known,
+  play,
+  type Reply,
+  type Run,
+  same,
+  start,
+  stepState,
+} from './run';
+
+/** Plays a list of events, and returns the run and the last reply. */
+function doing(run: Run, ...events: Event[]): Run {
+  return events.reduce((each, event) => play(ticket, each, event), run);
+}
+const reply = (run: Run): Reply | undefined => run.log.at(-1)?.reply;
+const check = (id: string): Event => ({ do: 'act', action: checkOf(ticket, id).action });
+const type = (command: string, on = 'caller'): Event => ({
+  do: 'act',
+  action: { do: 'run', on, command },
+  typed: true,
+});
+const ask = (question: string): Event => ({ do: 'ask', question });
+const prove: Event[] = ticket.goal.map(({ action }) => ({ do: 'act', action }));
+
+const guided = start(ticket, 'old-record', 'guided');
+const found = doing(guided, check('lookup'), check('server-list'), check('ask-server'));
+const named = doing(found, {
+  do: 'name',
+  cause: 'old-record',
+  proof: ['sent-to-old', 'server-old'],
+});
+
+describe('checks and notes', () => {
+  it('works a fact out from two others, once both are known', () => {
+    expect(known(doing(guided, check('lookup')))).toEqual(['answer-old']);
+    expect(known(doing(guided, check('lookup'), check('server-list')))).toEqual([
+      'answer-old',
+      'moved',
+      'sent-to-old',
+    ]);
+  });
+
+  it('teaches the same fact from a different command', () => {
+    const typed = doing(guided, type('ping lms.centre.test'));
+    expect(known(typed)).toEqual(['answer-old']);
+  });
+
+  it('takes no second answer to one question', () => {
+    const once = doing(guided, ask('who'));
+    expect(doing(once, ask('who'))).toBe(once);
+  });
+
+  it('keeps each note once, tied to the output it came from', () => {
+    const twice = doing(guided, check('server-list'), check('lookup'), check('lookup'));
+    expect(twice.notes.map((note) => note.entry)).toEqual([0, 1, 1]);
+  });
+});
+
+describe('marking a step', () => {
+  it('asks for evidence, and points at a check that would settle it', () => {
+    const run = doing(guided, { do: 'mark', step: 'network', as: 'working' });
+    expect(reply(run)).toEqual({ is: 'no-evidence', try: 'other-site' });
+    expect(run.marks).toEqual({});
+  });
+
+  it('says so when a note disagrees', () => {
+    const run = doing(found, { do: 'mark', step: 'dns', as: 'working' });
+    expect(reply(run)).toEqual({ is: 'no-evidence', against: 'sent-to-old' });
+  });
+
+  it('is allowed without evidence on your own, and remembered', () => {
+    const run = doing(start(ticket, 'outside-dns', 'solo'), {
+      do: 'mark',
+      step: 'network',
+      as: 'broken',
+    });
+    expect(reply(run)).toEqual({ is: 'marked', backed: false });
+    expect(run.marks).toEqual({ network: 'broken' });
+  });
+
+  it('can be taken back', () => {
+    const run = doing(found, { do: 'mark', step: 'dns', as: 'broken' });
+    expect(doing(run, { do: 'mark', step: 'dns', as: null }).marks).toEqual({});
+  });
+});
+
+describe('naming the cause', () => {
+  it('gives the reason a wrong one doesn’t fit, and the notes that say so', () => {
+    const run = doing(found, { do: 'name', cause: 'stale-own-entry', proof: ['server-old'] });
+    expect(reply(run)).toMatchObject({ is: 'wrong', facts: ['server-old'] });
+    expect(run.named).toBeNull();
+  });
+
+  it('asks for proof when the evidence is thin', () => {
+    const run = doing(found, { do: 'name', cause: 'old-record', proof: ['server-old'] });
+    expect(reply(run)?.is).toBe('thin');
+    expect(run.named).toBeNull();
+  });
+
+  it('gives nothing away without evidence, or with everything ticked', () => {
+    for (const proof of [[], ['not-a-note'], [...known(found), 'a']]) {
+      const run = doing(doing(found, ask('who')), { do: 'name', cause: 'site-down', proof });
+      expect(run.named).toBeNull();
+    }
+    const all = doing(found, ask('who'), ask('when'));
+    expect(reply(doing(all, { do: 'name', cause: 'site-down', proof: known(all) }))?.is).toBe(
+      'no-proof',
+    );
+  });
+
+  it('unlocks fixes, and nothing else does', () => {
+    expect(reply(doing(found, { do: 'fix', fix: 'update-record' }))?.is).toBe('locked');
+    expect(reply(doing(named, { do: 'fix', fix: 'update-record' }))?.is).toBe('fixed');
+  });
+});
+
+describe('fixing and closing', () => {
+  const half = doing(named, { do: 'fix', fix: 'update-record' });
+  const both = doing(half, { do: 'fix', fix: 'clear-saved' });
+
+  it('keeps the surprise: the first fix isn’t enough for the caller', () => {
+    expect(goals(ticket, half)).toEqual(['not run', 'not run']);
+    expect(goals(ticket, doing(half, ...prove))).toEqual(['failing', 'passing']);
+    expect(next(ticket, doing(half, ...prove))).toEqual({ move: 'fix', fix: 'clear-saved' });
+  });
+
+  it('closes only after the failed check is run again', () => {
+    expect(reply(doing(both, { do: 'close' }))?.is).toBe('not-proven');
+    const closed = doing(both, ...prove, { do: 'close' });
+    expect(closed.closed).toBe(true);
+    expect(stepState(ticket, closed, 'dns')).toBe('working');
+  });
+
+  it('forgets a pass when something changes afterwards', () => {
+    const run = doing(both, ...prove);
+    const entry = run.fixes[0]?.entry ?? -1;
+    expect(goals(ticket, doing(run, { do: 'undo', entry }))).toEqual(['not run', 'not run']);
+  });
+
+  it('won’t close with a harmful fix in place, until it’s undone', () => {
+    const risky = doing(named, { do: 'fix', fix: 'add-own-entry' }, ...prove);
+    expect(goals(ticket, risky)[0]).toBe('passing');
+    expect(reply(doing(risky, { do: 'close' }))).toEqual({ is: 'harm', fix: 'add-own-entry' });
+
+    const entry = risky.fixes[0]?.entry ?? -1;
+    const undone = doing(risky, { do: 'undo', entry });
+    expect(same(undone.world, named.world)).toBe(true);
+    const mended = doing(
+      undone,
+      { do: 'fix', fix: 'update-record' },
+      { do: 'fix', fix: 'clear-saved' },
+      ...prove,
+      { do: 'close' },
+    );
+    expect(mended.closed).toBe(true);
+  });
+
+  it('undoes one fix and leaves a later one in place', () => {
+    const run = doing(both, { do: 'undo', entry: half.fixes[0]?.entry ?? -1 });
+    expect(run.fixes.map((each) => each.fix)).toEqual(['clear-saved']);
+    expect(run.world.machines?.caller?.dnsCache).toBeUndefined();
+    expect(run.world.dnsServers?.['10.20.0.10']?.records['lms.centre.test']?.addresses).toEqual([
+      '10.20.4.15',
+    ]);
+  });
+});
+
+describe('typed fixes', () => {
+  it('are held until the cause is named', () => {
+    const run = doing(found, type('ipconfig /flushdns'));
+    expect(reply(run)?.is).toBe('held');
+    expect(run.world).toBe(found.world);
+  });
+
+  it('count as the ticket’s own fix when they do the same thing', () => {
+    const run = doing(
+      named,
+      type('Remove-DnsServerResourceRecord centre.test lms A -Force', 'dns01'),
+      type('Add-DnsServerResourceRecordA centre.test lms -IPv4 10.20.4.32', 'dns01'),
+      type('Clear-DnsClientCache'),
+    );
+    expect(run.fixes.map((each) => each.fix)).toEqual(['update-record', 'clear-saved']);
+  });
+});
+
+describe('a saved run', () => {
+  it('can be loaded halfway through and finished', () => {
+    const loaded = JSON.parse(JSON.stringify(named)) as Run;
+    expect(loaded).toEqual(named);
+    const done = doing(
+      loaded,
+      { do: 'fix', fix: 'update-record' },
+      { do: 'fix', fix: 'clear-saved' },
+      ...prove,
+      { do: 'close' },
+      { do: 'write', writeUp: { cause: 'a', fix: 'b', prevent: 'c', ticked: [0] } },
+    );
+    expect(done.writeUp?.ticked).toEqual([0]);
+  });
+});
+
+describe('hints', () => {
+  it('go one level further each time, and start again on a new move', () => {
+    const levels = (run: Run) =>
+      run.log.flatMap(({ reply: r }) => (r.is === 'hinted' ? [r.level] : []));
+    const run = doing(guided, { do: 'hint' }, { do: 'hint' }, { do: 'hint' }, { do: 'hint' });
+    expect(levels(run)).toEqual([1, 2, 3, 3]);
+    expect(levels(doing(run, ask('who'), { do: 'hint' }))).toEqual([1, 2, 3, 3, 1]);
+    expect(helped(run)).toBe(true);
+    expect(helped(guided)).toBe(false);
+  });
+
+  it.each(ticket.causes)('lead all the way to the end: $round', ({ id }) => {
+    let run = start(ticket, id, 'hints');
+    for (let i = 0; i < 40 && !run.closed; i++) {
+      const move = next(ticket, run);
+      const event: Event | undefined =
+        move.move === 'ask'
+          ? ask(move.question)
+          : move.move === 'check'
+            ? check(move.check)
+            : move.move === 'mark'
+              ? { do: 'mark', step: move.step, as: move.as }
+              : move.move === 'name'
+                ? {
+                    do: 'name',
+                    cause: id,
+                    proof: ticket.causes.find((cause) => cause.id === id)?.provenBy[0] ?? [],
+                  }
+                : move.move === 'fix'
+                  ? { do: 'fix', fix: move.fix }
+                  : move.move === 'prove'
+                    ? prove[move.goal]
+                    : { do: 'close' };
+      run = doing(run, event as Event);
+    }
+    expect(run.closed).toBe(true);
+  });
+});

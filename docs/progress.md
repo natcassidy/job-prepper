@@ -2,13 +2,13 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** the empty app runs, and checks itself on every pull request.
-**Next:** Session 2.
+**Now:** the first ticket can be played from start to finish in code, in all three rounds. There's no screen for it yet.
+**Next:** Session 3.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
 | 1 | Foundation | Done, 2026-12-24, [PR 1](https://github.com/natcassidy/job-prepper/pull/1) | Open the empty app |
-| 2 | Engine | Not started | Nothing new to see |
+| 2 | Engine | Done, 2026-12-24, [PR 2](https://github.com/natcassidy/job-prepper/pull/2) | Nothing new to see |
 | 3 | First playable ticket | Not started | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Not started | Play the first ticket in all three rounds |
 | 5 | The classroom | Not started | Play the projector ticket |
@@ -29,9 +29,9 @@ Briefs are in `docs/sessions/`.
 
 ## Notes for the next session
 
-- The ticket format in `docs/reference/` has been tested. The engine that tested it was thrown away, so session 2 writes the real one from the rules in `docs/architecture.md`.
-- `npm run walk` doesn't exist yet. Session 2 adds it, and adds it to `check` in `package.json`.
-- The lint rule that keeps React and `ui/` out of `engine/`, `world/` and `tickets/` is already in `biome.json`. It covers imports only, so session 2 still has to stop those folders using the page (`window`, `document`).
+- The engine is `play(ticket, run, event)`. `src/engine/moves.ts` says what a guided learner should do next.
+- `npm run walk` plays every ticket in every round and tries to break it. It's part of `check`.
+- Add a command, a thing or a ticket by adding a file. Nothing keeps a central list.
 - Session 3: replace the "still being built" line on Today with Start, add `#ticket/<id>` to `src/ui/route.ts`, and build on `src/ui/parts/Chain.tsx`.
 - `npm run e2e` saves a picture of every screen, at both widths and in both themes, in `test-results/screens/`.
 

@@ -23,7 +23,7 @@
 
 The caller, the chain, three causes, the facts already checked, and what still needs checking. It doesn't give you every line of text. Writing the caller, the checks and the explanations is **your call**, within the quality bar below. So is replacing a cause with a better one, if you log it.
 
-`docs/reference/site-wont-open.ts` (later `src/tickets/`) shows how much detail a finished ticket needs.
+`src/tickets/site-wont-open.ts` shows how much detail a finished ticket needs.
 
 ## Quality bar
 

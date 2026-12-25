@@ -1,10 +1,28 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!docs", "!.claude", "!**/*.md"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "single" } },
-  "css": { "parser": { "cssModules": true } },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!docs", "!.claude", "!**/*.md"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "css": {
+    "parser": {
+      "cssModules": true
+    }
+  },
   "overrides": [
     {
       "includes": ["src/engine/**", "src/world/**", "src/tickets/**"],
@@ -27,6 +45,21 @@
                     "message": "The engine, world and tickets stay free of the interface."
                   }
                 ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "The engine, world and tickets never touch the page.",
+                  "document": "The engine, world and tickets never touch the page.",
+                  "localStorage": "The engine, world and tickets never touch the page.",
+                  "sessionStorage": "The engine, world and tickets never touch the page.",
+                  "navigator": "The engine, world and tickets never touch the page.",
+                  "location": "The engine, world and tickets never touch the page.",
+                  "history": "The engine, world and tickets never touch the page.",
+                  "fetch": "The engine, world and tickets never touch the page."
+                }
               }
             }
           }

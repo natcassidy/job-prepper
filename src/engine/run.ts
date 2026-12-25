@@ -1,0 +1,437 @@
+import { perform } from '../world/perform';
+import type {
+  Action,
+  Cause,
+  Check,
+  Observation,
+  Round,
+  Show,
+  StepState,
+  Ticket,
+  World,
+} from './contract';
+import { fact, matches, teach, workOut } from './learn';
+import { hint } from './moves';
+
+/**
+ * One play-through of a ticket: a plain object, saved as JSON after every event, and a reducer that
+ * turns an event into the next one. Nothing here changes the run or the world it was given.
+ */
+export interface Run {
+  ticket: string;
+  cause: string;
+  round: Round;
+  stage: Stage;
+  step: string; // the open step in the chain
+  world: World;
+  log: Entry[]; // everything the learner did, in order, and what came back
+  notes: Note[];
+  marks: Record<string, StepState>;
+  named: { proof: string[] } | null; // set once the cause is named and proven
+  fixes: Applied[]; // changes that are in place now, oldest first
+  changedAt: number; // the log's length when the world last changed
+  hint: { about: string; level: Level } | null;
+  closed: boolean;
+  writeUp: WriteUp | null;
+}
+
+export type Stage = 'ask' | 'check' | 'fix' | 'write';
+export type Level = 1 | 2 | 3;
+
+/** One thing in the learner's notes, and the log entry it came from. */
+export interface Note {
+  fact: string;
+  entry: number;
+}
+
+export interface Applied {
+  entry: number; // its place in the log, which names it for undo
+  fix?: string; // missing when it was typed and isn't one of the ticket's own
+  actions: Action[];
+  before: World;
+}
+
+export interface WriteUp {
+  cause: string;
+  fix: string;
+  prevent: string;
+  ticked: number[]; // which points of the model answer the learner says they covered
+}
+
+export type Event =
+  | { do: 'go'; stage: Stage }
+  | { do: 'open'; step: string }
+  | { do: 'ask'; question: string }
+  | { do: 'act'; action: Action; typed?: true }
+  | { do: 'mark'; step: string; as: StepState | null }
+  | { do: 'name'; cause: string; proof: string[] }
+  | { do: 'fix'; fix: string }
+  | { do: 'undo'; entry: number }
+  | { do: 'hint' }
+  | { do: 'close' }
+  | { do: 'write'; writeUp: WriteUp };
+
+/** What came back. The interface turns these into words. */
+export type Reply =
+  | { is: 'answered'; says: string; fresh: string[] }
+  | { is: 'shown'; fresh: string[] }
+  | { is: 'held' } // typed something that changes things before naming the cause
+  | { is: 'marked'; backed: boolean }
+  | { is: 'no-evidence'; try?: string; against?: string } // a check to try, or a note that disagrees
+  | { is: 'no-proof' }
+  | { is: 'thin'; try?: string }
+  | { is: 'wrong'; says: string; facts: string[] } // the notes that rule it out
+  | { is: 'named' }
+  | { is: 'locked' }
+  | { is: 'fixed'; fresh: string[] }
+  | { is: 'undone' }
+  | { is: 'hinted'; level: Level; says: string }
+  | { is: 'not-proven' }
+  | { is: 'harm'; fix: string }
+  | { is: 'closed' }
+  | { is: 'written' };
+
+export interface Entry {
+  event: Event;
+  reply: Reply;
+  shown: Shown[]; // what appeared. Empty for anything that isn't an action
+}
+
+export interface Shown {
+  action: Action;
+  show: Show;
+  observed: Observation[];
+  facts: string[]; // everything it proves, new or not
+  known: boolean; // false when the console didn't have the command
+  note?: string; // one line from us
+}
+
+/** More than this and picking evidence would stop being a choice. */
+export const mostProof = 3;
+
+export function start(ticket: Ticket, cause: string, round: Round): Run {
+  return {
+    ticket: ticket.id,
+    cause,
+    round,
+    stage: 'ask',
+    step: ticket.steps[0]?.id ?? '',
+    world: broken(ticket, causeOf(ticket, cause)),
+    log: [],
+    notes: [],
+    marks: {},
+    named: null,
+    fixes: [],
+    changedAt: 0,
+    hint: null,
+    closed: false,
+    writeUp: null,
+  };
+}
+
+/** The healthy world with one cause's fault in it. */
+export function broken(ticket: Ticket, cause: Cause): World {
+  const world = structuredClone(ticket.healthy);
+  cause.change(world);
+  return world;
+}
+
+/** The next run. An event that makes no sense here returns the same object. */
+export function play(ticket: Ticket, run: Run, event: Event): Run {
+  if (event.do === 'write') {
+    if (!run.closed) return run;
+    return add({ ...run, writeUp: event.writeUp }, event, { is: 'written' });
+  }
+  if (run.closed) return run;
+
+  switch (event.do) {
+    case 'go':
+      return event.stage === 'write' ? run : { ...run, stage: event.stage };
+    case 'open':
+      return stepOf(ticket, event.step) ? { ...run, step: event.step } : run;
+    case 'ask':
+      return ask(ticket, run, event);
+    case 'act':
+      return act(ticket, run, event);
+    case 'mark':
+      return mark(ticket, run, event);
+    case 'name':
+      return name(ticket, run, event);
+    case 'fix':
+      return fix(ticket, run, event);
+    case 'undo':
+      return undo(run, event);
+    case 'hint': {
+      const next = hint(ticket, run);
+      return add({ ...run, hint: next }, event, {
+        is: 'hinted',
+        level: next.level,
+        says: next.says,
+      });
+    }
+    case 'close':
+      return close(ticket, run, event);
+  }
+}
+
+type Of<Kind extends Event['do']> = Extract<Event, { do: Kind }>;
+
+function ask(ticket: Ticket, run: Run, event: Of<'ask'>): Run {
+  const answer = causeOf(ticket, run.cause).answers[event.question];
+  if (!answer || asked(run).includes(event.question)) return run;
+  const given = answer.facts ?? [];
+  const facts = [...given, ...workOut(ticket, given, known(run))];
+  const fresh = unknown(run, facts);
+  return note(add(run, event, { is: 'answered', says: answer.says, fresh }), fresh);
+}
+
+function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
+  const done = perform(run.world, event.action);
+  if (done.changed && !run.named) return add(run, event, { is: 'held' });
+
+  const shown = [show(ticket, run, event.action, done)];
+  const fresh = unknown(run, shown[0]?.facts ?? []);
+  if (!done.changed) return note(add(run, event, { is: 'shown', fresh }, shown), fresh);
+
+  const change = { entry: run.log.length, actions: [event.action], before: run.world };
+  const next = add({ ...run, world: done.world }, event, { is: 'fixed', fresh }, shown);
+  return note(
+    {
+      ...next,
+      changedAt: next.log.length,
+      fixes: recognise(ticket, [...run.fixes, change], done.world),
+    },
+    fresh,
+  );
+}
+
+function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
+  const step = stepOf(ticket, event.step);
+  if (!step) return run;
+  if (event.as === null) {
+    const { [event.step]: _, ...marks } = run.marks;
+    return add({ ...run, marks }, event, { is: 'marked', backed: true });
+  }
+  const says = known(run)
+    .map((id) => fact(ticket, id))
+    .filter((each) => each.shows?.step === step.id);
+  const backed = says.some((each) => each.shows?.state === event.as);
+  if (!backed && run.round !== 'solo') {
+    const against = says[0]?.id;
+    const settles = settling(ticket, run, step.checks);
+    return add(run, event, {
+      is: 'no-evidence',
+      ...(against ? { against } : settles && { try: settles }),
+    });
+  }
+  const marks = { ...run.marks, [step.id]: event.as };
+  return add({ ...run, marks }, event, { is: 'marked', backed });
+}
+
+/** A check that would settle one of these steps, if it hasn't been run yet. */
+function settling(ticket: Ticket, run: Run, checks: Check[]): string | undefined {
+  const start = broken(ticket, causeOf(ticket, run.cause));
+  return checks.find((check) => {
+    const facts = teach(ticket, perform(start, check.action).observed, known(run));
+    return facts.some((id) => !known(run).includes(id) && fact(ticket, id).shows);
+  })?.id;
+}
+
+function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
+  if (run.named) return run;
+  const cause = causeOf(ticket, run.cause);
+  const proof = [...new Set(event.proof)].filter((id) => known(run).includes(id));
+  if (proof.length === 0 || proof.length > mostProof) return add(run, event, { is: 'no-proof' });
+
+  if (event.cause !== cause.id) {
+    const reason = cause.notThese[event.cause];
+    if (!reason) return run;
+    const facts = reason.facts.filter((id) => known(run).includes(id));
+    return add(run, event, { is: 'wrong', says: reason.says, facts });
+  }
+  if (!cause.provenBy.some((set) => set.every((id) => proof.includes(id)))) {
+    const missing = cause.path.find(
+      (move) => 'check' in move && !checked(ticket, run, checkOf(ticket, move.check)),
+    );
+    return add(run, event, {
+      is: 'thin',
+      ...(missing && 'check' in missing && { try: missing.check }),
+    });
+  }
+  return { ...add({ ...run, named: { proof } }, event, { is: 'named' }), stage: 'fix' };
+}
+
+function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
+  const chosen = ticket.fixes.find((each) => each.id === event.fix);
+  if (!chosen || run.fixes.some((each) => each.fix === chosen.id)) return run;
+  if (!run.named) return add(run, event, { is: 'locked' });
+
+  let world = run.world;
+  let learned: string[] = [];
+  const shown = chosen.actions.map((action) => {
+    const done = perform(world, action);
+    world = done.world;
+    const one = show(ticket, run, action, done);
+    learned = [...learned, ...one.facts];
+    return one;
+  });
+  const fresh = unknown(run, learned);
+  const next = add({ ...run, world }, event, { is: 'fixed', fresh }, shown);
+  const change = {
+    entry: run.log.length,
+    fix: chosen.id,
+    actions: chosen.actions,
+    before: run.world,
+  };
+  return note({ ...next, changedAt: next.log.length, fixes: [...run.fixes, change] }, fresh);
+}
+
+/** Goes back to the world before one change, then makes the later ones again. */
+function undo(run: Run, event: Of<'undo'>): Run {
+  const at = run.fixes.findIndex((each) => each.entry === event.entry);
+  const gone = run.fixes[at];
+  if (!gone) return run;
+  let world = gone.before;
+  const later = run.fixes.slice(at + 1).map((each) => {
+    const before = world;
+    for (const action of each.actions) world = perform(world, action).world;
+    return { ...each, before };
+  });
+  const next = add({ ...run, world }, event, { is: 'undone' });
+  return { ...next, changedAt: next.log.length, fixes: [...run.fixes.slice(0, at), ...later] };
+}
+
+function close(ticket: Ticket, run: Run, event: Of<'close'>): Run {
+  if (!run.named) return add(run, event, { is: 'locked' });
+  const harmful = harm(ticket, run);
+  if (harmful) return add(run, event, { is: 'harm', fix: harmful });
+  if (goals(ticket, run).some((state) => state !== 'passing')) {
+    return add(run, event, { is: 'not-proven' });
+  }
+  return { ...add(run, event, { is: 'closed' }), closed: true, stage: 'write' };
+}
+
+/**
+ * A typed change that does the same as one of the ticket's own fixes counts as that fix, even when
+ * it took a few commands. That's how a harmful one is still caught.
+ */
+function recognise(ticket: Ticket, fixes: Applied[], world: World): Applied[] {
+  let first = fixes.length;
+  while (first > 0 && !fixes[first - 1]?.fix) first--;
+  for (let at = first; at < fixes.length; at++) {
+    const from = fixes[at];
+    if (!from) break;
+    const match = ticket.fixes.find((each) => {
+      const after = each.actions.reduce((w, action) => perform(w, action).world, from.before);
+      return same(after, world);
+    });
+    if (match) {
+      const actions = fixes.slice(at).flatMap((each) => each.actions);
+      return [...fixes.slice(0, at), { ...from, fix: match.id, actions }];
+    }
+  }
+  return fixes;
+}
+
+/** Equal as plain data, whatever order the keys are in. */
+export function same(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((key) =>
+    same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  );
+}
+
+function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof perform>): Shown {
+  return {
+    action,
+    show: done.show,
+    observed: done.observed,
+    facts: teach(ticket, done.observed, known(run)),
+    known: done.known,
+    ...(done.note && { note: done.note }),
+  };
+}
+
+function add(run: Run, event: Event, reply: Reply, shown: Shown[] = []): Run {
+  return { ...run, log: [...run.log, { event, reply, shown }] };
+}
+
+/** Puts facts in the notes, tied to the log entry that was just added. */
+function note(run: Run, facts: string[]): Run {
+  const entry = run.log.length - 1;
+  return { ...run, notes: [...run.notes, ...facts.map((id) => ({ fact: id, entry }))] };
+}
+
+// Reading a run
+
+export function known(run: Run): string[] {
+  return run.notes.map((each) => each.fact);
+}
+
+function unknown(run: Run, facts: string[]): string[] {
+  return [...new Set(facts)].filter((id) => !known(run).includes(id));
+}
+
+export function asked(run: Run): string[] {
+  return run.log.flatMap(({ event, reply }) =>
+    event.do === 'ask' && reply.is === 'answered' ? [event.question] : [],
+  );
+}
+
+export function causeOf(ticket: Ticket, id: string): Cause {
+  const found = ticket.causes.find((cause) => cause.id === id);
+  if (!found) throw new Error(`${ticket.id} has no such cause`);
+  return found;
+}
+
+export function checkOf(ticket: Ticket, id: string): Check {
+  const found = ticket.steps.flatMap((step) => step.checks).find((check) => check.id === id);
+  if (!found) throw new Error(`${ticket.id} has no check called ${id}`);
+  return found;
+}
+
+export function stepOf(ticket: Ticket, id: string) {
+  return ticket.steps.find((step) => step.id === id);
+}
+
+/** True once a check's lesson is known, whether by its button or by an equivalent command. */
+export function checked(ticket: Ticket, run: Run, check: Check): boolean {
+  if (ran(run, check.action)) return true;
+  const start = broken(ticket, causeOf(ticket, run.cause));
+  const facts = teach(ticket, perform(start, check.action).observed, []);
+  return facts.length > 0 && facts.every((id) => known(run).includes(id));
+}
+
+export function ran(run: Run, action: Action): boolean {
+  return run.log.some((entry) => entry.shown.some((one) => same(one.action, action)));
+}
+
+export type GoalState = 'not run' | 'failing' | 'passing';
+
+/** How each goal stands, going only by what the learner ran since the world last changed. */
+export function goals(ticket: Ticket, run: Run): GoalState[] {
+  const since = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
+  return ticket.goal.map(({ action, expect }) => {
+    if (since.some((one) => one.observed.some((seen) => matches(expect, seen)))) return 'passing';
+    return since.some((one) => same(one.action, action)) ? 'failing' : 'not run';
+  });
+}
+
+/** A fix that's in place and shouldn't be, if there is one. */
+export function harm(ticket: Ticket, run: Run): string | undefined {
+  return run.fixes
+    .map((each) => ticket.fixes.find(({ id }) => id === each.fix))
+    .find((each) => each?.harm)?.id;
+}
+
+/** What the chain shows for a step. Everything is live once the fix is proven. */
+export function stepState(ticket: Ticket, run: Run, step: string): StepState | 'unknown' {
+  const proven = run.named && goals(ticket, run).every((state) => state === 'passing');
+  return run.closed || proven ? 'working' : (run.marks[step] ?? 'unknown');
+}
+
+/** True when any hint was used, which turns “Done alone” into “Done with help”. */
+export function helped(run: Run): boolean {
+  return run.log.some((entry) => entry.reply.is === 'hinted');
+}

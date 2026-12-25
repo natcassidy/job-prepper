@@ -4,9 +4,9 @@ Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
 
 A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it. Twelve tickets cover servers, networks, accounts, backups and classroom equipment.
 
-**Where it's at:** the empty app runs. There are no tickets to play yet. See [progress](docs/progress.md).
+**Where it's at:** the engine works, and the first ticket has been played by tests. There's no screen to play it on yet. See [progress](docs/progress.md).
 
-> **Spoilers:** `docs/tickets/`, `docs/reference/` and `src/tickets/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
+> **Spoilers:** `docs/tickets/`, `src/tickets/` and the tests in `src/engine/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
 
 ## Running it
 
@@ -23,7 +23,7 @@ Open the address it prints. To check your copy:
 npm run check
 ```
 
-That runs the types, lint, unit tests and build. The browser tests need a browser, which you download once:
+That runs the types, lint, unit tests, a walk through every ticket, and the build. The browser tests need a browser, which you download once:
 
 ```bash
 npx playwright install chromium

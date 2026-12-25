@@ -1,0 +1,169 @@
+import type { StepState, Ticket } from './contract';
+import { fact } from './learn';
+import {
+  asked,
+  causeOf,
+  checked,
+  checkOf,
+  goals,
+  harm,
+  known,
+  type Level,
+  type Run,
+  stepOf,
+} from './run';
+
+/** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
+export type Next =
+  | { move: 'ask'; question: string }
+  | { move: 'check'; step: string; check: string }
+  | { move: 'mark'; step: string; as: StepState }
+  | { move: 'name' }
+  | { move: 'fix'; fix: string }
+  | { move: 'undo'; entry: number; fix?: string }
+  | { move: 'prove'; goal: number }
+  | { move: 'close' }
+  | { move: 'write' };
+
+export function next(ticket: Ticket, run: Run): Next {
+  if (run.closed) return { move: 'write' };
+  return run.named ? afterNaming(ticket, run) : beforeNaming(ticket, run);
+}
+
+function beforeNaming(ticket: Ticket, run: Run): Next {
+  for (const move of causeOf(ticket, run.cause).path) {
+    if ('ask' in move) {
+      if (!asked(run).includes(move.ask)) return { move: 'ask', question: move.ask };
+    } else if ('check' in move) {
+      if (!checked(ticket, run, checkOf(ticket, move.check))) {
+        const step = ticket.steps.find((each) => each.checks.some(({ id }) => id === move.check));
+        return { move: 'check', step: step?.id ?? '', check: move.check };
+      }
+    } else if (run.marks[move.mark] !== move.as) {
+      return { move: 'mark', step: move.mark, as: move.as };
+    }
+  }
+  return { move: 'name' };
+}
+
+function afterNaming(ticket: Ticket, run: Run): Next {
+  const harmful = harm(ticket, run);
+  const bad = harmful && run.fixes.find((each) => each.fix === harmful);
+  if (bad) return { move: 'undo', entry: bad.entry, fix: harmful };
+
+  const states = goals(ticket, run);
+  if (states.every((state) => state === 'passing')) return { move: 'close' };
+
+  const inPlace = run.fixes.map((each) => each.fix);
+  const notRun = states.indexOf('not run');
+  if (inPlace.length > 0 && notRun >= 0) return { move: 'prove', goal: notRun };
+
+  // Something still fails. Carry on with the solution that's furthest along.
+  const left = causeOf(ticket, run.cause)
+    .solvedBy.map((fixes) => fixes.filter((id) => !inPlace.includes(id)))
+    .sort((a, b) => a.length - b.length);
+  const [fix] = left[0] ?? [];
+  if (fix) return { move: 'fix', fix };
+
+  // Every part of the solution is in, so something else that was changed is in the way.
+  const solution = causeOf(ticket, run.cause).solvedBy.flat();
+  const extra = run.fixes.findLast((each) => !each.fix || !solution.includes(each.fix));
+  if (extra) return { move: 'undo', entry: extra.entry, ...(extra.fix && { fix: extra.fix }) };
+  return { move: 'prove', goal: Math.max(0, states.indexOf('failing')) };
+}
+
+/** One level further on the same move, or back to the first level when the move is new. */
+export function hint(ticket: Ticket, run: Run): { about: string; level: Level; says: string } {
+  const move = next(ticket, run);
+  const about = JSON.stringify(move);
+  const level = run.hint?.about === about ? (Math.min(3, run.hint.level + 1) as Level) : 1;
+  return { about, level, says: words(ticket, run, move)[level - 1] ?? '' };
+}
+
+/** A nudge, something narrower, then the exact move. */
+function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
+  const cause = causeOf(ticket, run.cause);
+  switch (move.move) {
+    case 'ask': {
+      const text = ticket.questions.find(({ id }) => id === move.question)?.text;
+      return [
+        `${ticket.caller.name} knows more than you’ve asked about.`,
+        'One question you haven’t asked would narrow this down.',
+        `Ask: “${text}”`,
+      ];
+    }
+    case 'check': {
+      const step = stepOf(ticket, move.step);
+      const check = checkOf(ticket, move.check);
+      const begun = step?.checks.some((each) => checked(ticket, run, each));
+      return [
+        begun
+          ? `There’s more to find out about “${step?.label}”.`
+          : `You haven’t tested “${step?.label}” yet.`,
+        check.hint ?? check.why,
+        exactly(check.label, check.action),
+      ];
+    }
+    case 'mark': {
+      const label = stepOf(ticket, move.step)?.label;
+      const proof = known(run).find((id) => {
+        const { shows } = fact(ticket, id);
+        return shows?.step === move.step && shows.state === move.as;
+      });
+      const because = proof ? ` Your notes say: ${fact(ticket, proof).note}.` : '';
+      return [
+        'Your notes already settle one of the steps.',
+        `Look at “${label}” again. What do your notes say about it?`,
+        `Mark “${label}” as ${move.as}.${because}`,
+      ];
+    }
+    case 'name': {
+      const proof = cause.provenBy.find((set) => set.every((id) => known(run).includes(id)));
+      const notes = (proof ?? []).map((id) => fact(ticket, id).note);
+      return [
+        'You have enough to name the cause.',
+        `What would explain this? ${notes.join('. ')}.`,
+        `The cause is: ${cause.label}.`,
+      ];
+    }
+    case 'fix': {
+      const fix = ticket.fixes.find(({ id }) => id === move.fix);
+      const soFar = cause.notYet?.find(({ after }) => run.fixes.some((each) => each.fix === after));
+      return [
+        soFar
+          ? 'That was part of it. Something is still out of date.'
+          : 'Choose the change that corrects what you found, and nothing else.',
+        soFar?.says ?? `It has to put this right: ${cause.label}.`,
+        `Choose “${fix?.label}”.`,
+      ];
+    }
+    case 'undo': {
+      const fix = ticket.fixes.find(({ id }) => id === move.fix);
+      return [
+        'Something you changed shouldn’t stay that way.',
+        fix?.harm ?? 'One of your changes isn’t part of the answer.',
+        fix ? `Undo “${fix.label}”.` : 'Undo your last change.',
+      ];
+    }
+    case 'prove': {
+      const goal = ticket.goal[move.goal];
+      return [
+        'A fix isn’t finished until you’ve seen it work.',
+        'Run the check that failed at the start again.',
+        goal ? exactly(goal.label, goal.action) : '',
+      ];
+    }
+    case 'close':
+      return ['It works.', 'Everything you needed to see again has passed.', 'Close the ticket.'];
+    case 'write':
+      return [
+        'Say what was wrong, in words the caller would follow.',
+        'Name the broken step, what you changed, and one change that would stop it happening again.',
+        'Save what you have, then compare it with the model answer.',
+      ];
+  }
+}
+
+function exactly(label: string, action: { do: string; command?: string }): string {
+  return action.do === 'run' ? `${label}: ${action.command}` : `${label}.`;
+}
