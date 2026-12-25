@@ -7,6 +7,8 @@ import styles from './ticket.module.css';
 const windows: Record<string, string> = {
   firewall: 'Windows Defender Firewall',
   'site log': 'The site’s own log',
+  cable: 'Where its network cable goes',
+  restart: 'Turn it off at the wall and on again, and have Priya sign in',
 };
 
 /**
@@ -36,6 +38,9 @@ export function Places() {
       run.world.links?.[site]
         ? 'The certificate the site shows'
         : machine?.vpn && `The certificate that ${site} shows`,
+    // Only support signs in on servers.
+    windows: (who) =>
+      machine?.services?.W32Time ? `Ask ${capital(who)} to sign in to Windows` : undefined,
   };
 
   return (
@@ -46,7 +51,7 @@ export function Places() {
           open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
         )}
         {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {['link', 'certificate', 'sign-in'].flatMap((kind) =>
+        {['windows', 'link', 'certificate', 'sign-in'].flatMap((kind) =>
           onAny(kind).flatMap((site) => {
             const label = labels[kind]?.(site);
             return label ? [open(`${on}/${kind}/${site}`, label)] : [];
@@ -58,6 +63,8 @@ export function Places() {
     </fieldset>
   );
 }
+
+const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
 function places(ticket: Ticket) {
   const looks = [...ticket.steps.flatMap((step) => step.checks), ...ticket.goal].flatMap(

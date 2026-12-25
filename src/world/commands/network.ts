@@ -1,6 +1,6 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { dnsServers, plugged } from '../names';
+import { clean, dnsServers, plugged } from '../names';
 import { list } from '../powershell/format';
 import { answering, isInside, resolve } from '../vpn';
 import { answers, forget, savedAnswers, servers } from './dns';
@@ -255,7 +255,12 @@ function isAddress(text: string): boolean {
 function reach(world: World, on: string, machine: Machine, target: string) {
   if (isAddress(target)) return { ip: target, observed: [] };
   const answer = resolve(world, machine, target);
-  return { ip: answer.addresses[0], observed: answers(on, 'windows', target, answer) };
+  // No answer at all is a different thing from an answer of “there’s no such name”.
+  const observed =
+    answer.from === 'silence'
+      ? [{ topic: 'dns.silent', on, name: clean(target) }]
+      : answers(on, 'windows', target, answer);
+  return { ip: answer.addresses[0], observed };
 }
 
 function awake(world: World, from: Machine, ip: string): boolean {

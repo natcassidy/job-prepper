@@ -15,17 +15,17 @@ const DNS = '10.20.0.10';
 const TIME = 'W32Time';
 
 const accountFine: RuledOut = {
-  says: 'Dana gets in on another PC with the same name and password, so her account is fine.',
-  facts: ['fine-elsewhere', 'dana-on-9', 'account-on'],
+  says: 'Dana gets in elsewhere with the same name and password, so her account is fine.',
+  facts: ['fine-elsewhere', 'dana-on-9'],
 };
 const domainUp: RuledOut = {
-  says: 'Other PCs are signing people in, and only the domain controller can do that.',
-  facts: ['dana-on-9', 'dc-answers'],
+  says: 'It’s up. It answers when you ask it something.',
+  facts: ['account-on', 'dc-answers'],
 };
-const windowsFirst: RuledOut = {
+const windowsFirst = (says: string): RuledOut => ({
   says: 'It’s Windows that refuses her, before she gets as far as any site.',
-  facts: ['says-trust', 'says-no-domain'],
-};
+  facts: [says],
+});
 
 export const ticket: Ticket = {
   id: 'pc-wont-let-me-in',
@@ -41,7 +41,7 @@ export const ticket: Ticket = {
     {
       id: 'network',
       label: 'Be on the network',
-      term: 'Network cable',
+      term: 'Cable',
       about:
         'The PC is on a cable, which goes to a socket in the wall. Without a live one it can’t ask anybody anything.',
       checks: [
@@ -222,7 +222,7 @@ export const ticket: Ticket = {
       id: 'priya-can',
       note: 'Priya can sign in on that PC, and Dana can’t',
       means:
-        'It looks like Dana’s account. But Windows also remembers people who’ve signed in on a PC before, and can let them in without asking the domain.',
+        'It looks like Dana’s account. But a PC remembers people who’ve signed in on it before, and can let them in without asking the domain.',
     },
     {
       id: 'same-for-priya',
@@ -285,7 +285,7 @@ export const ticket: Ticket = {
       id: 'priya-saved',
       note: 'Priya gets in, though the PC isn’t connected to the network',
       means:
-        'Windows saves the sign-ins of the last ten people. If it can’t reach the domain, it lets them in from that. Dana isn’t one of them.',
+        'That’s a saved sign-in. Windows keeps the last ten people’s, and lets them in when it can’t reach the domain. Dana isn’t one of them.',
       highlight: 'not connected',
       when: [{ topic: 'windows.signed-in', on: 'room12', who: 'priya', saved: true }],
     },
@@ -299,7 +299,7 @@ export const ticket: Ticket = {
     {
       id: 'dana-on-9',
       note: 'Dana can sign in on the PC in Room 9',
-      means: 'So her account and password are fine, and the domain is answering.',
+      means: 'So her account and password are fine, and the domain says so.',
       highlight: 'the desktop opens',
       when: [{ topic: 'windows.signed-in', on: 'room9', who: 'dana', ok: true }],
       shows: { step: 'person', state: 'working' },
@@ -688,7 +688,7 @@ export const ticket: Ticket = {
         },
         'clock-lost': { says: 'The PC has the right date and time.', facts: ['clock-right'] },
         'account-off': accountFine,
-        'site-certificate': windowsFirst,
+        'site-certificate': windowsFirst('says-trust'),
         'dc-down': domainUp,
       },
       solvedBy: [['repair']],
@@ -760,8 +760,8 @@ export const ticket: Ticket = {
         },
         'clock-lost': { says: 'The PC has the right date and time.', facts: ['clock-right'] },
         'account-off': accountFine,
-        'site-certificate': windowsFirst,
-        'dc-down': domainUp,
+        'site-certificate': windowsFirst('says-no-domain'),
+        'dc-down': { ...domainUp, facts: ['account-on'] },
       },
       solvedBy: [['move-cable']],
       writeUp: {
@@ -814,10 +814,7 @@ export const ticket: Ticket = {
           ['Saturday 14 November', 'East wing: power off all day for the electricians'],
           [
             'Tuesday 27 October',
-            'Room 12: teaching PC was slow to start. Unused services turned off'.replace(
-              'Unused',
-              'Some unused',
-            ),
+            'Room 12: teaching PC was slow to start. Some unused services turned off',
           ],
         ];
         list.proves = 'tidied';
@@ -850,7 +847,7 @@ export const ticket: Ticket = {
         },
         'account-off': {
           says: 'She’s signed in to Windows already, with that account.',
-          facts: ['windows-fine', 'dana-in', 'account-on', 'dana-on-9'],
+          facts: ['windows-fine', 'dana-in'],
         },
         'site-certificate': {
           says: 'The site opens on her laptop. On this PC, other sites have the same trouble.',
@@ -880,5 +877,118 @@ export const ticket: Ticket = {
     },
   ],
 
-  sources: [],
+  lab: {
+    title: 'A clock that nobody puts right',
+    about:
+      'You put a computer’s clock years behind and see what a real browser makes of it. Then you find out why the time service won’t correct it, and what a PC in a domain does differently.',
+    minutes: 20,
+    tried: false,
+    needs: [
+      'A Windows virtual machine with a desktop and internet access. It shouldn’t belong to a domain',
+      'An administrator account on it',
+      'A copy of the machine from before you start, in case you’d like to go back: Hyper-V calls it a checkpoint',
+    ],
+    setUp: [
+      {
+        do: 'Stop the virtual machine’s host from correcting its clock. In Hyper-V, open the machine’s settings, then Integration Services, and clear Time synchronization. In other programs, look for a setting like it.',
+      },
+      {
+        do: 'In the virtual machine, open Windows PowerShell as administrator. See what the time service is set to, and write it down. You’ll put it back at the end.',
+        type: ['Get-Service W32Time | Format-List Name, Status, StartType'],
+        expect: 'StartType is probably Manual on a computer that isn’t in a domain.',
+      },
+      {
+        do: 'Open https://www.example.com in Microsoft Edge.',
+        expect: 'The page opens, with no warning.',
+      },
+    ],
+    breakIt: [
+      {
+        do: 'Turn off the time service, and put the clock back to 2019. That’s what a PC with a flat battery might do.',
+        type: [
+          'Stop-Service W32Time',
+          'Set-Service W32Time -StartupType Disabled',
+          "Set-Date '2019-01-01 00:00'",
+        ],
+      },
+      {
+        do: 'Close every Edge window, open Edge again, and go to the same page.',
+        expect:
+          'A page that says your clock is behind, instead of the usual warning about a certificate. Edge may word it differently.',
+      },
+    ],
+    findIt: [
+      {
+        do: 'Compare the computer’s date with your own watch.',
+        type: ['Get-Date'],
+        expect: 'January 2019.',
+      },
+      {
+        do: 'Then see why nothing has put it right.',
+        type: ['Get-Service W32Time | Format-List Name, Status, StartType'],
+        expect: 'Stopped, and Disabled.',
+      },
+    ],
+    putItBack: [
+      {
+        do: 'Turn the time service on, and ask it to correct the clock.',
+        type: [
+          'Set-Service W32Time -StartupType Manual',
+          'Start-Service W32Time',
+          'w32tm /resync',
+          'Get-Date',
+        ],
+        expect:
+          'The clock is still years behind. On a computer that isn’t in a domain, the service won’t make a change of more than 15 hours. In a domain there’s no such limit.',
+      },
+      {
+        do: 'So set the date and time by hand, close to right. Type today’s in place of these. Then ask again.',
+        type: ["Set-Date '2026-12-31 14:05'", 'w32tm /resync', 'Get-Date'],
+        expect:
+          'It says that the command completed successfully, and the time is right to the second. If it says that no time data was available, wait a minute and try again.',
+      },
+      {
+        do: 'Open the page in Edge once more. Then set the time service’s start type to what you wrote down, and turn the host’s time synchronization on again.',
+        expect: 'The page opens, with no warning.',
+      },
+    ],
+  },
+
+  sources: [
+    {
+      title: 'Broken trust relationship between a domain-joined device and its domain',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/broken-trust-relationship-domain-joined-device-its-domain-secure-channel-issues',
+      checks: 'The message on the sign-in screen, word for word, and an old password as the reason',
+    },
+    {
+      title: 'Test-ComputerSecureChannel',
+      url: 'https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/test-computersecurechannel',
+      checks: 'What True and False mean, and what -Repair does',
+    },
+    {
+      title: 'Interactive logon: Number of previous logons to cache',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/interactive-logon-number-of-previous-logons-to-cache-in-case-domain-controller-is-not-available',
+      checks: 'Windows lets in people who signed in there before, and keeps ten of them by default',
+    },
+    {
+      title: 'Configure the Windows Time service against a large time offset',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/configure-w32ime-against-huge-time-offset',
+      checks: 'A PC in a domain accepts any correction. Others stop at 15 hours',
+    },
+    {
+      title: 'Windows Time service tools and settings',
+      url: 'https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings',
+      checks: 'Where a PC in a domain gets its time, and w32tm /resync',
+    },
+    {
+      title: 'Chromium: how a browser decides that the clock is wrong',
+      url: 'https://chromium.googlesource.com/chromium/src/+/main/components/ssl_errors/error_classification.cc',
+      checks: 'It compares the clock with the time it was made',
+    },
+    {
+      title: 'Chromium: the words on its warning pages',
+      url: 'https://chromium.googlesource.com/chromium/src/+/main/components/security_interstitials_strings.grdp',
+      checks: '“Your clock is behind”, and what the page says under it',
+    },
+  ],
 };
