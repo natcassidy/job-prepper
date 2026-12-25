@@ -479,6 +479,7 @@ export const ticket: Ticket = {
         host: 'LMS01',
         ip: LMS,
         dns: [DNS],
+        joined: false,
         trustedRoots: [centreCA],
         services: { W3SVC: 'Running' },
       },

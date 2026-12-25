@@ -87,9 +87,11 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | `nas01` | 10.20.6.10 | Backup storage |
 | `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test`. Known by both names on the internet |
 | Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
-| Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70 |
+| Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70. Elena's own is .93 when she brings it in |
 | Room 12 | 10.20.12.x | Teaching PC .5, student PCs from .20 |
 
-**Certificates:** `Centre CA` issues them for the centre's own servers. A computer trusts it once it has joined the domain. It's in `src/world/centre.ts`.
+**Certificates:** `Centre CA` is the root. It signs `Centre Issuing CA`, which signs the learning site's certificate. The VPN server's comes straight from the root. A computer in the domain has both. Both are in `src/world/centre.ts`.
+
+**The domain:** `centre.test`, `CENTRE\name` for short. Staff laptops and most servers are in it. `lms01` isn't, so nothing is put on it automatically.
 
 Each ticket has its own date and doesn't depend on the others.
