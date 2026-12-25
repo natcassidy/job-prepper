@@ -3,8 +3,11 @@ import type { Command, Seen } from '../command';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
 
-/** The file with the centre's own root certificate in it, wherever someone has saved a copy. */
-const rootFile = /(^|\\)CentreCA\.cer$/i;
+/** The files with the centre's own issuers in them, wherever someone has saved a copy. */
+const files: { name: RegExp; holds: (machine: Machine) => Certificate[] | undefined }[] = [
+  { name: /(^|\\)CentreCA\.cer$/i, holds: ({ trustedRoots }) => trustedRoots },
+  { name: /(^|\\)CentreIssuingCA\.cer$/i, holds: ({ intermediates }) => intermediates },
+];
 
 /** Two that every Windows computer has. The real list is much longer. */
 const windowsRoots: Certificate[] = [
@@ -28,10 +31,20 @@ const windowsRoots: Certificate[] = [
   },
 ];
 
+/** Another that comes with Windows, for its own tests. */
+const windowsBetween: Certificate = {
+  subject: 'CN=Root Agency',
+  names: [],
+  issuer: 'CN=Root Agency',
+  notAfter: '2039-12-31T18:59:59',
+  thumbprint: 'FEE449EE0E3965A5246F000E87FDE2A065FD89D4',
+};
+
 interface Store {
   path: string;
   about: string;
   holds: (machine: Machine) => Certificate[];
+  adds?: 'trustedRoots' | 'intermediates' | 'userRoots'; // where a certificate from a file goes
 }
 
 const stores: Record<string, Store> = {
@@ -44,6 +57,13 @@ const stores: Record<string, Store> = {
     path: 'LocalMachine\\Root',
     about: 'the issuers the computer trusts',
     holds: ({ trustedRoots = [] }) => [...trustedRoots, ...windowsRoots],
+    adds: 'trustedRoots',
+  },
+  'localmachine\\ca': {
+    path: 'LocalMachine\\CA',
+    about: 'the issuers in between, which Windows calls intermediate',
+    holds: ({ intermediates = [] }) => [...intermediates, windowsBetween],
+    adds: 'intermediates',
   },
   'currentuser\\root': {
     path: 'CurrentUser\\Root',
@@ -54,6 +74,7 @@ const stores: Record<string, Store> = {
       ...trustedRoots,
       ...windowsRoots,
     ],
+    adds: 'userRoots',
   },
 };
 
@@ -80,7 +101,6 @@ export const commands: Command[] = [
       const store = named(get('Path') ?? '');
       if (!store) return { text: '', note: `This console only lists certificates: ${known}.` };
       const found = store.holds(machine);
-      const isRoot = store.path.endsWith('Root');
       return {
         objects: {
           before: heading(store),
@@ -94,8 +114,10 @@ export const commands: Command[] = [
           })),
           layout: ['Thumbprint', 'Subject'],
         },
-        observed: isRoot ? trusts(world, on, store, found) : ownNames(world, on, found),
-        ...(isRoot && { note: 'A real computer lists many more. This console leaves them out.' }),
+        observed: store.adds ? issuers(world, on, store, found) : ownNames(world, on, found),
+        ...(store.adds && {
+          note: 'A real computer lists many more. This console leaves them out.',
+        }),
       };
     },
   },
@@ -106,20 +128,22 @@ export const commands: Command[] = [
       'Import-Certificate -FilePath C:\\Temp\\CentreCA.cer -CertStoreLocation Cert:\\LocalMachine\\Root',
     source: 'https://learn.microsoft.com/powershell/module/pki/import-certificate',
     params: [{ name: 'FilePath', position: 0 }, { name: 'CertStoreLocation' }],
-    paths: Object.values(stores)
-      .map(({ path }) => `Cert:\\${path}`)
-      .filter((path) => path.endsWith('Root')),
+    paths: Object.values(stores).flatMap(({ path, adds }) => (adds ? [`Cert:\\${path}`] : [])),
     errorId: 'Microsoft.CertificateServices.Commands.ImportCertificateCommand',
     run: ({ world, on, line, get }) => {
       const store = named(get('CertStoreLocation') ?? '');
-      if (!store?.path.endsWith('Root')) {
+      const key = store?.adds;
+      if (!store || !key) {
         return {
           text: '',
-          note: 'Say which store, with -CertStoreLocation. This console can add to Cert:\\LocalMachine\\Root and Cert:\\CurrentUser\\Root.',
+          note: 'Say which store, with -CertStoreLocation. This console can add to Root and CA under Cert:\\LocalMachine, and to Cert:\\CurrentUser\\Root.',
         };
       }
-      const root = rootFile.test(get('FilePath') ?? '') && centreRoot(world);
-      if (!root) {
+      const file = files.find(({ name }) => name.test(get('FilePath') ?? ''));
+      // Any computer that has it will do: the file is a copy.
+      const issuer =
+        file && Object.values(world.machines ?? {}).flatMap((each) => file.holds(each) ?? [])[0];
+      if (!issuer) {
         return {
           text: psError({
             from: 'Import-Certificate',
@@ -129,21 +153,20 @@ export const commands: Command[] = [
             about: 'NotSpecified: (:) [Import-Certificate], FileNotFoundException',
             id: 'System.IO.FileNotFoundException,Microsoft.CertificateServices.Commands.ImportCertificateCommand',
           }),
-          note: 'The centre’s own root certificate has been saved as C:\\Temp\\CentreCA.cer.',
+          note: 'The certificate that vouches for all the centre’s others has been saved as C:\\Temp\\CentreCA.cer.',
         };
       }
-      const key = store.path.startsWith('Local') ? 'trustedRoots' : 'userRoots';
       return {
         objects: {
           before: heading(store),
-          items: [{ Thumbprint: root.thumbprint, Subject: root.subject }],
+          items: [{ Thumbprint: issuer.thumbprint, Subject: issuer.subject }],
           layout: ['Thumbprint', 'Subject'],
         },
         change: (draft) => {
           const target = draft.machines?.[on];
           if (!target) return;
-          const rest = (target[key] ?? []).filter((each) => each.thumbprint !== root.thumbprint);
-          target[key] = [...rest, root];
+          const rest = (target[key] ?? []).filter((each) => each.thumbprint !== issuer.thumbprint);
+          target[key] = [...rest, issuer];
         },
         ...(key === 'userRoots' && {
           note: 'Windows shows a warning here, and asks whether you’re sure.',
@@ -162,11 +185,6 @@ function heading({ path }: Store): string {
   return `\n\n   PSParentPath: Microsoft.PowerShell.Security\\Certificate::${path}\n`;
 }
 
-/** The centre's root, from any computer that already trusts it. */
-function centreRoot(world: World): Certificate | undefined {
-  return Object.values(world.machines ?? {}).flatMap((each) => each.trustedRoots ?? [])[0];
-}
-
 /** Browsers go by the list of names and ignore the subject. */
 function ownNames(world: World, on: string, found: Certificate[]): Seen[] {
   return found.flatMap(({ names, notAfter }) =>
@@ -177,19 +195,19 @@ function ownNames(world: World, on: string, found: Certificate[]): Seen[] {
   );
 }
 
-/** Whether each issuer the servers' certificates come from is on this list. */
-function trusts(world: World, on: string, store: Store, found: Certificate[]): Seen[] {
-  const issuers = new Set(
-    Object.values(world.machines ?? {}).flatMap((each) =>
-      (each.certificates ?? []).map(({ issuer }) => issuer),
+/** Whether each issuer that the servers' certificates come from, or lead back to, is on this list. */
+function issuers(world: World, on: string, store: Store, found: Certificate[]): Seen[] {
+  const named = new Set(
+    Object.values(world.machines ?? {}).flatMap(({ certificates = [], intermediates = [] }) =>
+      [...certificates, ...intermediates].map(({ issuer }) => issuer),
     ),
   );
-  return [...issuers].map((issuer) => {
-    const trusted = found.some(({ subject }) => subject === issuer);
+  return [...named].map((issuer) => {
+    const there = found.some(({ subject }) => subject === issuer);
     return {
-      saw: { topic: 'cert.root', on, store: store.path, issuer, trusted },
+      saw: { topic: 'cert.listed', on, store: store.path, issuer, there },
       in: ['Subject'],
-      ...(trusted && { text: issuer }),
+      ...(there && { text: issuer }),
     };
   });
 }

@@ -18,6 +18,7 @@ export type Rule =
   | 'ruled-out' // 7. every other cause has a reason, resting on something the learner can see
   | 'solution' // 8. each solution works, and no part of it is enough alone
   | 'other-fix' // 9. no other safe fix solves it
+  | 'after' // 11. once it's solved, no check calls anything broken
   | 'undo' // undoing puts everything back, and nothing changes a world it was only given
   | 'class' // 10. the class can always be got going, in time, without fixing or spoiling anything
   | 'close'; // the whole run can be played to the end, and reloaded at any point
@@ -128,8 +129,9 @@ function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
       report('teaches', `${check.id} is on the path of ${cause.id} and teaches nothing`);
     }
     for (const fact of facts) {
-      if (fact?.highlight && !JSON.stringify(show).includes(fact.highlight)) {
-        report('teaches', `${check.id} doesn’t show “${fact.highlight}”`);
+      const parts = [fact?.highlight ?? []].flat();
+      if (parts.length > 0 && !parts.some((part) => JSON.stringify(show).includes(part))) {
+        report('teaches', `${check.id} doesn’t show “${parts.join('” or “')}”`);
       }
     }
   }
@@ -146,11 +148,14 @@ function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
 /** Everything the learner could find out before fixing anything. */
 function reachable(ticket: Ticket, cause: Cause, world: World): Set<string> {
   const told = Object.values(cause.answers).flatMap((answer) => answer.facts ?? []);
-  const seen = ticket.steps
+  return new Set([...told, ...teach(ticket, everyCheck(ticket, world), told)]);
+}
+
+/** What every check in the ticket shows. */
+function everyCheck(ticket: Ticket, world: World) {
+  return ticket.steps
     .flatMap((step) => step.checks)
     .flatMap((check: Check) => perform(world, check.action).observed);
-  const found = teach(ticket, seen, told);
-  return new Set([...told, ...found]);
 }
 
 function ruledOut(ticket: Ticket, cause: Cause, world: World, report: Report) {
@@ -190,8 +195,19 @@ function fixes(ticket: Ticket, cause: Cause, world: World, report: Report) {
       }, world);
 
   for (const solution of cause.solvedBy) {
-    if (!passes(ticket, apply(solution))) {
+    const after = apply(solution);
+    if (!passes(ticket, after)) {
       report('solution', `${solution.join(' and ')} doesn’t solve ${cause.id}`);
+    }
+    const now = teach(
+      ticket,
+      everyCheck(ticket, after).filter(({ past }) => !past),
+      [],
+    );
+    for (const { id, shows } of ticket.facts.filter((fact) => now.includes(fact.id))) {
+      if (shows?.state === 'broken') {
+        report('after', `with ${cause.id} solved, ${id} still calls ${shows.step} broken`);
+      }
     }
     if (solution.some((id) => ticket.fixes.find((fix) => fix.id === id)?.harm)) {
       report('solution', `a solution to ${cause.id} does harm`);

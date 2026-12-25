@@ -157,6 +157,19 @@ const mistakes: [Rule, string, (ticket: Ticket) => void][] = [
     },
   ],
   [
+    'after',
+    'a note that calls the step broken when it’s been put right',
+    (t) => {
+      t.facts.push({
+        id: 'record-exists',
+        note: 'The DNS server has an address for the site',
+        means: 'It has one now, and it had one before.',
+        when: [{ topic: 'dns.answer', name: 'lms.centre.test', address: '10.20.4.32' }],
+        shows: { step: 'dns', state: 'broken' },
+      });
+    },
+  ],
+  [
     'close',
     'a cure the app won’t let anyone keep',
     (t) => {

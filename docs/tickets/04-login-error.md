@@ -11,8 +11,8 @@
 | Round | Cause | Deciding check |
 |---|---|---|
 | Guided | Last night's firewall change dropped the rule that let the web server reach the database | The port test fails from `lms01` and succeeds on `db01` itself |
-| With hints | The database service didn't start again after a restart | The port test fails on `db01` too, and the service is stopped |
-| On your own | The database came back from maintenance listening on a different port | The service is running, 1433 fails even locally, and the log names another port |
+| With hints | Someone stopped and disabled the database service before the updates, and nobody set it back | The port test fails on `db01` too, and the service is stopped and Disabled |
+| On your own | The database came back from maintenance listening on port 14330 | The service is running, 1433 fails even locally, and the log names the other port |
 
 **Why it works:** from the web server, all three look identical: ping works and port 1433 fails. The learner has to change *where* they test from.
 
@@ -24,15 +24,22 @@
 
 ## Checked
 
-- When the ping works but the port test fails, the three likely causes are a firewall, a different port or a stopped service. [NoLongerSet](https://nolongerset.com/tcp-port-test-failures/)
 - A firewall doesn't block a test made on the server itself, so comparing local and remote tests shows whether it's to blame. [Microsoft SQL networking wiki](https://github.com/microsoft/CSS_SQL_Networking_Tools/wiki/Determine-if-a-Firewall-is-Blocking-SQL-Server)
-- `Test-NetConnection <server> -Port 1433` is Microsoft's suggested test, and the port in use is written in the SQL Server error log. [Microsoft](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/connect/consistent-sql-network-connectivity-issue)
+- `Test-NetConnection <server> -Port 1433` is Microsoft's suggested test, and the port in use is written in the log. [Microsoft](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/connect/consistent-sql-network-connectivity-issue)
+- With the firewall on, a port nobody listens on gives no reply either, so all three causes end in the same timeout. [Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/disable-stealth-mode)
+- The default instance runs as `MSSQLSERVER`. A named one is `MSSQL$` and its name. The three log lines, and their numbers: 17148 for a stop someone asked for, 17147 for a shutdown, 26022 for a port. [Microsoft](https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors-16000-to-17999)
+- SQL Server 2022 and later end the port line with “accept sockets 1”. The older wording stops at the port.
+- The port is set under SQL Server Network Configuration, on the IP Addresses tab, at IPAll. A change takes effect when the service restarts. [Microsoft](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-a-server-to-listen-on-a-specific-tcp-port)
+- Two servers on the same stretch of network have no router between them, so a ping between them shows TTL=128. From a laptop it's 127.
 
-## Check before building
+## Not confirmed
 
-- Service name for a default instance, and how its start-up type is shown and set
-- Which line of the error log names the port, word for word
-- Where the port is set in SQL Server Configuration Manager
-- The PowerShell for a firewall rule limited to one source address
+- In the lab, that nothing at all listens on port 80 once the web server's service has stopped
+- In the lab, that the web server's firewall rule has the same display name on Server 2025
+- Nobody has run the lab on a real server
 
-**Lab:** any service listening on a port will do. A small web server on port 8080 and Windows Firewall teach the same lesson without installing SQL Server.
+## How it plays
+
+- The database log is busy on a real server, so the check asks only for the events that matter.
+- Pings go through to `db01` because its firewall has a rule for them. On many servers they don't, and that's no fault.
+- The lab uses the web server role on port 80, so nobody has to install SQL Server.

@@ -1,4 +1,4 @@
-import type { Machine, World } from '../engine/contract';
+import type { Listener, Machine, World } from '../engine/contract';
 
 export interface Answer {
   addresses: string[]; // empty when nobody knows the name
@@ -67,6 +67,13 @@ function pick<T>(from: Record<string, T> | undefined, name: string): T | undefin
 }
 
 /** What answers at an address and port, if anything does. */
-export function listener(world: World, ip: string, port: number) {
+export function listener(world: World, ip: string, port: number): Listener | undefined {
+  const server = Object.values(world.machines ?? {}).find((each) => each.ip === ip);
+  if (server?.database?.using === port && server.services?.[DATABASE] === 'Running') {
+    return { ip, port, label: 'Database' };
+  }
   return world.listeners?.find((entry) => entry.ip === ip && entry.port === port);
 }
+
+/** SQL Server's service, when a computer has only one of them. */
+export const DATABASE = 'MSSQLSERVER';

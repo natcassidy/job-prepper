@@ -136,6 +136,7 @@ This is what keeps 36 causes honest. For every ticket and every cause, it plays 
 8. Each solution works, and no part of it is enough alone
 9. No other safe fix solves it
 10. In a classroom ticket, one of the ways offered always gets the class going, and the example fits in the time
+11. Once it's solved, no check calls anything broken. A log can still show what happened earlier
 
 It also checks that ids point at things that exist, that every command is one the console knows, that undo leaves no trace, and that a run saved and loaded at any point carries on the same.
 

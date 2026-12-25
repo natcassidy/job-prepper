@@ -3,7 +3,7 @@ import { commandsOn } from './console';
 
 /**
  * What Tab offers for the last word of a line, as whole lines: command names, then parameters, then
- * folders one at a time. It never offers a site, an address or a machine. Those are for the learner
+ * folders one at a time. After help it's a command's name again. It never offers a site, an address or a machine. Those are for the learner
  * to work out.
  */
 export function complete(world: World, on: string, line: string): string[] {
@@ -26,6 +26,7 @@ export function complete(world: World, on: string, line: string): string[] {
   );
   if (word.startsWith('-')) return offer((command?.params ?? []).map((param) => `-${param.name}`));
   if (!word) return [];
+  if (command?.name === 'help') return offer(commands.map((each) => each.name));
   return offer(
     (command?.paths ?? []).map((path) => {
       const end = path.indexOf('\\', word.length);

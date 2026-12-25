@@ -2,7 +2,7 @@ import type { Observation, World } from '../engine/contract';
 import type { Call, Command, Output, Seen } from './command';
 import { bind } from './powershell/bind';
 import { notRecognized } from './powershell/errors';
-import { type Column, list, realName, table } from './powershell/format';
+import { type Column, groups, type Item, list, realName, table } from './powershell/format';
 import { parse, type Stage } from './powershell/parse';
 import { real } from './real';
 
@@ -148,7 +148,14 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
   const visible = asList
     ? listed
     : layout.map((column) => (typeof column === 'string' ? column : (column.from ?? column.head)));
-  const text = items.length === 0 ? '' : asList ? list(items, listed) : table(items, layout);
+  const drawn = (some: Item[]) =>
+    some.length === 0 ? '' : asList ? list(some, listed) : table(some, layout);
+  const by = columns || shape ? undefined : objects.groupBy;
+  const text = by
+    ? groups(items, by)
+        .map((group) => `\n\n   ${by}: ${group[0]?.[by]}\n${drawn(group)}`)
+        .join('')
+    : drawn(items);
   const before = columns || shape ? '' : (objects.before ?? '');
   const cut = !asList && /\.\.\.$/m.test(text);
   return {

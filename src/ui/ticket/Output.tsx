@@ -1,9 +1,10 @@
-import { Fragment, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { CertificateView, Show, World } from '../../engine/contract';
 import type { Shown } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { Command } from './Command';
 import styles from './Output.module.css';
+import { Marked, Printed } from './Printed';
 
 /** What one action showed: a console, a browser or a document, with the parts that matter marked. */
 export function Output({ shown, world, marks }: { shown: Shown; world: World; marks: string[] }) {
@@ -55,7 +56,7 @@ function Terminal(props: { machine: string; command: string; text: string; marks
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways, so it has to take focus */}
       <pre ref={box} tabIndex={0}>
         <span className={styles.out}>
-          <Marked text={text.replace(/\s+$/, '')} marks={marks} />
+          <Printed text={text.replace(/\s+$/, '')} marks={marks} />
         </span>
       </pre>
     </div>
@@ -177,32 +178,5 @@ function Whole({ text, marks }: { text: string; marks: string[] }) {
     <span className={styles.word}>
       <Marked text={text} marks={marks} />
     </span>
-  );
-}
-
-/** Marks the last place each part appears: answers come after the settings that led to them. */
-function Marked({ text, marks }: { text: string; marks: string[] }) {
-  const spots = marks
-    .map((mark) => ({ from: text.lastIndexOf(mark), length: mark.length }))
-    .filter(({ from }) => from >= 0)
-    .sort((a, b) => a.from - b.from)
-    .filter(
-      (spot, i, all) => i === 0 || spot.from >= (all[i - 1]?.from ?? 0) + (all[i - 1]?.length ?? 0),
-    );
-  let end = 0;
-  return (
-    <>
-      {spots.map(({ from, length }) => {
-        const before = text.slice(end, from);
-        end = from + length;
-        return (
-          <Fragment key={from}>
-            {before}
-            <mark>{text.slice(from, end)}</mark>
-          </Fragment>
-        );
-      })}
-      {text.slice(end)}
-    </>
   );
 }

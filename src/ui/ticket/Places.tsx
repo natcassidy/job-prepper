@@ -3,14 +3,21 @@ import parts from '../parts/parts.module.css';
 import { usePlaying } from './context';
 import styles from './ticket.module.css';
 
+/** Windows that only one computer has, by the last part of where they are. */
+const windows: Record<string, string> = {
+  firewall: 'Windows Defender Firewall',
+  'site log': 'The site’s own log',
+};
+
 /**
- * What can be opened besides a console: a browser on the chosen computer, and the team's documents.
- * It comes from every place the ticket ever looks, so it says nothing about which one matters.
+ * What can be opened besides a console: a browser on the chosen computer, its own windows, and the
+ * team's documents. It comes from every place the ticket ever looks, so it says nothing about which
+ * one matters.
  */
 export function Places() {
   const { ticket, run, send, on } = usePlaying();
-  const { sites, documents, certificates } = places(ticket);
-  const vpn = run.world.machines?.[on]?.vpn;
+  const { onAny, onOne, documents } = places(ticket);
+  const machine = run.world.machines?.[on];
   const open = (at: string, label: string) => (
     <button
       key={at}
@@ -21,22 +28,31 @@ export function Places() {
       {label}
     </button>
   );
+  const labels: Record<string, (site: string) => string | undefined> = {
+    browser: (site) => (site === 'any-other-site' ? 'A different site' : `https://${site}`),
+    link: (link) => `${run.world.links?.[link]?.label}’s link`,
+    'sign-in': (site) => `Sign in to https://${site}`,
+    certificate: (site) =>
+      run.world.links?.[site]
+        ? 'The certificate the site shows'
+        : machine?.vpn && `The certificate that ${site} shows`,
+  };
 
   return (
     <fieldset className={styles.group}>
-      <legend>Or open something on {run.world.machines?.[on]?.label}</legend>
+      <legend>Or open something on {machine?.label}</legend>
       <div className={parts.row}>
-        {sites.map((site) =>
-          open(
-            `${on}/browser/${site}`,
-            site === 'any-other-site' ? 'A different site' : `https://${site}`,
-          ),
+        {onAny('browser').map((site) =>
+          open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
         )}
-        {vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {vpn &&
-          certificates.map((name) =>
-            open(`${on}/certificate/${name}`, `The certificate that ${name} shows`),
-          )}
+        {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
+        {['link', 'certificate', 'sign-in'].flatMap((kind) =>
+          onAny(kind).flatMap((site) => {
+            const label = labels[kind]?.(site);
+            return label ? [open(`${on}/${kind}/${site}`, label)] : [];
+          }),
+        )}
+        {onOne(on).map((window) => open(`${on}/${window}`, windows[window] ?? window))}
         {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
       </div>
     </fieldset>
@@ -47,11 +63,14 @@ function places(ticket: Ticket) {
   const looks = [...ticket.steps.flatMap((step) => step.checks), ...ticket.goal].flatMap(
     ({ action }: { action: Action }) => (action.do === 'look' ? [action.at] : []),
   );
-  const sites = looks.flatMap((at) => /^[^/]+\/browser\/(.+)$/.exec(at)?.[1] ?? []);
-  const certificates = looks.flatMap((at) => /^[^/]+\/certificate\/(.+)$/.exec(at)?.[1] ?? []);
+  const parted = [...new Set(looks)].map((at) => at.split('/'));
   return {
-    sites: [...new Set(sites)],
-    certificates: [...new Set(certificates)],
+    /** Sites, for something every computer can do with one. */
+    onAny: (kind: string) => [
+      ...new Set(parted.flatMap(([, what, site]) => (what === kind && site ? [site] : []))),
+    ],
+    onOne: (on: string) =>
+      parted.flatMap(([where, what = '']) => (where === on && windows[what] ? [what] : [])),
     documents: Object.keys(ticket.healthy.documents ?? {}).filter((id) => looks.includes(id)),
   };
 }

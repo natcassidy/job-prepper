@@ -1,0 +1,19 @@
+.whole {
+  display: block;
+}
+
+.entry {
+  display: block;
+  --in: var(--under);
+  padding-left: var(--in);
+  text-indent: calc(-1 * var(--in));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Lined up under the value, a phone would have room for two words a line. */
+@media (max-width: 699px) {
+  .entry {
+    --in: 2ch;
+  }
+}

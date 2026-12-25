@@ -59,6 +59,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
+  links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
   room?: VideoRoom;
 }
@@ -72,8 +73,13 @@ export interface Machine {
   hosts?: Record<string, string>; // name to address
   dnsCache?: Record<string, { address: string; ttl: number }>; // saved answers, and seconds left
   services?: Record<string, 'Running' | 'Stopped'>;
+  startup?: Record<string, StartType>; // how a service starts. Automatic, unless it's listed here
+  firewall?: { on: boolean; lets: FirewallRule[] }; // what can come in. Anything can, if it's left out
+  database?: Database;
   certificates?: Certificate[]; // the computer's Personal store
   trustedRoots?: Certificate[]; // the computer's Trusted Root store, apart from the ones Windows has
+  intermediates?: Certificate[]; // the computer's Intermediate store: issuers between a certificate and its root
+  webCertificate?: string; // by thumbprint, the one its web site is set to use
   userRoots?: Certificate[]; // the same store for one person, which services don't read
   user?: string; // who's signed in
   away?: boolean; // on a home network, not the centre's
@@ -94,6 +100,24 @@ export interface Certificate {
   thumbprint: string;
 }
 
+export type StartType = 'Automatic' | 'Manual' | 'Disabled';
+
+/** Something the firewall lets in from other computers. Whatever has no rule is dropped. */
+export interface FirewallRule {
+  name: string;
+  port?: number; // TCP. Leave it out for a rule about something else
+  about?: string; // what a rule without a port lets in: 'ICMPv4'
+  from?: string; // one address. Any computer, if it's left out
+}
+
+/** SQL Server, the service MSSQLSERVER. It reads its port when it starts. */
+export interface Database {
+  port: number; // as it's set
+  using: number; // as it was when it last started
+  started: string;
+  stopped?: string; // when someone last stopped it, if it hasn't started since
+}
+
 export interface DnsServer {
   label: string;
   records: Record<string, { addresses: string[]; ttl: number }>;
@@ -104,6 +128,7 @@ export interface Listener {
   port: number;
   label: string;
   site?: string; // the web site served here, if any
+  needs?: { name: string; port: number }; // the database it looks people up in
 }
 
 export type DisplayMode = 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';
@@ -183,7 +208,7 @@ export interface Fact {
   id: string;
   note: string; // 'The name points to 10.20.4.15'
   means: string; // the explanation shown under the output
-  highlight?: string; // the part of the output that matters
+  highlight?: string | string[]; // the part of the output that matters, in each form it comes in
   when?: Pattern[]; // learned when any of these is observed
   from?: string[]; // or worked out once all of these facts are known
   shows?: { step: string; state: StepState }; // what it says about a step

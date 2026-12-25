@@ -6,6 +6,7 @@ import parts from '../parts/parts.module.css';
 import { Command } from './Command';
 import styles from './Console.module.css';
 import { usePlaying } from './context';
+import { Printed } from './Printed';
 import proved from './ticket.module.css';
 
 type Typed = { entry: Entry; at: number; on: string; command: string };
@@ -97,7 +98,9 @@ export function Console() {
               <code>
                 [{host}]: PS&gt; <Command>{command}</Command>
               </code>
-              <pre data-wrap={/^\s*(help|man|get-help)\b/i.test(command)}>{text(entry)}</pre>
+              <pre data-wrap={/^\s*(help|man|get-help)\b/i.test(command)}>
+                <Printed text={text(entry)} />
+              </pre>
               {entry.reply.is === 'held' && (
                 <p>
                   That would change something, so it hasn’t run. What do you think is wrong first?

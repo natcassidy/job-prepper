@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { ticket as database } from '../tickets/login-error';
 import { ticket } from '../tickets/site-wont-open';
 import { forClaude } from './claude';
 import type { Cause } from './contract';
 import { fact } from './learn';
 import { review } from './review';
-import { checkOf, type Event, known, play, type Run, start } from './run';
+import { checkOf, type Event, known, play, type Run, settled, start } from './run';
 
 const look = (check: string): Event => ({ do: 'act', action: checkOf(ticket, check).action });
 const typed = (command: string, on = 'caller'): Event => ({
@@ -66,6 +67,33 @@ describe('looking back', () => {
     ]);
     expect(checks).toBe(4);
     expect(wrong).toBe(1);
+  });
+
+  it('tells a note that proved it from one that only fits', () => {
+    const run = ['change-list', 'port-from-site', 'port-on-db'].reduce(
+      (now, id) => play(database, now, { do: 'act', action: checkOf(database, id).action }),
+      start(database, 'port-blocked', 'hints'),
+    );
+    const named = play(database, run, {
+      do: 'name',
+      cause: 'port-blocked',
+      proof: ['stopped-between', 'rules-replaced'],
+    });
+    expect(settled(database, named)).toEqual({
+      proof: ['stopped-between'],
+      leads: ['rules-replaced'],
+    });
+    const deciding = review(database, named).lines.filter((line) => line.decided);
+    expect(deciding.map(({ entry }) => entry)).toEqual([1, 2]);
+  });
+
+  it('doesn’t count a line that printed nothing as a check', () => {
+    const run = doing(
+      start(ticket, 'outside-dns', 'solo'),
+      typed('Get-ChildItem C:\\Certificates'),
+      look('lookup'),
+    );
+    expect(review(ticket, run).checks).toBe(1);
   });
 
   it('traces a combined note back to both checks behind it', () => {

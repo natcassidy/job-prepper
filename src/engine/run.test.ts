@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ticket as database } from '../tickets/login-error';
 import { ticket } from '../tickets/site-wont-open';
 import { next } from './moves';
 import {
@@ -46,6 +47,25 @@ describe('checks and notes', () => {
       'moved',
       'sent-to-old',
     ]);
+  });
+
+  it('doesn’t add what it saw before a change to what it sees after it', () => {
+    const at = (id: string): Event => ({ do: 'act', action: checkOf(database, id).action });
+    const events: Event[] = [
+      at('port-from-site'),
+      at('db-service'),
+      { do: 'name', cause: 'service-off', proof: ['service-stopped'] },
+      { do: 'fix', fix: 'start-service' },
+      at('port-on-db'),
+    ];
+    const run = events.reduce(
+      (each, event) => play(database, each, event),
+      start(database, 'service-off', 'hints'),
+    );
+    // It failed from one end before the fix, and passed at the other end after it. That says nothing
+    // about what's in between.
+    expect(known(run)).toEqual(expect.arrayContaining(['site-blocked', 'local-works']));
+    expect(known(run)).not.toContain('stopped-between');
   });
 
   it('teaches the same fact from a different command', () => {

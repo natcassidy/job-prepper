@@ -1,10 +1,19 @@
+import type { Machine, StartType } from '../../engine/contract';
 import type { Command } from '../command';
+import { DATABASE } from '../names';
 import { psError } from '../powershell/errors';
+import { startService, startType } from '../service';
+
+const learn = 'https://learn.microsoft.com/powershell/module/microsoft.powershell.management';
 
 const displayNames: Record<string, string> = {
   W3SVC: 'World Wide Web Publishing Service',
   RemoteAccess: 'Routing and Remote Access',
+  [DATABASE]: 'SQL Server (MSSQLSERVER)',
 };
+
+const name = { name: 'Name', position: 0, aliases: ['ServiceName'] };
+const startTypes: StartType[] = ['Automatic', 'Manual', 'Disabled'];
 
 /** Programs that run in the background. */
 export const commands: Command[] = [
@@ -12,10 +21,9 @@ export const commands: Command[] = [
     name: 'Get-Service',
     aliases: ['gsv'],
     summary: 'See whether a service is running',
-    example: 'Get-Service W3SVC',
-    source:
-      'https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-service',
-    params: [{ name: 'Name', position: 0, aliases: ['ServiceName'] }, { name: 'DisplayName' }],
+    example: 'Get-Service | Format-List Name, Status, StartType',
+    source: `${learn}/get-service`,
+    params: [name, { name: 'DisplayName' }],
     errorId: 'Microsoft.PowerShell.Commands.GetServiceCommand',
     run: ({ on, machine, line, get }) => {
       const wanted = get('Name') ?? get('DisplayName') ?? '*';
@@ -26,60 +34,116 @@ export const commands: Command[] = [
           .replace(/\?/g, '.')}$`,
         'i',
       );
-      const found = Object.entries(machine.services ?? {}).filter(([name]) =>
-        pattern.test(get('DisplayName') ? (displayNames[name] ?? name) : name),
+      const found = Object.entries(machine.services ?? {}).filter(([each]) =>
+        pattern.test(get('DisplayName') ? (displayNames[each] ?? each) : each),
       );
       if (found.length === 0 && !/[*?]/.test(wanted)) {
         return { text: noService('Get-Service', wanted, line) };
       }
       return {
         objects: {
-          items: found.map(([name, status]) => ({
+          items: found.map(([each, status]) => ({
             Status: status,
-            Name: name,
-            DisplayName: displayNames[name] ?? name,
+            Name: each,
+            DisplayName: displayNames[each] ?? each,
+            StartType: startType(machine, each),
           })),
           layout: [{ head: 'Status', width: 8 }, { head: 'Name', width: 18 }, 'DisplayName'],
+          list: ['Name', 'DisplayName', 'Status', 'StartType'],
         },
-        observed: found.map(([name, status]) => ({
-          saw: { topic: 'service.read', on, name, status },
-          in: ['Status'],
-        })),
+        observed: found.flatMap(([each, status]) => [
+          { saw: { topic: 'service.read', on, name: each, status }, in: ['Status'] },
+          {
+            saw: { topic: 'service.start', on, name: each, type: startType(machine, each) },
+            in: ['StartType'],
+          },
+        ]),
       };
     },
+  },
+  {
+    name: 'Start-Service',
+    aliases: ['sasv'],
+    summary: 'Start a service that’s stopped',
+    example: 'Start-Service W3SVC',
+    source: `${learn}/start-service`,
+    params: [name, { name: 'PassThru', isSwitch: true }],
+    errorId: 'Microsoft.PowerShell.Commands.StartServiceCommand',
+    run: ({ on, machine, line, get }) => starting('Start-Service', on, machine, line, get('Name')),
   },
   {
     name: 'Restart-Service',
     summary: 'Stop a service and start it again. Anyone using it is cut off',
     example: 'Restart-Service W3SVC',
-    source:
-      'https://learn.microsoft.com/powershell/module/microsoft.powershell.management/restart-service',
-    params: [
-      { name: 'Name', position: 0, aliases: ['ServiceName'] },
-      { name: 'Force', isSwitch: true },
-      { name: 'PassThru', isSwitch: true },
-    ],
+    source: `${learn}/restart-service`,
+    params: [name, { name: 'Force', isSwitch: true }, { name: 'PassThru', isSwitch: true }],
     errorId: 'Microsoft.PowerShell.Commands.RestartServiceCommand',
+    run: ({ on, machine, line, get }) =>
+      starting('Restart-Service', on, machine, line, get('Name')),
+  },
+  {
+    name: 'Set-Service',
+    summary: 'Change how a service starts when the computer does',
+    example: 'Set-Service -Name W3SVC -StartupType Automatic',
+    source: `${learn}/set-service`,
+    params: [name, { name: 'StartupType', aliases: ['StartMode', 'SM', 'ST'] }, { name: 'Status' }],
+    errorId: 'Microsoft.PowerShell.Commands.SetServiceCommand',
     run: ({ on, machine, line, get }) => {
-      const wanted = get('Name') ?? '';
-      const name = Object.keys(machine.services ?? {}).find(
-        (each) => each.toLowerCase() === wanted.toLowerCase(),
+      const service = called(machine, get('Name'));
+      if (!service) return { text: noService('Set-Service', get('Name') ?? '', line) };
+      const to = startTypes.find(
+        (each) => each.toLowerCase() === get('StartupType')?.toLowerCase(),
       );
-      if (!name) return { text: noService('Restart-Service', wanted, line) };
+      if (!to) {
+        return {
+          text: '',
+          note: `This console changes only -StartupType, to ${startTypes.join(', ')}.`,
+        };
+      }
       return {
         text: '',
         change: (draft) => {
           const server = draft.machines?.[on];
-          if (server?.services) server.services[name] = 'Running';
-          // The VPN service reads its choice of certificate when it starts.
-          if (name === 'RemoteAccess' && server?.vpnService) {
-            server.vpnService.using = server.vpnService.chosen;
-          }
+          if (server) server.startup = { ...server.startup, [service]: to };
         },
       };
     },
   },
 ];
+
+function starting(
+  command: 'Start-Service' | 'Restart-Service',
+  on: string,
+  machine: Machine,
+  line: string,
+  wanted = '',
+) {
+  const service = called(machine, wanted);
+  if (!service) return { text: noService(command, wanted, line) };
+  if (startType(machine, service) === 'Disabled') {
+    return {
+      text: psError({
+        from: command,
+        message: `Service '${displayNames[service] ?? service} (${service})' cannot be started due to the following error: Cannot start service ${service} on computer '.'.`,
+        line,
+        about: `OpenError: (System.ServiceProcess.ServiceController:ServiceController) [${command}], ServiceCommandException`,
+        id: `CouldNotStartService,Microsoft.PowerShell.Commands.${command.replace('-', '')}Command`,
+      }),
+      note: 'Something is keeping it from starting. Its StartType might say what: Get-Service | Format-List',
+    };
+  }
+  return {
+    text: '',
+    change: (draft: Parameters<typeof startService>[0]) => startService(draft, on, service),
+  };
+}
+
+/** A service by its name, whatever its capitals. */
+function called(machine: Machine, wanted = ''): string | undefined {
+  return Object.keys(machine.services ?? {}).find(
+    (each) => each.toLowerCase() === wanted.toLowerCase(),
+  );
+}
 
 function noService(command: string, wanted: string, line: string): string {
   return psError({
