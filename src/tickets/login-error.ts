@@ -525,14 +525,14 @@ export const ticket: Ticket = {
 
   goal: [
     {
-      label: 'Sign in on the caller’s computer',
+      label: 'Sign in on Marcus’s laptop',
       why: 'That’s what failed. A port that answers isn’t the same as someone getting in.',
       action: { do: 'look', at: `caller/sign-in/${SITE}` },
       expect: { topic: 'site.signed-in', on: 'caller', site: SITE, ok: true },
     },
     {
-      label: 'Sign in on a second computer',
-      why: 'Nobody could get in, so one person who can isn’t enough to go on.',
+      label: 'Sign in on Dana’s laptop',
+      why: 'Nobody could get in, so see that it isn’t only Marcus who can now.',
       action: { do: 'look', at: `other/sign-in/${SITE}` },
       expect: { topic: 'site.signed-in', on: 'other', site: SITE, ok: true },
     },
