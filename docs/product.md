@@ -88,7 +88,9 @@ Today picks the first that applies:
 
 When there's a choice, alternate between servers and classrooms. The learner can always open any ticket from the full list.
 
-With three tickets and one run a day, this brings each ticket back three days later, which is the spacing we want.
+With three tickets and one run a day, this brings each ticket back three days later, which is the spacing we want. When none of these apply, Today says that nothing is due and offers a new ticket, or the next review early.
+
+“In progress” means with rounds still to play. A day is the learner's own calendar day.
 
 ### Ticket
 
@@ -98,10 +100,11 @@ The run itself. See `docs/design.md`.
 
 Everything the learner has collected, searchable:
 
-- **Write-ups:** their own words, by ticket
-- **Commands:** every command they've met, what it answers, and where they used it
+- **Write-ups:** their own words, newest first. They can be changed later
+- **Commands:** every command they've run, what it answers, and where they used it
 - **Terms:** plain definitions, added as they come up
 - **Skills:** each marked Not started, Done with help or Done alone
+- **Your progress:** save a copy, load a copy, or clear everything. It asks before it replaces or deletes anything
 
 It's a cheat sheet they wrote themselves. It should be useful to open at work.
 
@@ -114,15 +117,15 @@ It's a cheat sheet they wrote themselves. It should be useful to open at work.
 | On your own, no help | A review in 7 days, then 21, then 60 |
 | On your own, with help, or two wrong causes | Again in 2 days, with a different cause |
 
-A review is an "On your own" run with the cause seen least recently.
+A review is an "On your own" run with the cause seen least recently. It opens with words that fit every fault, so they don't give it away. Doing one early starts the same wait again. It doesn't earn a longer one.
 
 **Status.** A ticket is Done alone when its latest "On your own" run was finished without hints. A later run that needs help moves it back to Done with help. A skill takes the lowest status among its tickets that have been started.
 
 ## Skills
 
-Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Directory, Windows desktops, Windows servers, patching, storage, backup and recovery, classroom video, classroom audio, working with callers, write-ups.
+Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Directory, Windows desktops, Windows servers, patching, storage, backup and recovery, classroom video, classroom audio. Listening to callers and writing things up are practised in every ticket, so they don't have a status of their own.
 
-**Not covered yet,** and the Notebook says so: disk imaging, virtual machines, learning management systems, SQL, Power Apps, mobile devices. An honest gap is more useful than a hidden one.
+**Not covered yet,** and the Notebook says so: disk imaging, virtual machines, learning management systems, SQL, Power Apps, mobile devices, and any skill above that no ticket practises yet. An honest gap is more useful than a hidden one.
 
 ## Help inside a run
 
