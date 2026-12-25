@@ -31,7 +31,13 @@ export interface Call {
 export interface Output {
   text?: string; // plain text output
   // or objects, which a pipe can reshape. `list` is what Format-List shows when it isn't told.
-  objects?: { items: Item[]; layout?: (string | Column)[]; list?: string[]; before?: string };
+  objects?: {
+    items: Item[];
+    layout?: (string | Column)[];
+    list?: string[];
+    before?: string;
+    groupBy?: string;
+  };
   observed?: Seen[];
   change?: (draft: World) => void; // set when the command would change something
   note?: string; // one line from us, never from the machine

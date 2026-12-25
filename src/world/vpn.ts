@@ -1,4 +1,5 @@
 import type { Certificate, Machine, World } from '../engine/contract';
+import { letsIn } from './firewall';
 import { ask, listener, lookUp } from './names';
 
 /**
@@ -115,5 +116,6 @@ export function resolve(world: World, machine: Machine, name: string) {
 /** What answers at an address and port, from where this computer is. Addresses in 10.x are inside. */
 export function answering(world: World, machine: Machine, ip: string, port: number) {
   if (ip.startsWith('10.') && !isInside(world, machine)) return undefined;
+  if (!letsIn(world, machine, ip, port)) return undefined;
   return listener(world, ip, port);
 }

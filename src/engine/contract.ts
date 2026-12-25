@@ -72,6 +72,9 @@ export interface Machine {
   hosts?: Record<string, string>; // name to address
   dnsCache?: Record<string, { address: string; ttl: number }>; // saved answers, and seconds left
   services?: Record<string, 'Running' | 'Stopped'>;
+  startup?: Record<string, StartType>; // how a service starts. Automatic, unless it's listed here
+  firewall?: { on: boolean; lets: FirewallRule[] }; // what can come in. Anything can, if it's left out
+  database?: Database;
   certificates?: Certificate[]; // the computer's Personal store
   trustedRoots?: Certificate[]; // the computer's Trusted Root store, apart from the ones Windows has
   userRoots?: Certificate[]; // the same store for one person, which services don't read
@@ -94,6 +97,24 @@ export interface Certificate {
   thumbprint: string;
 }
 
+export type StartType = 'Automatic' | 'Manual' | 'Disabled';
+
+/** Something the firewall lets in from other computers. Whatever has no rule is dropped. */
+export interface FirewallRule {
+  name: string;
+  port?: number; // TCP. Leave it out for a rule about something else
+  about?: string; // what a rule without a port lets in: 'ICMPv4'
+  from?: string; // one address. Any computer, if it's left out
+}
+
+/** SQL Server, the service MSSQLSERVER. It reads its port when it starts. */
+export interface Database {
+  port: number; // as it's set
+  using: number; // as it was when it last started
+  started: string;
+  stopped?: string; // when the computer last shut down, if it hasn't started since
+}
+
 export interface DnsServer {
   label: string;
   records: Record<string, { addresses: string[]; ttl: number }>;
@@ -104,6 +125,7 @@ export interface Listener {
   port: number;
   label: string;
   site?: string; // the web site served here, if any
+  needs?: { name: string; port: number }; // the database it looks people up in
 }
 
 export type DisplayMode = 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';

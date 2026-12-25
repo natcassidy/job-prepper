@@ -54,6 +54,17 @@ export function list(items: Item[], columns?: string[]): string {
   return ['', blocks.join('\n\n'), ''].join('\n');
 }
 
+/** A new heading each time the value changes, as PowerShell does. It doesn't sort them first. */
+export function groups(items: Item[], by: string): Item[][] {
+  const found: Item[][] = [];
+  for (const item of items) {
+    const last = found.at(-1);
+    if (last?.[0]?.[by] === item[by]) last?.push(item);
+    else found.push([item]);
+  }
+  return found;
+}
+
 /** Breaks between words, and lines the rest up under the start of the value. */
 function wrap(value: string, indent: number): string {
   const lines = [''];

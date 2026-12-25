@@ -1,13 +1,12 @@
 import type { Machine } from '../../engine/contract';
 import type { Command } from '../command';
 import { psError } from '../powershell/errors';
-import { when } from '../powershell/format';
-import { decimal, failures, isInside } from '../vpn';
+import { isInside } from '../vpn';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 const has = (machine: Machine) => !!machine.vpn;
 
-/** The VPN connection on a laptop, and what the event log says about it. */
+/** The VPN connection on a laptop. */
 export const commands: Command[] = [
   {
     name: 'Get-VpnConnection',
@@ -78,65 +77,6 @@ export const commands: Command[] = [
           const vpn = draft.machines?.[on]?.vpn;
           if (vpn) vpn.server = server;
         },
-      };
-    },
-  },
-  {
-    name: 'Get-WinEvent',
-    summary: 'Read an event log. VPN connections are logged by RasClient',
-    example: 'Get-WinEvent -ProviderName RasClient -MaxEvents 1 | Format-List TimeCreated, Message',
-    source: `${learn}/microsoft.powershell.diagnostics/get-winevent`,
-    on: has,
-    params: [
-      { name: 'LogName', position: 0 },
-      { name: 'ProviderName' },
-      { name: 'MaxEvents' },
-      { name: 'FilterHashtable' },
-    ],
-    errorId: 'Microsoft.PowerShell.Commands.GetWinEventCommand',
-    run: ({ on, machine, line, get }) => {
-      const asked = get('ProviderName') ?? get('LogName') ?? '';
-      if (!/^(rasclient|application)$/i.test(asked)) {
-        return {
-          text: '',
-          note: 'This console’s log only has VPN connections. Ask for them with -ProviderName RasClient.',
-        };
-      }
-      const found = (machine.failures ?? []).slice(0, Number(get('MaxEvents') ?? 100));
-      if (found.length === 0) {
-        return {
-          text: psError({
-            from: 'Get-WinEvent',
-            message: 'No events were found that match the specified selection criteria.',
-            line,
-            about: 'ObjectNotFound: (:) [Get-WinEvent], Exception',
-            id: 'NoMatchingEventsFound,Microsoft.PowerShell.Commands.GetWinEventCommand',
-          }),
-        };
-      }
-      const who = `${machine.joined === false ? machine.host : 'CENTRE'}\\${machine.user ?? 'user'}`;
-      return {
-        objects: {
-          before: '\n\n   ProviderName: RasClient\n',
-          items: found.map(({ at, code }) => ({
-            TimeCreated: when(at),
-            ProviderName: 'RasClient',
-            Id: '20227',
-            LevelDisplayName: 'Error',
-            Message: `CoId={8D1F4C7E-52B0-4E0A-B7C6-91A3F05D2E48}: The user ${who} dialed a connection named ${machine.vpn?.name} which has failed. The error code returned on failure is ${decimal(code)}.`,
-          })),
-          layout: ['TimeCreated', { head: 'Id', width: 8 }, 'LevelDisplayName', 'Message'],
-          list: ['TimeCreated', 'ProviderName', 'Id', 'Message'],
-        },
-        observed: found.map(({ code }) => ({
-          saw: {
-            topic: 'vpn.logged',
-            on,
-            why: Object.values(failures).find((each) => each.code === code)?.why ?? '',
-          },
-          in: ['Message'],
-          text: `${decimal(code)}`,
-        })),
       };
     },
   },
