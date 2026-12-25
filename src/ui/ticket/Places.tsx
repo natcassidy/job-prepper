@@ -28,12 +28,14 @@ export function Places() {
       {label}
     </button>
   );
-  const labels: Record<string, (site: string) => string> = {
+  const labels: Record<string, (site: string) => string | undefined> = {
     browser: (site) => (site === 'any-other-site' ? 'A different site' : `https://${site}`),
+    link: (link) => `${run.world.links?.[link]?.label}’s link`,
     'sign-in': (site) => `Sign in to https://${site}`,
-    ...(machine?.vpn && {
-      certificate: (site) => `The certificate that ${site} shows`,
-    }),
+    certificate: (site) =>
+      run.world.links?.[site]
+        ? 'The certificate the site shows'
+        : machine?.vpn && `The certificate that ${site} shows`,
   };
 
   return (
@@ -44,7 +46,7 @@ export function Places() {
           open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
         )}
         {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {['certificate', 'sign-in'].flatMap((kind) =>
+        {['link', 'certificate', 'sign-in'].flatMap((kind) =>
           onAny(kind).flatMap((site) => {
             const label = labels[kind]?.(site);
             return label ? [open(`${on}/${kind}/${site}`, label)] : [];

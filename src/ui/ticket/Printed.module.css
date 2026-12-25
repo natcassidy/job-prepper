@@ -1,0 +1,11 @@
+.whole {
+  display: block;
+}
+
+.entry {
+  display: block;
+  padding-left: var(--under);
+  text-indent: calc(-1 * var(--under));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

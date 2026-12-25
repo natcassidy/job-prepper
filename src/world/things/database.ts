@@ -27,7 +27,7 @@ export const thing: Thing = {
     if (!machine?.database || control !== 'port') return undefined;
     return {
       says: {
-        where: `${machine.label}, SQL Server Configuration Manager > Protocols for ${DATABASE} > TCP/IP > IP Addresses > IPAll`,
+        where: `${machine.label}, SQL Server Configuration Manager > SQL Server Network Configuration > Protocols for ${DATABASE} > TCP/IP > IP Addresses > IPAll`,
         does: `set TCP Port to ${to}`,
       },
       show: {
@@ -118,12 +118,13 @@ function inboundRules(world: World, on: string, machine: Machine) {
       title: `${machine.label}: Windows Defender Firewall, Inbound Rules`,
       rows,
     },
-    observed: needed.map(({ from, port }) => ({
+    // With the firewall off there are no rules to read, for or against.
+    observed: (isOn ? needed : []).map(({ from, port }) => ({
       topic: 'firewall.read',
       on,
       from,
       port,
-      open: !isOn || lets.some((rule) => allows(rule, from, port)),
+      open: lets.some((rule) => allows(rule, from, port)),
     })),
   };
 }

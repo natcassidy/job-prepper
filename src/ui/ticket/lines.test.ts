@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { lines } from './lines';
+
+describe('console output', () => {
+  it('joins a value that was broken to fit, and says where it starts', () => {
+    const text =
+      'TimeCreated : 2026-04-14\nMessage     : A long message\n              that goes on';
+    expect(lines(text)).toEqual([
+      { text: 'TimeCreated : 2026-04-14', under: 14 },
+      { text: 'Message     : A long message that goes on', under: 14 },
+    ]);
+  });
+
+  it('leaves tables, warnings and ipconfig as they are', () => {
+    const text = [
+      'WARNING: Ping to 10.20.4.40 failed with status: TimedOut',
+      'Status   Name',
+      '-----    ----',
+      '   IPv4 Address. . . . . . . . . . . : 10.20.8.51',
+    ].join('\n');
+    expect(lines(text)).toEqual(text.split('\n').map((line) => ({ text: line })));
+  });
+});

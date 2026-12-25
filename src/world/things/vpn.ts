@@ -1,22 +1,19 @@
-import type { Certificate, Row, World } from '../../engine/contract';
-import { listener, lookUp } from '../names';
+import type { Row, World } from '../../engine/contract';
 import type { Thing } from '../thing';
-import { shownBy, tests, timeOn, whyNot } from '../vpn';
+import { whyNot } from '../vpn';
 
 /**
  * The VPN away from the console.
  *
- * Looks: 'caller/vpn' tries to connect, and 'caller/certificate/vpn.centre.test' opens the
- * certificate that server shows. Changes: a new certificate on the server, which one its VPN service
- * uses, and a laptop's clock.
+ * Look: 'caller/vpn' tries to connect. Changes: which certificate the server's VPN service uses, and
+ * a laptop's clock.
  */
 export const thing: Thing = {
   look: (world, at) => {
-    const [, on = '', what, name = ''] = /^([^/]+)\/(vpn|certificate)(?:\/(.+))?$/.exec(at) ?? [];
+    const [, on = ''] = /^([^/]+)\/vpn$/.exec(at) ?? [];
     const machine = world.machines?.[on];
-    if (!machine) return undefined;
 
-    if (what === 'vpn' && machine.vpn) {
+    if (machine?.vpn) {
       const failure = whyNot(world, machine);
       const { name: called } = machine.vpn;
       return {
@@ -33,34 +30,7 @@ export const thing: Thing = {
         observed: [{ topic: 'vpn.tried', on, ok: !failure, ...(failure && { why: failure.why }) }],
       };
     }
-
-    const [ip = ''] = lookUp(world, machine, name).addresses;
-    const certificate = listener(world, ip, 443) && shownBy(world, ip);
-    if (what !== 'certificate' || !certificate) return undefined;
-    const passes = tests(world, machine, certificate, name);
-    // The window has nothing to say about a wrong name, because it isn't told which one was asked for.
-    const warning = !passes.issuer
-      ? 'Windows does not have enough information to verify this certificate.'
-      : !passes.dates
-        ? 'This certificate has expired or is not yet valid.'
-        : undefined;
-    const plain = (subject: string) => subject.replace(/^CN=/, '').replace(/,.*$/, '');
-    return {
-      show: {
-        as: 'certificate',
-        ...(warning && { warning }),
-        issuedTo: certificate.names[0] ?? plain(certificate.subject),
-        issuedBy: plain(certificate.issuer),
-        validFrom: (certificate.notBefore ?? '').slice(0, 10),
-        validTo: certificate.notAfter.slice(0, 10),
-        asked: name,
-        today: timeOn(world, machine).slice(0, 10),
-        trust: passes.issuer
-          ? 'It’s on the list of issuers it trusts'
-          : 'It isn’t on the list of issuers it trusts',
-      },
-      observed: [{ topic: 'cert.shown', on, ...passes }],
-    };
+    return undefined;
   },
 
   set: (world, { thing, control, to }) => {
@@ -85,18 +55,6 @@ interface Change {
 }
 
 const changes: Record<string, Change> = {
-  'certificates request': {
-    where: 'Certificates (Local Computer) > Personal',
-    does: (to) => `All Tasks > Request New Certificate, made out to ${to}`,
-    result: (to) => [
-      'New certificate',
-      `Made out to ${to}. The VPN service has to be told to use it`,
-    ],
-    make: (draft, on, to) => {
-      const server = draft.machines?.[on];
-      if (server) server.certificates = [...(server.certificates ?? []), issue(draft, to)];
-    },
-  },
   'rras certificate': {
     where: 'Routing and Remote Access > the server’s Properties > Security',
     does: (to) => `Under SSL Certificate Binding, choose the new certificate for ${to}`,
@@ -122,17 +80,3 @@ const changes: Record<string, Change> = {
     },
   },
 };
-
-/** A new certificate from the centre's own issuer, good for two years. */
-function issue({ now, machines }: World, name: string): Certificate {
-  const issuer = Object.values(machines ?? {}).flatMap((each) => each.certificates ?? [])[0]
-    ?.issuer;
-  return {
-    subject: `CN=${name}`,
-    names: [name],
-    issuer: issuer ?? '',
-    notBefore: now,
-    notAfter: `${Number(now.slice(0, 4)) + 2}${now.slice(4)}:00`,
-    thumbprint: 'E92B07C4D1586FA33B7E0C9A41D26F85B0173CDE',
-  };
-}

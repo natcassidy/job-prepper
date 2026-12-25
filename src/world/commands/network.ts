@@ -90,9 +90,11 @@ export const commands: Command[] = [
         };
       }
       const ok = awake(world, machine, ip);
-      const { ms, ttl } = card(machine);
+      const { ms, hops } = card(machine);
+      // Windows starts at 128, and each router on the way takes off one.
+      const near = subnet(ip) === subnet(machine.ip);
       const reply = ok
-        ? `Reply from ${ip}: bytes=32 time=${ms}ms TTL=${ttl}`
+        ? `Reply from ${ip}: bytes=32 time${near ? '<1' : `=${ms}`}ms TTL=${128 - (near ? 0 : hops)}`
         : 'Request timed out.';
       const shown = isAddress(target) ? target : `${target} [${ip}]`;
       return {
@@ -175,7 +177,11 @@ export const commands: Command[] = [
       const failed = `WARNING: TCP connect to (${ip} : ${port}) failed\n${replies ? '' : noReply}`;
       return {
         text: `${ok ? '' : failed}${list([result])}`,
-        observed: [...observed, { topic: 'tcp.test', on, ip, port, ok }],
+        observed: [
+          ...observed,
+          { topic: 'tcp.test', on, ip, port, ok },
+          ...(ok ? [] : [{ topic: 'ping', on, ip, ok: replies }]),
+        ],
       } satisfies Output;
     },
   },
@@ -227,7 +233,7 @@ function card(machine: Machine) {
         network: 'Home',
         suffix: '',
         ms: 18,
-        ttl: 118,
+        hops: 10,
       }
     : {
         name: 'Ethernet',
@@ -236,12 +242,17 @@ function card(machine: Machine) {
         network: 'centre.test',
         suffix: 'centre.test',
         ms: 1,
-        ttl: 127,
+        hops: 1,
       };
 }
 
+/** The first three numbers, which every computer on one stretch of network shares here. */
+function subnet(ip: string): string {
+  return ip.replace(/\d+$/, '');
+}
+
 function router(machine: Machine): string {
-  return machine.ip.replace(/\d+$/, '1');
+  return `${subnet(machine.ip)}1`;
 }
 
 function setting(label: string, value: string): string {

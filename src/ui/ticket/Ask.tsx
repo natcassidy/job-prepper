@@ -8,7 +8,7 @@ import styles from './ticket.module.css';
 const about = {
   hints:
     'Something else is wrong this time, and you decide what to check. Open any of the steps above, in any order. There’s a hint on every screen if you want one.',
-  solo: 'Something else is wrong this time, and nobody picks the checks for you. Type commands on any of the computers, starting with help, or open a window with the buttons underneath.',
+  solo: 'Something else is wrong this time, and nobody picks the checks for you. Once you start checking, you can type commands on any of the computers, starting with help. The buttons under the console open everything else.',
   room: 'Something else is wrong this time, and the checks aren’t picked out for you. Once you start checking, choose anything in the room to see what you can do with it.',
   again:
     'You’ve seen all three faults on this ticket. It could be any of them, so go by what you find.',

@@ -37,6 +37,7 @@ function vpnFailures(world: World, on: string): Logged[] {
       topic: 'vpn.logged',
       on,
       why: Object.values(failures).find((each) => each.code === code)?.why ?? '',
+      past: true, // it stays in the log after the fault is gone
     },
     text: `${decimal(code)}`,
   }));
@@ -45,7 +46,7 @@ function vpnFailures(world: World, on: string): Logged[] {
 /**
  * SQL Server writes these to the Application log as it starts and stops, word for word.
  * https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors-26000-to-27999
- * https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors-17000-to-17999
+ * https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors-16000-to-17999
  */
 function database(world: World, on: string): Logged[] {
   const { database } = world.machines?.[on] ?? {};
@@ -55,14 +56,14 @@ function database(world: World, on: string): Logged[] {
     ...{ at, log: 'Application', from: 'MSSQLSERVER', id, level: 'Information', message },
     ...more,
   });
-  const listening = { seen: { topic: 'database.logged', on, port: using }, text: `${using}].` };
+  const listening = { seen: { topic: 'database.logged', on, port: using }, text: `${using}]` };
   return [
     ...(stopped
       ? [
           wrote(
             stopped,
-            17147,
-            'SQL Server is terminating because of a system shutdown. This is an informational message only. No user action is required.',
+            17148,
+            "SQL Server is terminating in response to a 'stop' request from Service Control Manager. This is an informational message only. No user action is required.",
             { seen: { topic: 'database.ended', on }, text: 'terminating' },
           ),
         ]
@@ -72,7 +73,17 @@ function database(world: World, on: string): Logged[] {
       17126,
       'SQL Server is now ready for client connections. This is an informational message; no user action is required.',
     ),
-    wrote(started, 26022, `Server is listening on [ 'any' <ipv4> ${using}].`, listening),
-    wrote(started, 26022, `Server is listening on [ 'any' <ipv6> ${using}].`, listening),
+    wrote(
+      started,
+      26022,
+      `Server is listening on [ 'any' <ipv4> ${using}] accept sockets 1.`,
+      listening,
+    ),
+    wrote(
+      started,
+      26022,
+      `Server is listening on [ 'any' <ipv6> ${using}] accept sockets 1.`,
+      listening,
+    ),
   ];
 }

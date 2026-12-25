@@ -351,6 +351,19 @@ function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
   return { ...add({ ...run, named: { proof } }, event, { is: 'named' }), stage: 'fix' };
 }
 
+/** The notes picked when the cause was named: the ones that proved it, and the ones that only fit. */
+export function settled(ticket: Ticket, run: Run): { proof: string[]; leads: string[] } {
+  const picked = run.named?.proof ?? [];
+  const shown = amounts(ticket, picked);
+  const sets = causeOf(ticket, run.cause).provenBy.filter((set) =>
+    set.every((id) => shown.includes(id)),
+  );
+  const parts = (id: string): string[] => [id, ...(fact(ticket, id).from ?? []).flatMap(parts)];
+  const needed = sets.flat().flatMap(parts);
+  const counts = (id: string) => parts(id).some((each) => needed.includes(each));
+  return { proof: picked.filter(counts), leads: picked.filter((id) => !counts(id)) };
+}
+
 /**
  * What these notes still need before they prove the cause. There can be several ways to prove it, so
  * this follows the one the learner has started on, and then one their notes can finish.
@@ -454,7 +467,7 @@ function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof 
     action,
     show: done.show,
     observed: done.observed,
-    facts: teach(ticket, done.observed, known(run)),
+    facts: teach(ticket, done.observed, current(run)),
     known: done.known,
     ...(done.note && { note: done.note }),
     ...(done.minutes && { minutes: done.minutes }),
@@ -475,6 +488,17 @@ function note(run: Run, facts: string[]): Run {
 
 export function known(run: Run): string[] {
   return run.notes.map((each) => each.fact);
+}
+
+/**
+ * What's known about things as they are now. Two checks only add up to something when nothing was
+ * changed between them, so what was seen before the last change is left out. What the caller said
+ * is not.
+ */
+function current(run: Run): string[] {
+  const told = run.notes.filter(({ entry }) => run.log[entry]?.event.do === 'ask');
+  const seen = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
+  return [...told.map(({ fact: id }) => id), ...seen.flatMap(({ facts }) => facts)];
 }
 
 function unknown(run: Run, facts: string[]): string[] {

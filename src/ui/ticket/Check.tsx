@@ -98,7 +98,7 @@ export function Check() {
                   onClick={() => send({ do: 'act', action: check.action }, 'output')}
                 >
                   {done && (
-                    <span className={isNext ? undefined : styles.done}>
+                    <span className={isNext ? undefined : parts.quiet}>
                       <Icon name="working" />
                       <span className={parts.hidden}>Done:</span>
                     </span>

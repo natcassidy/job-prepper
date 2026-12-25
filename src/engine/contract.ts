@@ -59,6 +59,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
+  links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
   room?: VideoRoom;
 }
@@ -77,6 +78,8 @@ export interface Machine {
   database?: Database;
   certificates?: Certificate[]; // the computer's Personal store
   trustedRoots?: Certificate[]; // the computer's Trusted Root store, apart from the ones Windows has
+  intermediates?: Certificate[]; // the computer's Intermediate store: issuers between a certificate and its root
+  webCertificate?: string; // by thumbprint, the one its web site is set to use
   userRoots?: Certificate[]; // the same store for one person, which services don't read
   user?: string; // who's signed in
   away?: boolean; // on a home network, not the centre's
@@ -112,7 +115,7 @@ export interface Database {
   port: number; // as it's set
   using: number; // as it was when it last started
   started: string;
-  stopped?: string; // when the computer last shut down, if it hasn't started since
+  stopped?: string; // when someone last stopped it, if it hasn't started since
 }
 
 export interface DnsServer {
@@ -205,7 +208,7 @@ export interface Fact {
   id: string;
   note: string; // 'The name points to 10.20.4.15'
   means: string; // the explanation shown under the output
-  highlight?: string; // the part of the output that matters
+  highlight?: string | string[]; // the part of the output that matters, in each form it comes in
   when?: Pattern[]; // learned when any of these is observed
   from?: string[]; // or worked out once all of these facts are known
   shows?: { step: string; state: StepState }; // what it says about a step

@@ -23,6 +23,6 @@ export const terms: Term[] = [
     name: 'SQL Server',
     words: ['SQL Server'],
     means:
-      'Microsoft’s database. It runs as a service called MSSQLSERVER, and normally listens on port 1433.',
+      'Microsoft’s database. It runs as a service, called MSSQLSERVER unless someone gave it a name of its own, and normally listens on port 1433.',
   },
 ];

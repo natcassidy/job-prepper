@@ -56,7 +56,7 @@
 }
 
 .screen pre {
-  width: max-content;
+  width: fit-content;
   padding-right: 14px;
   font: inherit;
 }

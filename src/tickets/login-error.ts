@@ -102,7 +102,7 @@ export const ticket: Ticket = {
           label: 'Test the port from the web server',
           action: test('lms01'),
           hint: 'The server replies. Does the database’s own port?',
-          why: 'It’s what the site itself tries to do, without the site. If this fails, the site can’t work, whatever its settings say.',
+          why: 'It’s what the site itself tries to do, without the site. If this fails, the site can’t reach its database on the port it’s set to use.',
         },
         {
           id: 'firewall-rules',
@@ -130,7 +130,7 @@ export const ticket: Ticket = {
           label: 'Run the same test on the database server itself',
           action: test('db01'),
           hint: 'You’ve tested that port from one end. What does the other end say?',
-          why: 'A firewall only looks at what comes from outside. So a test on the server itself leaves the firewall out of it: if it passes here and fails from the web server, something between them is stopping it. If it fails here too, nothing is listening.',
+          why: 'A firewall only looks at what comes from outside. So a test on the server itself leaves the firewall out of it: if it passes here and fails from the web server, something between them is stopping it. If it fails here too, nothing is listening on that port: the database may be stopped, or using another one.',
         },
         {
           id: 'db-service',
@@ -149,9 +149,9 @@ export const ticket: Ticket = {
             do: 'run',
             on: 'db01',
             command:
-              'Get-WinEvent -ProviderName MSSQLSERVER -MaxEvents 4 | Format-List TimeCreated, Message',
+              "Get-WinEvent -FilterHashtable @{ProviderName='MSSQLSERVER'; Id=17147,17148,26022} -MaxEvents 4 | Format-List TimeCreated, Message",
           },
-          why: 'SQL Server writes down each port it listens on as it starts. That’s how it is, whatever anyone thinks they set.',
+          why: 'SQL Server writes down each port it listens on as it starts. That’s how it is, whatever anyone thinks they set. The log is busy, so this asks only for three kinds of event: listening on a port, and the two that say it stopped.',
         },
       ],
     },
@@ -242,7 +242,7 @@ export const ticket: Ticket = {
       note: 'The database server replies to the web server',
       means:
         'It’s on, and the network between them works. Whether the database on it answers is a separate question.',
-      highlight: 'Reply from 10.20.4.40',
+      highlight: ['Reply from 10.20.4.40', 'PingSucceeded          : True'],
       when: [{ topic: 'ping', on: 'lms01', ip: DB, ok: true }],
       shows: { step: 'network', state: 'working' },
     },
@@ -331,7 +331,7 @@ export const ticket: Ticket = {
       id: 'log-usual',
       note: 'When it last started, the database listened on port 1433',
       means: 'That’s the port the site uses, so its settings are right.',
-      highlight: '1433].',
+      highlight: '1433]',
       when: [{ topic: 'database.logged', on: 'db01', port: 1433 }],
     },
     {
@@ -339,15 +339,22 @@ export const ticket: Ticket = {
       note: `The database is listening on port ${OTHER}`,
       means:
         'It’s there, but not where the site looks for it. The site asks on 1433, and nobody is home.',
-      highlight: `${OTHER}].`,
+      highlight: `${OTHER}]`,
       when: [{ topic: 'database.logged', on: 'db01', port: OTHER }],
       shows: { step: 'service', state: 'broken' },
     },
     {
+      id: 'other-answers',
+      note: `On the database server, port ${OTHER} answers`,
+      means: 'Something is listening there. If the log names the same port, it’s the database.',
+      highlight: 'True',
+      when: [{ topic: 'tcp.test', on: 'db01', ip: DB, port: OTHER, ok: true }],
+    },
+    {
       id: 'log-ended',
-      note: 'The database shut down with the server, and hasn’t logged a start since',
-      means: 'Its last words are from the restart. After that there’s nothing.',
-      highlight: 'terminating because of a system shutdown',
+      note: 'Someone stopped the database last night, and it hasn’t logged a start since',
+      means: 'Its last words are about being told to stop. After that there’s nothing.',
+      highlight: "in response to a 'stop' request",
       when: [{ topic: 'database.ended', on: 'db01' }],
     },
     {
@@ -420,7 +427,7 @@ export const ticket: Ticket = {
         },
         { do: 'run', on: 'db01', command: 'Start-Service -Name MSSQLSERVER' },
       ],
-      risk: 'Someone may have stopped it on purpose. Ask whoever did the last maintenance before you start it.',
+      risk: 'Someone may have stopped it on purpose. At work, you’d ask whoever did the last maintenance before you start it.',
       undo: 'Stop the service, and set its start type back to Disabled.',
     },
     {
@@ -430,14 +437,14 @@ export const ticket: Ticket = {
         { do: 'set', thing: 'db01/database', control: 'port', to: '1433' },
         { do: 'run', on: 'db01', command: 'Restart-Service -Name MSSQLSERVER -Force' },
       ],
-      risk: 'The restart cuts off anyone who’s using the database, and -Force stops whatever depends on it. Agree on a time with whoever uses it.',
+      risk: 'The restart cuts off anyone who’s using the database, and -Force stops whatever depends on it. At work, you’d agree on a time first. Here nobody can sign in, so there’s nobody to cut off.',
       undo: 'Set the port to what it was, and restart the service again.',
     },
     {
       id: 'restart-site',
       label: 'Restart the web server’s service',
       actions: [{ do: 'run', on: 'lms01', command: 'Restart-Service -Name W3SVC' }],
-      risk: 'Every site on this server goes away for a few seconds, and people lose what they were typing.',
+      risk: 'Every site on this server goes away for a few seconds, and people may have to sign in again.',
       undo: 'Nothing to undo.',
     },
     {
@@ -446,7 +453,7 @@ export const ticket: Ticket = {
       actions: [{ do: 'run', on: 'db01', command: 'Set-NetFirewallProfile -All -Enabled False' }],
       risk: 'It lets in every computer that can reach this server, on every port.',
       undo: 'Turn it back on: Set-NetFirewallProfile -All -Enabled True.',
-      harm: 'It opens the whole server, with everyone’s records on it, to fix one port. And it tends to stay off, because nothing reminds you.',
+      harm: 'It opens the whole server, with everyone’s records on it, to fix one port. And it’s easy to forget to turn it back on.',
     },
   ],
 
@@ -532,7 +539,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'Sign in on Dana’s laptop',
-      why: 'Nobody could get in, so see that it isn’t only Marcus who can now.',
+      why: 'Nobody could get in, so see that it isn’t only Marcus who can now. Dana teaches here too.',
       action: { do: 'look', at: `other/sign-in/${SITE}` },
       expect: { topic: 'site.signed-in', on: 'other', site: SITE, ok: true },
     },
@@ -606,7 +613,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'Last night the servers’ firewall rules were replaced with a standard set. The new set had no rule to let the learning site’s web server reach the database on port 1433, so nobody could sign in.',
-        fix: 'Added a rule on db01 that lets in lms01, and only lms01, on TCP port 1433. Tested the port from lms01, then signed in on two computers.',
+        fix: 'Added a rule on db01 that lets in lms01, and only lms01, on TCP port 1433. Signed in on two computers to be sure.',
         prevent:
           'Add this rule to the standard set, or the next change drops it again. After any firewall change, test each port that one server needs on another, from the server that needs it.',
         mention: [
@@ -637,7 +644,7 @@ export const ticket: Ticket = {
         const db = need(world.machines?.db01, 'db01');
         db.services = { MSSQLSERVER: 'Stopped' };
         db.startup = { MSSQLSERVER: 'Disabled' };
-        need(db.database, 'database').stopped = '2026-04-14T22:41:07';
+        need(db.database, 'database').stopped = '2026-04-14T22:02:51';
         need(world.documents?.['change list'], 'change list').rows = [
           [
             'Tuesday 14 April, 22:00',
@@ -711,7 +718,7 @@ export const ticket: Ticket = {
       change: (world) => {
         world.now = '2026-05-11T08:15';
         const db = need(world.machines?.db01, 'db01');
-        db.database = { port: OTHER, using: OTHER, started: '2026-05-09T15:12:20' };
+        db.database = { port: OTHER, using: OTHER, started: '2026-05-09T15:06:20' };
         need(world.documents?.['change list'], 'change list').rows = [
           [
             'Saturday 9 May, 13:00',
@@ -754,7 +761,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'For Saturday’s maintenance the database was moved to port 14330 so that nobody could use it. It was never moved back, so the site was asking on 1433 and nothing was there.',
-        fix: 'Set the TCP port back to 1433 and restarted the service, once we’d agreed a time. Signed in on two computers.',
+        fix: 'Set the TCP port back to 1433 and restarted the service, which takes the site down for a moment. Signed in on two computers.',
         prevent:
           'Keep people out by stopping the site, not by changing the database. And end maintenance with a test of the port from the web server.',
         mention: [
@@ -827,7 +834,7 @@ export const ticket: Ticket = {
         do: 'Run the test, and look at more than the last line.',
         type: ['Test-NetConnection SERVER -Port 80'],
         expect:
-          'TcpTestSucceeded is False, after a wait. It’s the same for all three, so this end can’t tell you which one it is.',
+          'TcpTestSucceeded is False, after a wait. It’s the same for all three, so this end can’t tell you which one it is. PingSucceeded may be False as well, even when nothing is broken: Windows ignores pings unless a rule lets them in.',
       },
       {
         on: 'The server',
@@ -870,6 +877,11 @@ export const ticket: Ticket = {
         do: 'Each time, finish by running the test that failed.',
         type: ['Test-NetConnection SERVER -Port 80'],
         expect: 'TcpTestSucceeded is True.',
+      },
+      {
+        on: 'The server',
+        do: 'When you’ve finished with all three, take the web server role off again. Restart the server if it asks you to.',
+        type: ['Uninstall-WindowsFeature Web-Server -IncludeManagementTools'],
       },
     ],
   },

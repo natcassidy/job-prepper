@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '../engine/contract';
+import { teach } from '../engine/learn';
 import { ticket } from '../tickets/login-error';
 import { perform } from './perform';
 import { answering } from './vpn';
@@ -97,11 +98,39 @@ describe('the service', () => {
   });
 });
 
+describe('a port test from another angle', () => {
+  const facts = (cause: string, on: string, command: string) =>
+    teach(ticket, perform(broken(cause), { do: 'run', on, command }).observed, []);
+
+  it('notes that the server is on when only the port fails', () => {
+    expect(facts('service-off', 'lms01', `Test-NetConnection ${DB} -Port 1433`)).toContain(
+      'server-awake',
+    );
+  });
+
+  it('notes that the port in use answers on the server itself', () => {
+    expect(facts('other-port', 'db01', 'Test-NetConnection db01 -Port 14330')).toContain(
+      'other-answers',
+    );
+  });
+
+  it('says nothing about rules when the firewall is off', () => {
+    const off = ran(broken('port-blocked'), 'Set-NetFirewallProfile -All -Enabled False');
+    const { observed } = perform(off, { do: 'look', at: 'db01/firewall' });
+    expect(teach(ticket, observed, [])).toEqual([]);
+  });
+
+  it('crosses no router to reach the server next to it', () => {
+    expect(text(broken(), `ping ${DB}`, 'lms01')).toContain('TTL=128');
+    expect(text(broken(), `ping ${DB}`, 'caller')).toContain('TTL=127');
+  });
+});
+
 describe('the event log', () => {
   it('names the port in use, and changes when the service restarts', () => {
     const read = 'Get-WinEvent -ProviderName MSSQLSERVER | Format-List TimeCreated, Message';
     expect(text(broken('other-port'), read)).toContain(
-      "Server is listening on [ 'any' <ipv4> 14330].",
+      "Server is listening on [ 'any' <ipv4> 14330] accept sockets 1.",
     );
     const fixed = perform(broken('other-port'), {
       do: 'set',
@@ -113,9 +142,9 @@ describe('the event log', () => {
     expect(text(ran(fixed, 'Restart-Service MSSQLSERVER'), read)).not.toContain('14330');
   });
 
-  it('ends with the shutdown when nothing has started since', () => {
+  it('ends with the stop when nothing has started since', () => {
     const read = 'Get-WinEvent -LogName Application -MaxEvents 1 | Format-List Message';
-    expect(text(broken('service-off'), read)).toContain('terminating because of a system shutdown');
+    expect(text(broken('service-off'), read)).toContain("in response to a 'stop' request");
   });
 
   it('groups by who wrote it, and takes a filter', () => {

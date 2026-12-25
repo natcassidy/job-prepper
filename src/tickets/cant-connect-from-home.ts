@@ -426,14 +426,14 @@ export const ticket: Ticket = {
       note: 'The centre’s own issuer is on her laptop’s trusted list',
       means: 'So the laptop accepts certificates that the centre issues to its servers.',
       highlight: 'CN=Centre CA',
-      when: [{ topic: 'cert.root', on: 'caller', store: 'LocalMachine\\Root', trusted: true }],
+      when: [{ topic: 'cert.listed', on: 'caller', store: 'LocalMachine\\Root', there: true }],
     },
     {
       id: 'roots-missing',
       note: 'The centre’s own issuer isn’t on her laptop’s trusted list',
       means:
         'Nothing the centre issues will be believed here. Laptops normally get it when they join the domain.',
-      when: [{ topic: 'cert.root', on: 'caller', store: 'LocalMachine\\Root', trusted: false }],
+      when: [{ topic: 'cert.listed', on: 'caller', store: 'LocalMachine\\Root', there: false }],
       shows: { step: 'certificate', state: 'broken' },
     },
     {

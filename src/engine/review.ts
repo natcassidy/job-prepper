@@ -1,7 +1,18 @@
 import { inWords } from '../world/perform';
 import type { Action, Ticket } from './contract';
 import { fact } from './learn';
-import { causeOf, type Entry, type Run, same, spent, stepOf, type Time, time, worked } from './run';
+import {
+  causeOf,
+  type Entry,
+  type Run,
+  same,
+  settled,
+  spent,
+  stepOf,
+  type Time,
+  time,
+  worked,
+} from './run';
 
 /** One line of the end-of-run review: something the learner did, and what it was worth. */
 export interface Line {
@@ -56,7 +67,7 @@ function sources(ticket: Ticket, run: Run): Set<number> {
     if (note) found.add(note.entry);
     for (const each of fact(ticket, id).from ?? []) trace(each);
   };
-  for (const id of run.named?.proof ?? []) trace(id);
+  for (const id of settled(ticket, run).proof) trace(id);
   return found;
 }
 

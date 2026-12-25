@@ -1,6 +1,7 @@
-import type { Certificate, Machine, World } from '../engine/contract';
+import type { Machine, World } from '../engine/contract';
 import { letsIn } from './firewall';
 import { ask, listener, lookUp } from './names';
+import { tests } from './trust';
 
 /**
  * Connecting to the centre from outside, over SSTP: a VPN that runs through an ordinary HTTPS
@@ -60,35 +61,13 @@ export function decimal(code: number): number {
   return code | 0;
 }
 
-/** What a computer thinks the time is. */
-export function timeOn(world: World, machine: Machine): string {
-  return machine.clock ?? world.now;
-}
-
-/** The certificate a server shows to anyone who connects to it on port 443. */
-export function shownBy(world: World, ip: string): Certificate | undefined {
-  const server = Object.values(world.machines ?? {}).find((each) => each.ip === ip);
-  return server?.certificates?.find((each) => each.thumbprint === server.vpnService?.using);
-}
-
-/** The three tests. Each is separate, and a certificate has to pass them all. */
-export function tests(world: World, machine: Machine, certificate: Certificate, asked: string) {
-  const time = timeOn(world, machine);
-  return {
-    name: certificate.names.some((name) => name.toLowerCase() === asked.toLowerCase()),
-    dates: (certificate.notBefore ?? '') <= time && time <= certificate.notAfter,
-    issuer: !!machine.trustedRoots?.some(({ subject }) => subject === certificate.issuer),
-  };
-}
-
 /** Tries to connect. Nothing means it worked. */
 export function whyNot(world: World, machine: Machine): Failure | undefined {
   const { server = '' } = machine.vpn ?? {};
   const [ip] = lookUp(world, machine, server).addresses;
   if (!ip) return failures['no address'];
-  const certificate = listener(world, ip, 443) && shownBy(world, ip);
-  if (!certificate) return failures['no answer'];
-  const passes = tests(world, machine, certificate, server);
+  const passes = listener(world, ip, 443) && tests(world, machine, ip, server);
+  if (!passes) return failures['no answer'];
   if (!passes.issuer) return failures.untrusted;
   if (!passes.dates) return failures.expired;
   return passes.name ? undefined : failures['wrong name'];

@@ -10,6 +10,7 @@ import {
   mostProof,
   ran,
   same,
+  settled,
 } from '../../engine/run';
 import { inWords } from '../../world/perform';
 import { Icon } from '../parts/Icon';
@@ -145,7 +146,8 @@ function Repair() {
   const { ticket, run, send, next, typing } = usePlaying();
   const states = goals(ticket, run);
   const works = states.every((state) => state === 'passing');
-  const proven = (run.named?.proof ?? []).map((id) => fact(ticket, id).note).join('. ');
+  const { proof, leads } = settled(ticket, run);
+  const words = (ids: string[]) => ids.map((id) => fact(ticket, id).note).join('. ');
 
   return (
     <>
@@ -155,7 +157,10 @@ function Repair() {
         </h2>
         <p>
           <b>The cause:</b> {causeOf(ticket, run.cause).label}.{' '}
-          <span className={parts.quiet}>What proved it: {proven}.</span>
+          <span className={parts.quiet}>
+            What proved it: {words(proof)}.
+            {leads.length > 0 && ` This fits, but doesn’t prove it: ${words(leads)}.`}
+          </span>
         </p>
       </div>
       {ticket.clock && <Room still={!typing} />}
@@ -287,7 +292,9 @@ function Proof() {
       <Findings entry={entry} />
       {surprise && (
         <p className={styles.proved}>
-          <TermText>{surprise}</TermText>
+          <span>
+            <TermText>{surprise}</TermText>
+          </span>
         </p>
       )}
     </section>

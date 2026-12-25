@@ -21,7 +21,7 @@ export const commands: Command[] = [
     name: 'Get-Service',
     aliases: ['gsv'],
     summary: 'See whether a service is running',
-    example: 'Get-Service W3SVC',
+    example: 'Get-Service | Format-List Name, Status, StartType',
     source: `${learn}/get-service`,
     params: [name, { name: 'DisplayName' }],
     errorId: 'Microsoft.PowerShell.Commands.GetServiceCommand',
