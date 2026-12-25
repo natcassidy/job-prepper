@@ -34,7 +34,7 @@ Briefs are in `docs/sessions/`.
 - What Today offers is decided in `src/progress/schedule.ts`, and what the Notebook shows in `notebook.ts` beside it. Both are pure functions of the finished runs and the date.
 - A ticket now needs `again`, the caller's words for a review, and `skills` from the list in `src/engine/skills.ts`.
 - The Notebook's “Not covered yet” gets shorter by itself as tickets are added.
-- What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51 has what ticket 4's changed for every ticket.
+- What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51 and D52 have what tickets 4 and 7 changed for every ticket.
 - Changing a ticket's world is safe for unfinished runs: they're played again on the new one (D45). Renaming an id still means starting that ticket over.
 - The first page may weigh 300 kB at most, and a browser test holds it to that. It's about 180 kB with five tickets, and a ticket adds about 12. If new ones push it over, load each ticket when it's opened. Don't raise the number without timing it on a slow connection.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
