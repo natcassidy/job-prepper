@@ -23,13 +23,19 @@
 ## Checked
 
 - When a classroom projector shows the wrong thing or nothing, the usual cause is an input nobody changed on the remote or switcher. If the desktop is blank, the advice is Windows key + P, then Duplicate. A failed lamp shows as a blinking orange light with no image, which rules the lamp in or out quickly. [Penn State IT](https://sites.psu.edu/wsithelp/common-classroom-issues)
+- "No HDMI Signal Detected" usually means "PC screen only", and the laptop isn't sending a signal. That's round two almost exactly. [New Hampshire](https://td.usnh.edu/TDClient/60/Portal/KB/ArticleDet?ID=5387)
 - Unplugging the video cable, waiting five seconds and plugging it back in is standard first advice. [UW–Madison](https://av.fpm.wisc.edu/welcome-to-the-classroom-av-system-tutorial/check-your-connections/)
-- Windows offers Extend and "Second screen only", among others. [Dell](https://www.dell.com/support/kbdoc/en-us/000132851)
+- The four names in the Windows key + P menu: PC screen only, Duplicate, Extend, Second screen only. [Microsoft](https://support.microsoft.com/en-us/windows/how-to-use-multiple-monitors-in-windows-329c6962-5a4d-b481-7baa-bec9671f728a)
+- A lamp projector needs up to two minutes to cool down and as long to warm up. A laser one is close to instant, so the ticket says this one has a lamp.
+- Windows restores the last display choice for a set of screens it has seen before.
 
-## Check before building
+All of these were read as search extracts. The network here blocks the sites themselves.
 
-- The exact four names in the Windows 11 Win+P menu
-- Whether a laptop still sees a second screen when the wall panel is on another input. It depends on the equipment. The ticket assumes yes, so say that the panel keeps the connection alive
-- What "No signal", a black screen and a blanked projector look like, and how they differ
+## True here, not everywhere
+
+- **The wall panel keeps both computers connected,** so a laptop finds a second screen whichever button is lit. Some switchers do this. Simpler ones don't, and then the wrong button looks just like a dead cable. The ticket says so, in the Wall panel step.
+- **A failing cable is found by nothing.** A real one can be found and still carry no picture, because the two use different wires. So finding a second screen makes a bad cable unlikely, not impossible, and the ticket says that too.
+- **The room's own PC is asleep.** With it awake, the wrong button would show its desktop and not "No signal".
+- **"No signal" comes from the projector itself,** so the lamp and the projector are working. Some projectors show a plain blue or black screen.
 
 This ticket was also used to test the contract. The engine needs only the parts in `VideoRoom`.

@@ -51,7 +51,5 @@ function words(show: Show): string {
       return [show.address, show.title, ...show.lines, show.code].filter(Boolean).join('\n');
     case 'document':
       return [show.title, ...show.rows.map(([label, value]) => `${label}: ${value}`)].join('\n');
-    case 'room':
-      return 'The room.';
   }
 }

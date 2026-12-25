@@ -467,6 +467,64 @@
   font-family: var(--mono);
 }
 
+.clock {
+  display: grid;
+  gap: var(--gap-2);
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: var(--round-panel);
+  background: var(--clock-tint);
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-1) var(--gap-2);
+}
+
+.time svg {
+  fill: none;
+  stroke: var(--clock);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.time p {
+  flex: 1 1 14rem;
+}
+
+.time b {
+  color: var(--clock);
+}
+
+.says:empty {
+  display: none;
+}
+
+.ways {
+  display: grid;
+  gap: var(--gap-2);
+  max-width: 66ch;
+}
+
+.cost {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+button > .cost {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.took {
+  color: var(--clock);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
 @media (max-width: 999px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);

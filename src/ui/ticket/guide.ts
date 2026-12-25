@@ -64,11 +64,11 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
       return stage === 'fix'
         ? {
             does: 'pick the cause, then the notes that prove it.',
-            says: 'Which one of these would make all your notes true? It usually takes two to prove.',
+            says: 'Which one of these would make all your notes true? One or two notes are usually enough.',
           }
         : {
             does: 'name the cause.',
-            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait: opening the site at the end tests them all.',
+            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait. When it works again at the end, that tests them all.',
             go: { label: 'Name the cause', stage: 'fix' },
           };
     case 'fix': {

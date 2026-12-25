@@ -1,34 +1,11 @@
 import type { Page } from '@playwright/test';
-import { withMouse } from './play';
+import { after, withMouse, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the first ticket's second and third rounds.
 
-/** Starts with some rounds already finished, as the app itself saves them. */
-async function after(page: Page, rounds: ['old-record' | 'stale-own-entry', 'guided' | 'hints'][]) {
-  const runs = rounds.map(([cause, round], i) => ({
-    ticket: 'site-wont-open',
-    cause,
-    round,
-    at: `2026-03-0${i + 1}T09:00:00.000Z`,
-    helped: false,
-    wrong: 0,
-  }));
-  const saved = { version: 1, current: {}, runs, writeUps: [], settings: {} };
-  await page.addInitScript((text) => {
-    if (!localStorage.getItem('job-prepper')) localStorage.setItem('job-prepper', text);
-  }, JSON.stringify(saved));
-}
-
-const beforeHints = [['old-record', 'guided']] as Parameters<typeof after>[1];
-const beforeSolo = [...beforeHints, ['stale-own-entry', 'hints']] as Parameters<typeof after>[1];
-
-async function writeUp(page: Page) {
-  await page.getByLabel('What was wrong?').fill('One.');
-  await page.getByLabel('What fixed it?').fill('Two.');
-  await page.getByLabel('What would stop it happening again?').fill('Three.');
-  await page.getByRole('button', { name: 'Save and compare' }).click();
-}
+const beforeHints = { 'site-wont-open': ['old-record'] };
+const beforeSolo = { 'site-wont-open': ['old-record', 'stale-own-entry'] };
 
 const console = (page: Page) => page.getByRole('textbox', { name: /PS> Command$/ });
 

@@ -11,14 +11,17 @@ import {
   ran,
   same,
 } from '../../engine/run';
+import { inWords } from '../../world/perform';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { Command } from './Command';
 import { Console } from './Console';
+import { Cost } from './Cost';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
+import { Controls, Room } from './Room';
 import styles from './ticket.module.css';
 
 /** The third stage: name the cause and prove it, change something, then see that it worked. */
@@ -152,6 +155,7 @@ function Repair() {
           <span className={parts.quiet}>What proved it: {proven}.</span>
         </p>
       </div>
+      {ticket.clock && <Room still={!typing} />}
       <Proof />
       <RepairReply />
       <GuideLine />
@@ -195,9 +199,8 @@ function Repair() {
         </fieldset>
       )}
 
-      <Held />
       <section aria-labelledby="fixes" className={styles.group}>
-        <h3 id="fixes">{run.fixes.length > 0 ? 'Changes' : 'What would you change?'}</h3>
+        <h3 id="fixes">What you could change</h3>
         <ul className={styles.cards}>
           {ticket.fixes.map((fix) => (
             <Card key={fix.id} fix={fix} />
@@ -209,7 +212,9 @@ function Repair() {
             ))}
         </ul>
       </section>
-      {typing && (
+      <Held />
+      {typing && ticket.clock && <Controls />}
+      {typing && !ticket.clock && (
         <section aria-label="Console">
           <Console />
         </section>
@@ -235,7 +240,7 @@ function RepairReply() {
       )}
       {reply === 'not-proven' && !left && (
         <p>
-          <b>Not yet.</b> Run what failed at the start, and see it work, before you close the
+          <b>Not yet.</b> Check what failed at the start, and see it work, before you close the
           ticket.
         </p>
       )}
@@ -275,12 +280,13 @@ function Proof() {
 
 /** Something typed that isn't one of the ticket's own fixes, so that it can still be undone. */
 function Typed({ change }: { change: Applied }) {
-  const { send, next } = usePlaying();
+  const { ticket, send, next } = usePlaying();
+  const title = ticket.clock ? 'Something else you changed' : 'Something you typed';
   const mustGo = next?.move === 'undo' && next.entry === change.entry;
   return (
     <li className={styles.card}>
       <div className={styles.inside} data-typed>
-        <h4>Something you typed</h4>
+        <h4>{title}</h4>
         <ul className={styles.commands}>
           {change.actions.map((action) => (
             <Does key={JSON.stringify(action)} action={action} />
@@ -289,7 +295,7 @@ function Typed({ change }: { change: Applied }) {
         <button
           type="button"
           className={mustGo ? parts.mainButton : parts.button}
-          aria-label="Undo: Something you typed"
+          aria-label={`Undo: ${title}`}
           onClick={() => send({ do: 'undo', entry: change.entry }, 'reply')}
         >
           Undo
@@ -301,17 +307,25 @@ function Typed({ change }: { change: Applied }) {
 
 /** Changes typed before the cause was named. They were held, and can be run now. */
 function Held() {
-  const { run, send } = usePlaying();
+  const { ticket, run, send } = usePlaying();
   const held = run.log.flatMap(({ event, reply }) =>
     event.do === 'act' && reply.is === 'held' ? [event.action] : [],
   );
+  // One that's also on a card above is only offered there.
+  const listed = ticket.fixes.flatMap(({ actions }) => (actions.length === 1 ? actions : []));
   const waiting = held.filter(
-    (action, i) => !ran(run, action) && held.findIndex((each) => same(each, action)) === i,
+    (action, i) =>
+      !ran(run, action) &&
+      !(ticket.clock && listed.some((each) => same(each, action))) &&
+      held.findIndex((each) => same(each, action)) === i,
   );
   if (waiting.length === 0) return null;
   return (
     <section aria-labelledby="held" className={styles.group}>
-      <h3 id="held">You typed this earlier</h3>
+      <h3 id="held">{ticket.clock ? 'You held this back earlier' : 'You typed this earlier'}</h3>
+      <p className={parts.quiet}>
+        That was before you knew the cause. It may not be what you’d do now.
+      </p>
       {waiting.map((action) => (
         <div key={JSON.stringify(action)} className={styles.held}>
           <ul className={styles.commands}>
@@ -322,7 +336,8 @@ function Held() {
             className={parts.button}
             onClick={() => send({ do: 'act', action, typed: true }, 'output')}
           >
-            Run it now
+            {ticket.clock ? 'Do it now' : 'Run it now'}
+            <Cost actions={[action]} />
           </button>
         </div>
       ))}
@@ -394,6 +409,7 @@ function Card({ fix }: { fix: FixCard }) {
               }}
             >
               Do it
+              <Cost actions={fix.actions} />
             </button>
           )}
         </div>
@@ -416,16 +432,11 @@ function Does({ action }: { action: Action }) {
     );
   }
   if (action.do === 'look') return null;
-  const [, on = ''] = /^(\S+) hosts file$/.exec(action.thing) ?? [];
-  const where = run.world.machines?.[on]?.label;
+  const { where, does } = inWords(run.world, action);
   return (
     <li>
-      <span>{where}, C:\Windows\System32\drivers\etc\hosts</span>
-      <code>
-        {action.to === 'removed'
-          ? `delete the line for ${action.control}`
-          : `add the line: ${action.to} ${action.control}`}
-      </code>
+      <span>{where}</span>
+      {run.world.room ? does : <code>{does}</code>}
     </li>
   );
 }

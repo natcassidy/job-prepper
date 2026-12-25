@@ -13,4 +13,6 @@ export interface Look {
   show: Show;
   observed?: Observation[];
   change?: (draft: World) => void;
+  minutes?: number; // story minutes it takes, where a class is waiting
+  says?: { where: string; does: string }; // a change in words, for the fix cards
 }

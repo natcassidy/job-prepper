@@ -162,3 +162,30 @@ a.mainButton:hover {
   margin-bottom: var(--gap-4);
   border-color: var(--edge);
 }
+
+.others {
+  display: grid;
+  gap: var(--gap-2);
+  margin-top: var(--gap-5);
+}
+
+.others h2 {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.others ul {
+  display: grid;
+  gap: var(--gap-2);
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  display: grid;
+  justify-items: start;
+}
+
+.others a {
+  color: var(--cable);
+}

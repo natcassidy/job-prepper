@@ -2,8 +2,8 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** the first ticket can be played in all three rounds, with hints, typed commands and a review at the end.
-**Next:** Session 5.
+**Now:** two tickets can be played in all three rounds: the learning site, and the projector.
+**Next:** Session 6.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 2 | Engine | Done, 2026-12-24, [PR 2](https://github.com/natcassidy/job-prepper/pull/2) | Nothing new to see |
 | 3 | First playable ticket | Done, 2026-12-24, [PR 3](https://github.com/natcassidy/job-prepper/pull/3) | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Done, 2026-12-24, [PR 4](https://github.com/natcassidy/job-prepper/pull/4) | Play the first ticket in all three rounds |
-| 5 | The classroom | Not started | Play the projector ticket |
+| 5 | The classroom | Done, 2026-12-24, [PR 5](https://github.com/natcassidy/job-prepper/pull/5) | Play the projector ticket |
 | 6 | Connecting from home | Not started | Play the VPN ticket |
 | 7 | Today and Notebook | Not started | Be told what to practise, and search what they've learned |
 | 8 | First version | Not started | **Use it every day** |
@@ -29,10 +29,11 @@ Briefs are in `docs/sessions/`.
 
 ## Notes for the next session
 
+- The ticket format has settled. `src/tickets/site-wont-open.ts` is the model for a server ticket, `blank-projector.ts` for a classroom one.
 - The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words. Hints come from `src/engine/moves.ts`, and the review from `src/engine/review.ts`.
-- The console is `src/ui/ticket/Console.tsx`. Classroom tickets have no computers to type on, so session 5 puts the room there instead.
-- Cost and clock fields are in the ticket format but nothing uses them yet. Session 5 is the last cheap moment to change the format.
-- Two blind playtests are behind the first ticket. What each one changed is in `docs/decisions.md`, D21 to D28.
+- `Cert:` in the console reads only one certificate store so far. Session 6 needs more.
+- For session 7: a ticket played a fourth time opens with the same words as the round that had that fault, which gives it away to anyone who remembers.
+- What each playtest changed is in `docs/decisions.md`, from D21 on.
 - Renaming an id in a ticket breaks unfinished runs. Changing its wording doesn't. See D20.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
 

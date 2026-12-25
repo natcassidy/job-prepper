@@ -110,7 +110,9 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **Fix card.** What it does, the exact command or control, what else it could affect, how to undo it. The button repeats the action: "Point the record at the new server".
 
-**The room.** Classroom tickets replace the console with a drawing of the room. Everything the learner could touch in real life is a control: the laptop, the cable, the wall panel, the projector, the mixer. Drawing style is **[your call]** in Session 5. No real product look-alikes.
+**The room.** Classroom tickets replace the console with a drawing of the room. Everything the learner could touch in real life is a control: the laptop, the cable, the wall panel, the projector, the mixer. It's a flat line drawing where each part is a button with its name and what's known about it. The big screen is the one part that lights up. On a phone the same parts stand in a column. No real product look-alikes.
+
+**Class clock.** One line under the title, in the clock colours: “Class starts in 8½ minutes. The clock only moves when you do something.” Beside it, “Get the class going”. Buttons that take time say how much. Each result says what it took and what's left. Once the class can start, the line says so and the costs disappear.
 
 **Hint.** One button. Each press goes one level further and says how far it went.
 
@@ -147,4 +149,4 @@ WCAG 2.2 AA, checked by automated tests and by hand with a keyboard and a screen
 
 ## Yours to design
 
-How the next move is highlighted in the Guided round, the end-of-run review, the Today and Notebook layouts, the room, icons, and any transition not listed above. Keep the cable the only loud thing on screen.
+How the next move is highlighted in the Guided round, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.

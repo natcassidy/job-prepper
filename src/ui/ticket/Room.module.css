@@ -1,0 +1,211 @@
+/*
+  A flat drawing of the front of a classroom. The parts are buttons placed by percentages, and the
+  wires stretch with the box, so one drawing fits a desk and a phone. To add a part, give it a place
+  here and a drawing in Room.tsx.
+*/
+.room {
+  margin: 0;
+}
+
+.scene {
+  position: relative;
+  height: 21.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--bench);
+}
+
+.room figcaption {
+  color: var(--ink-2);
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--edge);
+}
+
+.wires path {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.wires .cable {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.wires .beam {
+  fill: var(--ink);
+  stroke: none;
+  opacity: 0.05;
+}
+
+.part {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 92px;
+  min-height: 44px;
+  max-width: 124px;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+div.part {
+  border-color: var(--line);
+  cursor: default;
+}
+
+.part[data-on="true"] {
+  border-color: var(--cable);
+  box-shadow: 0 0 0 1px var(--cable);
+}
+
+.part svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.part text {
+  fill: currentColor;
+  stroke: none;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.part .lit {
+  fill: currentColor;
+}
+
+.part .litText {
+  fill: var(--panel);
+}
+
+.part .dark {
+  fill: var(--term);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.state {
+  color: var(--ink-2);
+  font-size: var(--text-tiny);
+}
+
+.part[data-part="laptop"] {
+  top: 76%;
+  left: 12%;
+}
+
+.part[data-part="cable"] {
+  top: 76%;
+  left: 37%;
+}
+
+.part[data-part="panel"] {
+  top: 34%;
+  left: 37%;
+}
+
+.part[data-part="projector"] {
+  top: 14%;
+  left: 70%;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.part[data-part="pc"] {
+  top: 83%;
+  left: 87%;
+}
+
+/* The one thing everyone in the room is looking at. */
+.part[data-part="screen"] {
+  top: 46%;
+  left: 70%;
+  width: 42%;
+  max-width: none;
+  height: 38%;
+  background: var(--term);
+  color: var(--term-ink);
+}
+
+.part[data-part="screen"] .name {
+  order: 2;
+  color: var(--term-dim);
+  font-size: var(--text-tiny);
+  font-weight: 400;
+}
+
+.part[data-part="screen"] .state {
+  color: inherit;
+  font-size: var(--text-body);
+}
+
+.room[data-picture="true"] .part[data-part="screen"] {
+  background: light-dark(var(--panel), var(--term-ink));
+  color: var(--term);
+}
+
+button.part:hover .name {
+  text-decoration: underline;
+}
+
+.room[data-picture="true"] .part[data-part="screen"] .name {
+  color: inherit;
+}
+
+/* On a phone, the picture goes straight up the left side and across to the projector. */
+@media (max-width: 699px) {
+  .scene {
+    height: 24rem;
+  }
+
+  .part[data-part="laptop"] {
+    top: 84%;
+    left: 20%;
+  }
+
+  .part[data-part="cable"] {
+    top: 52%;
+    left: 20%;
+  }
+
+  .part[data-part="panel"] {
+    top: 19%;
+    left: 20%;
+  }
+
+  .part[data-part="projector"] {
+    left: 70%;
+  }
+
+  .part[data-part="screen"] {
+    left: 70%;
+    width: 54%;
+  }
+
+  .part[data-part="pc"] {
+    top: 84%;
+    left: 78%;
+  }
+}

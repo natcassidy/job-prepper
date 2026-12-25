@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { ticket as classroom } from '../tickets/blank-projector';
 import { ticket as good } from '../tickets/site-wont-open';
 import type { Cause, Fact, Ticket } from './contract';
 import { type Rule, walk } from './walk';
 
 /** A copy of a good ticket with one mistake planted in it. */
-function plant(change: (ticket: Ticket) => void): Ticket {
-  const { causes, ...rest } = good;
+function plant(change: (ticket: Ticket) => void, into = good): Ticket {
+  const { causes, ...rest } = into;
   const ticket: Ticket = {
     ...structuredClone(rest),
     causes: causes.map(({ change: fault, ...cause }) => ({
@@ -172,5 +173,22 @@ describe('the walkthrough check', () => {
 
   it.each(mistakes)('%s: catches %s', (rule, _, change) => {
     expect(walk(plant(change)).map((problem) => problem.rule)).toContain(rule);
+  });
+
+  it.each<[string, (ticket: Ticket) => void]>([
+    [
+      'no way that gets the class going',
+      (t) => {
+        if (t.clock) t.clock.ways = ['spare'];
+      },
+    ],
+    [
+      'an example that takes longer than there is',
+      (t) => {
+        if (t.clock) t.clock.minutes = 4;
+      },
+    ],
+  ])('class: catches %s', (_, change) => {
+    expect(walk(plant(change, classroom)).map((problem) => problem.rule)).toContain('class');
   });
 });

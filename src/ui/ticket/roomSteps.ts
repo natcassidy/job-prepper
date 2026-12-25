@@ -1,0 +1,13 @@
+import type { Step, Ticket } from '../../engine/contract';
+import { type Part, partOf } from '../../world/room';
+
+/** The step of the chain that a part of the room belongs to. */
+export function stepWith(ticket: Ticket, part: Part): Step | undefined {
+  return ticket.steps.find((step) => step.checks.some((check) => partOf(check.action) === part));
+}
+
+/** The part to start with on a step: the one its first check is about. */
+export function firstPart(ticket: Ticket, step: string): Part | undefined {
+  const checks = ticket.steps.find((each) => each.id === step)?.checks ?? [];
+  return checks.flatMap((check) => partOf(check.action) ?? [])[0];
+}

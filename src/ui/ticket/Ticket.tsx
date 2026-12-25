@@ -16,6 +16,7 @@ import {
 } from '../../engine/run';
 import { nextRun } from '../../progress/schedule';
 import { discard, finish, keep } from '../../progress/store';
+import { type Part, partOf } from '../../world/room';
 import { Chain } from '../parts/Chain';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
@@ -24,9 +25,11 @@ import { store, useProgress } from '../progress';
 import { Aside } from './Aside';
 import { Ask } from './Ask';
 import { Check } from './Check';
+import { ClassClock } from './ClassClock';
 import { type Focus, type Playing, PlayingContext } from './context';
 import { Fix } from './Fix';
 import { Help } from './Help';
+import { firstPart, stepWith } from './roomSteps';
 import { Shortcuts } from './Shortcuts';
 import styles from './ticket.module.css';
 import { WriteUp } from './WriteUp';
@@ -73,12 +76,15 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
   const [view, setView] = useState<number | null>(null);
   const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
   const [line, setLine] = useState('');
+  const [held, setPart] = useState<Part | null>(null);
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const focused = useRef<string | undefined>(undefined);
   const next = isGuided(run) ? nextMove(ticket, run) : null;
   const typing = run.round === 'solo' && !next;
   const on = run.on ?? lastOn(run);
+  // Opening another step puts down whatever was in hand.
+  const part = held && stepWith(ticket, held)?.id === run.step ? held : firstPart(ticket, run.step);
   const moveTo = (to: string) => send({ do: 'move', to });
 
   // After the screen has changed, so there's something to move to.
@@ -117,6 +123,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     if (from.event.do === 'ask') return send({ do: 'go', stage: 'ask' }, 'panel');
     const { action } = from.shown[0] ?? {};
     if (action?.do === 'run') moveTo(action.on);
+    if (action) setPart(partOf(action) ?? null);
     const step = ticket.steps.find((each) =>
       each.checks.some((check) => from.shown.some((shown) => same(shown.action, check.action))),
     );
@@ -137,6 +144,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     moveTo,
     line,
     setLine,
+    part,
+    setPart,
     view,
     look,
     picked,
@@ -213,6 +222,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
               {beside}
             </details>
           )}
+          <ClassClock />
           {chain}
           {!inside && (
             <div className={styles.layout}>
@@ -221,8 +231,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
             </div>
           )}
           <Shortcuts
-            typing={typing && !run.closed}
-            toConsole={() => {
+            work={!typing || run.closed ? null : ticket.clock ? 'room' : 'console'}
+            toWork={() => {
               if (run.stage !== 'check' && !(run.stage === 'fix' && run.named)) {
                 send({ do: 'go', stage: 'check' });
               }
