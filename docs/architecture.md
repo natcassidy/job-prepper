@@ -27,7 +27,7 @@ src/
     commands/      One file per command family: dns, network, certificates, ...
     things/        Browsers, documents, settings, classroom equipment
   tickets/     One file per ticket. Spoilers.
-  terms/       Plain-language definitions
+  terms/       Plain-language definitions, one file per subject
   progress/    Saving, scheduling, status
   ui/          Screens and parts
 e2e/           Browser tests. They save screenshots in test-results/screens/
@@ -112,9 +112,9 @@ Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A che
 
 ## Saving [fixed: updates never lose progress]
 
-- One `localStorage` key, `job-prepper`, holding `{ version, runs, current, writeUps, settings }`.
+- One `localStorage` key, `job-prepper`, holding `{ version, runs, current, writeUps, settings }`. `current` has one unfinished run per ticket. The shape and its rules are in `src/progress/store.ts`, and the samples in `src/progress/samples/`.
 - Every change of shape bumps `version` and adds a migration. Keep a saved sample of each old version in the tests and prove it still loads.
-- If the data can't be read, copy it to a backup key before doing anything else, and tell the learner.
+- If the data can't be read, copy it to `job-prepper-unreadable` before doing anything else, tell the learner, and offer it as a file.
 - Export and import as a JSON file. That's also how someone moves to another computer.
 - Save finished runs as results, not full logs. Only the unfinished run keeps its log.
 - Reads and writes can throw. The app still works without storage and says that progress won't be kept.

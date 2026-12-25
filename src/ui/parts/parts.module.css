@@ -4,6 +4,15 @@
   gap: var(--gap-3);
 }
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-1) var(--gap-4);
+  width: 100%;
+}
+
 .reading {
   max-width: 62ch;
 }
@@ -42,8 +51,34 @@
   font-weight: 600;
 }
 
-.button:hover,
-.mainButton:hover {
+.mainButton:disabled {
+  background: none;
+  text-decoration: none;
+}
+
+.button:disabled,
+.mainButton:disabled {
+  border-color: var(--line);
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.quietButton {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cable);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.quietButton:hover,
+.button:enabled:hover,
+a.button:hover,
+.mainButton:enabled:hover,
+a.mainButton:hover {
   text-decoration: underline;
 }
 
@@ -72,4 +107,58 @@
   .details summary {
     padding-block: var(--gap-2);
   }
+}
+
+/* Read out, but not shown. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.card dl {
+  max-width: 66ch;
+  margin: var(--gap-1) 0 0;
+}
+
+.card dt {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.card dd {
+  margin: 0 0 var(--gap-2);
+  overflow-wrap: anywhere;
+}
+
+.offer,
+.trouble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2) var(--gap-4);
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.trouble {
+  margin-bottom: var(--gap-4);
+  border-color: var(--edge);
 }

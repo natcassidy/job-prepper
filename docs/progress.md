@@ -2,14 +2,14 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** the first ticket can be played from start to finish in code, in all three rounds. There's no screen for it yet.
-**Next:** Session 3.
+**Now:** the first ticket can be played in its Guided round. Progress is saved in the browser.
+**Next:** Session 4.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
 | 1 | Foundation | Done, 2026-12-24, [PR 1](https://github.com/natcassidy/job-prepper/pull/1) | Open the empty app |
 | 2 | Engine | Done, 2026-12-24, [PR 2](https://github.com/natcassidy/job-prepper/pull/2) | Nothing new to see |
-| 3 | First playable ticket | Not started | **Play the first ticket, Guided round** |
+| 3 | First playable ticket | Done, 2026-12-24, [PR 3](https://github.com/natcassidy/job-prepper/pull/3) | **Play the first ticket, Guided round** |
 | 4 | Hints and typing | Not started | Play the first ticket in all three rounds |
 | 5 | The classroom | Not started | Play the projector ticket |
 | 6 | Connecting from home | Not started | Play the VPN ticket |
@@ -29,11 +29,11 @@ Briefs are in `docs/sessions/`.
 
 ## Notes for the next session
 
-- The engine is `play(ticket, run, event)`. `src/engine/moves.ts` says what a guided learner should do next.
-- `npm run walk` plays every ticket in every round and tries to break it. It's part of `check`.
-- Add a command, a thing or a ticket by adding a file. Nothing keeps a central list.
-- Session 3: replace the "still being built" line on Today with Start, add `#ticket/<id>` to `src/ui/route.ts`, and build on `src/ui/parts/Chain.tsx`.
-- `npm run e2e` saves a picture of every screen, at both widths and in both themes, in `test-results/screens/`.
+- The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words.
+- Session 4: `src/engine/moves.ts` already knows the next useful move, so hints can come from the same place.
+- A blind playtester finished the round and explained the fault, but had guessed which notes the app wanted as proof. Naming a cause now says what's still in doubt, and any set of notes that settles it counts.
+- Renaming an id in a ticket breaks unfinished runs. Changing its wording doesn't. See D20.
+- `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
 
 ## Questions for the owner
 

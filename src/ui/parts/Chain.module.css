@@ -3,11 +3,13 @@
 }
 
 .caption {
+  margin-bottom: var(--gap-1);
   color: var(--ink-2);
   font-size: var(--text-small);
 }
 
-/* Each step draws its own dot (::before) and the cable to the next step (::after). */
+/* Each step draws its own dot (::before) and the cable to the next step (::after when it's
+   unknown, .cable when it's live). */
 .chain {
   display: grid;
   grid-auto-flow: column;
@@ -18,48 +20,7 @@
 
 .chain li {
   position: relative;
-  padding: 44px 14px 14px 0;
-}
-
-.chain li::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 12px;
-  left: 0;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--edge);
-  border-radius: 50%;
-  background: var(--bench);
-}
-
-.chain li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 21px;
-  left: 20px;
-  right: 0;
-  border-top: 2px dashed var(--edge);
-}
-
-.chain .working::before {
-  border-color: var(--cable);
-  background: var(--cable);
-}
-
-.chain .working:not(:last-child)::after {
-  top: 19px;
-  border-top: 6px solid var(--cable);
-}
-
-.chain .broken::before {
-  border: 6px solid var(--bad);
-}
-
-/* The gap: nothing gets past a broken step. */
-.chain .broken:not(:last-child)::after {
-  left: 48px;
+  border-radius: var(--round-panel);
 }
 
 .name,
@@ -79,6 +40,114 @@
   font-size: var(--text-small);
 }
 
+.step,
+.still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 44px 14px 14px;
+  border: 0;
+  border-radius: var(--round-panel);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.step {
+  cursor: pointer;
+}
+
+.step:hover .name {
+  text-decoration: underline;
+}
+
+.chain li::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--bench);
+  pointer-events: none;
+}
+
+.chain li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 21px;
+  left: 34px;
+  right: -14px;
+  border-top: 2px dashed var(--edge);
+  pointer-events: none;
+}
+
+.cable {
+  position: absolute;
+  z-index: 1;
+  top: 19px;
+  left: 33px;
+  right: -15px;
+  height: 6px;
+  background: var(--cable);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.chain .working .cable {
+  transform: none;
+}
+
+.chain .working::before {
+  border-color: var(--cable);
+  background: var(--cable);
+}
+
+.chain .working:not(:last-child)::after {
+  visibility: hidden;
+}
+
+.chain .broken::before {
+  border: 6px solid var(--bad);
+}
+
+/* The gap: nothing gets past a broken step. */
+.chain .broken:not(:last-child)::after {
+  left: 62px;
+}
+
+.chain .open {
+  background: var(--cable-tint);
+}
+
+.chain .open::before {
+  top: 9px;
+  left: 11px;
+  width: 26px;
+  height: 26px;
+  border-width: 6px;
+  background: var(--panel);
+}
+
+.chain .open.unknown::before {
+  border-color: var(--cable);
+}
+
+.chain .open.working::before {
+  background: var(--cable);
+}
+
+/* Where the Guided round points next: the same colour as a main button, drawn as an outline. */
+.chain .next {
+  box-shadow: inset 0 0 0 2px var(--cable);
+}
+
 .status {
   display: flex;
   align-items: center;
@@ -88,13 +157,6 @@
 
 .status svg {
   flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .working .status {
@@ -106,36 +168,84 @@
   font-weight: 600;
 }
 
+.open.unknown .status {
+  color: var(--cable);
+  font-weight: 600;
+}
+
+/* Extends step by step, so a repaired chain fills from one end to the other. */
+@media (prefers-reduced-motion: no-preference) {
+  .cable {
+    transition: transform 250ms ease-out;
+  }
+
+  .chain .working .cable {
+    transition-delay: calc(var(--live, 0) * var(--place) * 160ms);
+  }
+}
+
 @media (max-width: 699px) {
   .chain {
     display: block;
   }
 
-  .chain li {
-    padding: 10px 0 14px 36px;
+  .step,
+  .still {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--gap-2);
+    min-height: 44px;
+    padding: 6px 12px 6px 48px;
   }
 
-  .chain li:not(:last-child)::after,
-  .chain .working:not(:last-child)::after,
-  .chain .broken:not(:last-child)::after {
-    top: 32px;
+  .name {
+    grid-column: 1;
+  }
+
+  .term {
+    grid-column: 1;
+    line-height: 1.3;
+  }
+
+  .status {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .chain li::before {
+    top: 14px;
+    left: 16px;
+  }
+
+  .chain .open::before {
+    top: 11px;
+    left: 13px;
+  }
+
+  .chain li:not(:last-child)::after {
+    top: 34px;
     right: auto;
-    bottom: -12px;
-    left: 9px;
+    bottom: -14px;
+    left: 25px;
     border-top: 0;
     border-left: 2px dashed var(--edge);
   }
 
-  .chain .working:not(:last-child)::after {
-    left: 7px;
-    border-left: 6px solid var(--cable);
-  }
-
   .chain .broken:not(:last-child)::after {
     top: 52px;
+    left: 25px;
   }
 
-  .status {
-    margin-top: 2px;
+  .cable {
+    top: 33px;
+    right: auto;
+    bottom: -15px;
+    left: 23px;
+    width: 6px;
+    height: auto;
+    transform: scaleY(0);
+    transform-origin: top;
   }
 }

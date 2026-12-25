@@ -5,7 +5,8 @@ import parts from './parts.module.css';
 let opened = false;
 
 /** One screen: sets the tab's title, and moves focus to the heading when the learner arrives. */
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page(props: { title: string; beside?: ReactNode; children: ReactNode }) {
+  const { title, beside, children } = props;
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -23,9 +24,12 @@ export function Page({ title, children }: { title: string; children: ReactNode }
 
   return (
     <div className={parts.page}>
-      <h1 ref={heading} tabIndex={-1}>
-        {title}
-      </h1>
+      <div className={parts.head}>
+        <h1 ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
+        {beside}
+      </div>
       {children}
     </div>
   );

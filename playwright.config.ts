@@ -19,6 +19,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: `http://localhost:${port}${base}`,
+    actionTimeout: 5_000, // so a missing button fails at once, not when the whole test runs out
     trace: 'retain-on-failure',
     launchOptions: existsSync(cloudBrowser) ? { executablePath: cloudBrowser } : {},
   },
@@ -29,6 +30,7 @@ export default defineConfig({
     { name: 'narrow-dark', use: { viewport: narrow, colorScheme: 'dark', hasTouch: true } },
   ],
   webServer: {
+    reuseExistingServer: !process.env.CI,
     command: `npm run build && npx vite preview --base ${base} --port ${port} --strictPort`,
     url: `http://localhost:${port}${base}`,
   },

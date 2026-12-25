@@ -30,6 +30,13 @@ export function workOut(ticket: Ticket, fresh: string[], known: string[]): strin
   return found;
 }
 
+/** Everything a set of notes amounts to: with a combined note go its parts, and the other way round. */
+export function amounts(ticket: Ticket, notes: string[]): string[] {
+  const all = [...notes];
+  for (const id of all) all.push(...(fact(ticket, id).from ?? []).filter((f) => !all.includes(f)));
+  return [...all, ...workOut(ticket, all, [])];
+}
+
 export function fact(ticket: Ticket, id: string): Fact {
   const found = ticket.facts.find((each) => each.id === id);
   if (!found) throw new Error(`${ticket.id} has no fact called ${id}`);

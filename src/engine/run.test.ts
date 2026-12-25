@@ -4,6 +4,7 @@ import { next } from './moves';
 import {
   checkOf,
   type Event,
+  fits,
   goals,
   helped,
   known,
@@ -100,8 +101,18 @@ describe('naming the cause', () => {
 
   it('asks for proof when the evidence is thin', () => {
     const run = doing(found, { do: 'name', cause: 'old-record', proof: ['server-old'] });
-    expect(reply(run)?.is).toBe('thin');
+    expect(reply(run)).toMatchObject({ is: 'thin', doubt: expect.stringContaining('wrong one') });
     expect(run.named).toBeNull();
+  });
+
+  it('takes any notes that prove it: a combined note, its parts, or another set', () => {
+    for (const proof of [
+      ['sent-to-old', 'server-old'],
+      ['moved', 'server-old'],
+      ['answer-old', 'moved', 'server-old'],
+    ]) {
+      expect(reply(doing(found, { do: 'name', cause: 'old-record', proof }))?.is).toBe('named');
+    }
   });
 
   it('gives nothing away without evidence, or with everything ticked', () => {
@@ -201,9 +212,16 @@ describe('a saved run', () => {
       ...prove,
       { do: 'close' },
       { do: 'write', writeUp: { cause: 'a', fix: 'b', prevent: 'c', ticked: [0] } },
+      { do: 'compare' },
     );
-    expect(done.writeUp?.ticked).toEqual([0]);
+    expect(done).toMatchObject({ writeUp: { cause: 'a', ticked: [0] }, compared: true });
   });
+});
+
+it('notices when a ticket has changed under a saved run', () => {
+  expect(fits(ticket, named)).toBe(true);
+  expect(fits({ ...ticket, facts: ticket.facts.slice(12) }, named)).toBe(false);
+  expect(fits({ ...ticket, causes: [] }, named)).toBe(false);
 });
 
 describe('hints', () => {

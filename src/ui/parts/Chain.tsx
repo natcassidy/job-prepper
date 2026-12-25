@@ -1,9 +1,11 @@
-import { useId } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useId } from 'react';
 import styles from './Chain.module.css';
+import { Icon, type IconName } from './Icon';
 
 export type StepStatus = 'unknown' | 'working' | 'broken';
 
 export type ChainStep = {
+  id: string;
   name: string;
   /** The technical word, shown smaller under the plain one. */
   term: string;
@@ -18,41 +20,85 @@ const words: Record<StepStatus, string> = {
 
 /**
  * The cable. It's live out of each working step, stops at a broken one and is dashed everywhere
- * else. A picture for now: steps become buttons when there's a ticket to work on.
+ * else. With `onOpen`, each step is a button. `inside` goes under the open step, for narrow screens
+ * where the chain is a list and the work happens in place.
  */
-export function Chain({ caption, steps }: { caption: string; steps: ChainStep[] }) {
+export function Chain(props: {
+  caption: string;
+  steps: ChainStep[];
+  open?: string | undefined;
+  next?: string | undefined;
+  onOpen?: (id: string) => void;
+  inside?: ReactNode;
+  /** True when a fix has just been proven, so the cable fills from one end to the other. */
+  live?: boolean;
+}) {
+  const { caption, steps, open, next, onOpen, inside, live } = props;
   const id = useId();
+
+  function move(event: KeyboardEvent<HTMLOListElement>) {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-step]')];
+    const at = buttons.indexOf(event.target as HTMLElement);
+    if (!by || at < 0) return;
+    event.preventDefault();
+    buttons[at + by]?.focus();
+  }
+
   return (
     <div className={styles.path}>
       <p id={id} className={styles.caption}>
         {caption}
       </p>
-      <ol className={styles.chain} aria-labelledby={id}>
-        {steps.map((step) => (
-          <li key={step.name} className={styles[step.status]}>
-            <span className={styles.name}>{step.name}</span>
-            <span className={styles.term}>{step.term}</span>
-            <span className={styles.status}>
-              <StatusIcon status={step.status} />
-              {words[step.status]}
-            </span>
-          </li>
-        ))}
+      <ol
+        className={styles.chain}
+        aria-labelledby={id}
+        onKeyDown={move}
+        style={{ '--live': live ? 1 : 0 } as CSSProperties}
+      >
+        {steps.map((step, i) => {
+          const isOpen = step.id === open;
+          const icon: IconName = isOpen && step.status === 'unknown' ? 'checking' : step.status;
+          const label = (
+            <>
+              <span className={styles.name}>{step.name}</span>
+              <span className={styles.term}>{step.term}</span>
+              <span className={styles.status}>
+                <Icon name={icon} />
+                {isOpen && step.status === 'unknown' ? 'Checking' : words[step.status]}
+              </span>
+            </>
+          );
+          const classes = [
+            styles[step.status],
+            isOpen && styles.open,
+            step.id === next && styles.next,
+          ];
+          return (
+            <li
+              key={step.id}
+              className={classes.filter(Boolean).join(' ')}
+              style={{ '--place': i } as CSSProperties}
+            >
+              {i < steps.length - 1 && <span className={styles.cable} />}
+              {onOpen ? (
+                <button
+                  type="button"
+                  className={styles.step}
+                  data-step={step.id}
+                  aria-current={isOpen ? 'step' : undefined}
+                  onClick={() => onOpen(step.id)}
+                >
+                  {label}
+                </button>
+              ) : (
+                <div className={styles.still}>{label}</div>
+              )}
+              {isOpen && inside}
+            </li>
+          );
+        })}
       </ol>
     </div>
-  );
-}
-
-const icons: Record<StepStatus, string> = {
-  unknown: 'M4 8h8',
-  working: 'M3 8.5 6.5 12 13 4.5',
-  broken: 'm4 4 8 8m0-8-8 8',
-};
-
-function StatusIcon({ status }: { status: StepStatus }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path d={icons[status]} />
-    </svg>
   );
 }

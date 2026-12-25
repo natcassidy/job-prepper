@@ -111,6 +111,13 @@ const mistakes: [Rule, string, (ticket: Ticket) => void][] = [
     },
   ],
   [
+    'proof',
+    'a note that proves the cause, with nothing to say when it’s missing',
+    (t) => {
+      cause(t, 'old-record').doubts = {};
+    },
+  ],
+  [
     'ruled-out',
     'a reason that rests on something nobody can see',
     (t) => {

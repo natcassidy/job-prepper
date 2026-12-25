@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "current": {},
+  "runs": [
+    {
+      "ticket": "site-wont-open",
+      "cause": "old-record",
+      "round": "guided",
+      "at": "2026-12-24T15:00:00.000Z",
+      "helped": false,
+      "wrong": 1
+    }
+  ],
+  "writeUps": [
+    {
+      "ticket": "site-wont-open",
+      "round": "guided",
+      "at": "2026-12-24T15:00:00.000Z",
+      "what": "The name still pointed at the old server.",
+      "fix": "Pointed it at the new one.",
+      "prevent": "Put DNS on the server move checklist.",
+      "ticked": [0, 2]
+    }
+  ],
+  "settings": {}
+}

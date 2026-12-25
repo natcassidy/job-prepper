@@ -10,6 +10,13 @@ describe('parseRoute', () => {
     expect(parseRoute(hash)).toEqual({ page: 'notebook' });
   });
 
+  it('opens a ticket that exists', () => {
+    expect(parseRoute('#ticket/site-wont-open')).toMatchObject({
+      page: 'ticket',
+      ticket: { id: 'site-wont-open' },
+    });
+  });
+
   it.each(['#nope', '#ticket', '#ticket/nope', '#today/extra', '#%E0%A4%A', '#constructor'])(
     'says "%s" is unknown',
     (hash) => {

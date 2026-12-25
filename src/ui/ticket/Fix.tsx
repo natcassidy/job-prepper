@@ -1,0 +1,344 @@
+import { useState } from 'react';
+import type { Action, Fix as FixCard } from '../../engine/contract';
+import { fact } from '../../engine/learn';
+import { causeOf, checkOf, type Entry, goals, mostProof, same } from '../../engine/run';
+import { Icon } from '../parts/Icon';
+import parts from '../parts/parts.module.css';
+import { TermText } from '../parts/TermText';
+import { Command } from './Command';
+import { usePlaying } from './context';
+import { Findings } from './Findings';
+import { GuideLine } from './GuideLine';
+import styles from './ticket.module.css';
+
+/** The third stage: name the cause and prove it, change something, then see that it worked. */
+export function Fix() {
+  return usePlaying().run.named ? <Repair /> : <Name />;
+}
+
+function Name() {
+  const { ticket, run, send, picked, pick, next } = usePlaying();
+  // In order of their first letters, so the true one is never always first.
+  const causes = [...ticket.causes, ...ticket.decoys].sort((a, b) =>
+    a.label.localeCompare(b.label),
+  );
+  const { cause, proof } = picked;
+  const full = proof.length >= mostProof;
+  const early = next && next.move !== 'name';
+
+  return (
+    <>
+      <h2 tabIndex={-1} data-focus="panel">
+        Name the cause
+      </h2>
+      <NameReply />
+      <GuideLine />
+      {run.notes.length === 0 ? (
+        <p>You need something in your notes first. Ask a question, or run a check.</p>
+      ) : (
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            send({ do: 'name', cause, proof }, 'reply');
+          }}
+        >
+          <fieldset className={styles.group}>
+            <legend>What’s wrong?</legend>
+            {causes.map(({ id, label }) => (
+              <label key={id} className={styles.option}>
+                <input
+                  type="radio"
+                  name="cause"
+                  checked={cause === id}
+                  onChange={() => pick({ cause: id, proof })}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className={styles.group}>
+            <legend>What proves it? Pick up to three notes</legend>
+            {run.notes.map(({ fact: id }) => (
+              <label key={id} className={styles.option}>
+                <input
+                  type="checkbox"
+                  checked={proof.includes(id)}
+                  disabled={full && !proof.includes(id)}
+                  onChange={({ target }) =>
+                    pick({
+                      cause,
+                      proof: target.checked ? [...proof, id] : proof.filter((each) => each !== id),
+                    })
+                  }
+                />
+                {fact(ticket, id).note}
+              </label>
+            ))}
+          </fieldset>
+          <div>
+            <button
+              type="submit"
+              className={early ? parts.button : parts.mainButton}
+              disabled={!cause || proof.length === 0}
+            >
+              Name the cause
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+function NameReply() {
+  const { ticket, run } = usePlaying();
+  const last = run.log.at(-1);
+  if (last?.event.do !== 'name') return null;
+  const { reply } = last;
+  return (
+    <div className={styles.message} tabIndex={-1} data-focus="reply">
+      {reply.is === 'wrong' && (
+        <>
+          <p>
+            <b>Not this time.</b> {reply.says}
+          </p>
+          {reply.facts.length > 0 && (
+            <p>From your notes: {reply.facts.map((id) => fact(ticket, id).note).join('. ')}.</p>
+          )}
+        </>
+      )}
+      {reply.is === 'thin' && (
+        <p>
+          <b>You may be right. What would prove it?</b> {reply.doubt}{' '}
+          {reply.try
+            ? `“${checkOf(ticket, reply.try).label}” would tell you.`
+            : 'One of your other notes answers that.'}
+        </p>
+      )}
+      {reply.is === 'no-proof' && (
+        <p>
+          <b>What proves it?</b> Pick the notes that settle it, three at most.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Repair() {
+  const { ticket, run, send, next } = usePlaying();
+  const states = goals(ticket, run);
+  const works = states.every((state) => state === 'passing');
+  const proven = (run.named?.proof ?? []).map((id) => fact(ticket, id).note).join('. ');
+
+  return (
+    <>
+      <div>
+        <h2 tabIndex={-1} data-focus="panel">
+          Put it right
+        </h2>
+        <p>
+          <b>The cause:</b> {causeOf(ticket, run.cause).label}.{' '}
+          <span className={parts.quiet}>What proved it: {proven}.</span>
+        </p>
+      </div>
+      <Proof />
+      <RepairReply />
+      <GuideLine />
+
+      {run.fixes.length > 0 && (
+        <fieldset className={styles.group}>
+          <legend>Did it work?</legend>
+          <div className={parts.row}>
+            {ticket.goal.map((goal, i) => {
+              const isNext = next?.move === 'prove' && next.goal === i;
+              const state = states[i];
+              return (
+                <button
+                  key={goal.label}
+                  type="button"
+                  className={isNext ? parts.mainButton : parts.button}
+                  onClick={() => send({ do: 'act', action: goal.action }, 'output')}
+                >
+                  {state !== 'not run' && (
+                    <span className={state === 'passing' ? styles.done : styles.failed}>
+                      <Icon name={state === 'passing' ? 'working' : 'broken'} />
+                      <span className={parts.hidden}>
+                        {state === 'passing' ? 'Works:' : 'Still fails:'}
+                      </span>
+                    </span>
+                  )}
+                  {goal.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={
+                works && (!next || next.move === 'close') ? parts.mainButton : parts.button
+              }
+              onClick={() => send({ do: 'close' }, 'reply')}
+            >
+              Close the ticket
+            </button>
+          </div>
+        </fieldset>
+      )}
+
+      <section aria-labelledby="fixes" className={styles.group}>
+        <h3 id="fixes">{run.fixes.length > 0 ? 'Changes' : 'What would you change?'}</h3>
+        <ul className={styles.cards}>
+          {ticket.fixes.map((fix) => (
+            <Card key={fix.id} fix={fix} />
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function RepairReply() {
+  const reply = usePlaying().run.log.at(-1)?.reply.is;
+  if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
+  return (
+    <div className={styles.message} tabIndex={-1} data-focus="reply">
+      {reply === 'undone' && <p>Undone. Everything is back as it was before that change.</p>}
+      {reply === 'not-proven' && (
+        <p>
+          <b>Not yet.</b> Run what failed at the start, and see it work, before you close the
+          ticket.
+        </p>
+      )}
+      {reply === 'harm' && (
+        <p>
+          <b>It works, but it can’t stay like this.</b> Undo the change marked below first.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What the last change or the last re-run check showed. */
+function Proof() {
+  const { ticket, run, next, cause } = usePlaying();
+  const isGoal = (entry: Entry) =>
+    entry.shown.some((shown) => ticket.goal.some((goal) => same(goal.action, shown.action)));
+  const latest = run.log.slice(run.changedAt).findLast(isGoal);
+  const change = run.log[run.changedAt - 1];
+  const entry = latest ?? (change?.reply.is === 'fixed' ? change : undefined);
+  if (!entry) return null;
+
+  const failing = goals(ticket, run).includes('failing');
+  const newest = run.fixes.at(-1)?.fix;
+  const surprise = failing && next && cause.notYet?.find(({ after }) => after === newest)?.says;
+  return (
+    <section tabIndex={-1} data-focus="output" aria-label="Result">
+      <Findings entry={entry} />
+      {surprise && (
+        <p className={styles.proved}>
+          <TermText>{surprise}</TermText>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** One possible change. Its name first: opening it shows exactly what it would do. */
+function Card({ fix }: { fix: FixCard }) {
+  const { run, send, next } = usePlaying();
+  const placed = run.fixes.find((each) => each.fix === fix.id);
+  const isNext = next?.move === 'fix' && next.fix === fix.id;
+  const mustGo = next?.move === 'undo' && next.entry === placed?.entry;
+  const [open, setOpen] = useState(false);
+  const shown = open || isNext || (!!placed && !!fix.harm);
+
+  return (
+    <li className={styles.card}>
+      <h4>
+        <button type="button" aria-expanded={shown} onClick={() => setOpen(!shown)}>
+          <span className={styles.toggle}>{shown ? '–' : '+'}</span>
+          {fix.label}
+          {placed && (
+            <span className={styles.done}>
+              <Icon name="working" /> Done
+            </span>
+          )}
+        </button>
+      </h4>
+      {shown && (
+        <div className={styles.inside}>
+          <ul className={styles.commands}>
+            {fix.actions.map((action) => (
+              <Does key={JSON.stringify(action)} action={action} />
+            ))}
+          </ul>
+          <dl>
+            <div>
+              <dt>What else it affects</dt>
+              <dd>{fix.risk}</dd>
+            </div>
+            <div>
+              <dt>How to undo it</dt>
+              <dd>{fix.undo}</dd>
+            </div>
+          </dl>
+          {placed && fix.harm && (
+            <p>
+              <b>This can’t stay.</b> {fix.harm}
+            </p>
+          )}
+          {placed ? (
+            <button
+              type="button"
+              className={mustGo ? parts.mainButton : parts.button}
+              aria-label={`Undo: ${fix.label}`}
+              onClick={() => send({ do: 'undo', entry: placed.entry }, 'reply')}
+            >
+              Undo
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={isNext ? parts.mainButton : parts.button}
+              aria-label={`Do it: ${fix.label}`}
+              onClick={() => {
+                setOpen(false);
+                send({ do: 'fix', fix: fix.id }, 'output');
+              }}
+            >
+              Do it
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** The exact command or control a fix uses. */
+function Does({ action }: { action: Action }) {
+  const { run } = usePlaying();
+  if (action.do === 'run') {
+    return (
+      <li>
+        <span>{run.world.machines?.[action.on]?.label}</span>
+        <code>
+          <Command>{action.command}</Command>
+        </code>
+      </li>
+    );
+  }
+  if (action.do === 'look') return null;
+  const [, on = ''] = /^(\S+) hosts file$/.exec(action.thing) ?? [];
+  const where = run.world.machines?.[on]?.label;
+  return (
+    <li>
+      <span>{where}, C:\Windows\System32\drivers\etc\hosts</span>
+      <code>
+        {action.to === 'removed'
+          ? `delete the line for ${action.control}`
+          : `add the line: ${action.to} ${action.control}`}
+      </code>
+    </li>
+  );
+}

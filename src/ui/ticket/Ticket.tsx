@@ -1,0 +1,216 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Ticket as TicketData } from '../../engine/contract';
+import { next as nextMove } from '../../engine/moves';
+import {
+  causeOf,
+  type Event,
+  fits,
+  goals,
+  play,
+  type Run,
+  type Stage,
+  same,
+  start,
+  stepState,
+} from '../../engine/run';
+import { discard, finish, keep } from '../../progress/store';
+import { Chain } from '../parts/Chain';
+import { Page } from '../parts/Page';
+import parts from '../parts/parts.module.css';
+import { useMedia } from '../parts/useMedia';
+import { store, useProgress } from '../progress';
+import { Aside } from './Aside';
+import { Ask } from './Ask';
+import { Check } from './Check';
+import { type Focus, type Playing, PlayingContext } from './context';
+import { Fix } from './Fix';
+import styles from './ticket.module.css';
+import { WriteUp } from './WriteUp';
+
+const stages: { stage: Stage; label: string }[] = [
+  { stage: 'ask', label: 'Ask' },
+  { stage: 'check', label: 'Check' },
+  { stage: 'fix', label: 'Fix' },
+  { stage: 'write', label: 'Write up' },
+];
+
+/** The Ticket screen: one run, from the first question to the write-up. */
+export function Ticket({ ticket }: { ticket: TicketData }) {
+  const saved = useProgress().saved.current[ticket.id];
+  // A new run is only saved once something has happened in it.
+  const [fresh] = useState(() => start(ticket, firstCause(ticket), 'guided'));
+
+  if (saved && !fits(ticket, saved)) {
+    return (
+      <Page title={ticket.title}>
+        <p className={parts.reading}>
+          This ticket has been rewritten since you left it, so your place in it no longer fits.
+          Everything you’ve finished is still in your Notebook.
+        </p>
+        <button
+          type="button"
+          className={parts.mainButton}
+          onClick={() => store.update(discard(ticket.id))}
+        >
+          Start it again
+        </button>
+      </Page>
+    );
+  }
+  return <Playthrough ticket={ticket} run={saved ?? fresh} />;
+}
+
+function firstCause(ticket: TicketData): string {
+  return ticket.causes.find(({ round }) => round === 'guided')?.id ?? '';
+}
+
+function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
+  const narrow = useMedia('(max-width: 699px)');
+  const [view, setView] = useState<number | null>(null);
+  const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
+  const [target, setTarget] = useState<{ focus: Focus } | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const next = run.round === 'guided' ? nextMove(ticket, run) : null;
+
+  // After the screen has changed, so there's something to move to.
+  useEffect(() => {
+    if (!target) return;
+    const found = screen.current?.querySelector<HTMLElement>(`[data-focus="${target.focus}"]`);
+    if (!found) return;
+    found.focus({ preventScroll: true });
+    const { top, bottom } = found.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) found.scrollIntoView({ block: 'start' });
+  }, [target]);
+
+  // Read from the store each time, because one click can send two events.
+  function send(event: Event, focus?: Focus) {
+    const before = store.get().saved.current[ticket.id] ?? run;
+    const after = play(ticket, before, event);
+    if (after !== before) store.update(keep(after));
+    if (event.do !== 'write') setView(null);
+    // A stage that has just been unlocked opens at its top.
+    if (focus) setTarget({ focus: after.stage === before.stage ? focus : 'panel' });
+  }
+
+  function look(entry: number) {
+    const from = run.log[entry];
+    if (!from || run.closed) return;
+    if (from.event.do === 'ask') return send({ do: 'go', stage: 'ask' }, 'panel');
+    const step = ticket.steps.find((each) =>
+      each.checks.some((check) => from.shown.some((shown) => same(shown.action, check.action))),
+    );
+    if (step) send({ do: 'open', step: step.id });
+    send({ do: 'go', stage: 'check' });
+    setView(entry);
+    setTarget({ focus: 'output' });
+  }
+
+  const playing: Playing = {
+    ticket,
+    cause: causeOf(ticket, run.cause),
+    run,
+    send,
+    next,
+    view,
+    look,
+    picked,
+    pick,
+  };
+  const panels: Record<Stage, React.ReactNode> = {
+    ask: <Ask />,
+    check: <Check />,
+    fix: <Fix />,
+    write: (
+      <WriteUp
+        onFinish={() => {
+          store.update(finish(run, new Date().toISOString()));
+          window.location.hash = '#today';
+        }}
+      />
+    ),
+  };
+  const work = <section className={styles.panel}>{panels[run.stage]}</section>;
+  const checking = run.stage === 'check';
+  const inside = narrow && checking;
+  const proven = !!run.named && goals(ticket, run).every((state) => state === 'passing');
+
+  const chain = (
+    <Chain
+      caption={ticket.chainIntro}
+      steps={ticket.steps.map(({ id, label, term }) => ({
+        id,
+        name: label,
+        term,
+        status: stepState(ticket, run, id),
+      }))}
+      open={checking ? run.step : undefined}
+      next={next && 'step' in next && !(checking && next.step === run.step) ? next.step : undefined}
+      live={proven || run.closed}
+      inside={inside ? work : undefined}
+      {...(!run.closed && {
+        onOpen: (step: string) => {
+          send({ do: 'open', step });
+          send({ do: 'go', stage: 'check' }, 'panel');
+        },
+      })}
+    />
+  );
+  const beside = (
+    <aside className={styles.panel} aria-label="Caller and notes">
+      <Aside />
+    </aside>
+  );
+
+  return (
+    <PlayingContext value={playing}>
+      <div ref={screen}>
+        <Page
+          title={ticket.title}
+          beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}
+        >
+          {narrow && (
+            <details className={styles.drawer}>
+              <summary>
+                {ticket.caller.name}’s words and your notes ({run.notes.length})
+              </summary>
+              {beside}
+            </details>
+          )}
+          {chain}
+          {!inside && (
+            <div className={styles.layout}>
+              {work}
+              {!narrow && beside}
+            </div>
+          )}
+        </Page>
+      </div>
+    </PlayingContext>
+  );
+}
+
+function Stages({ run, onGo }: { run: Run; onGo: (stage: Stage) => void }) {
+  return (
+    <nav aria-label="Stages of this ticket">
+      <ol className={styles.stages}>
+        {stages.map(({ stage, label }) => {
+          const here = stage === run.stage;
+          const open = run.closed ? here : stage !== 'write';
+          return (
+            <li key={stage}>
+              <button
+                type="button"
+                className={styles.stage}
+                aria-current={here ? 'step' : undefined}
+                disabled={!open}
+                onClick={() => onGo(stage)}
+              >
+                {label}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

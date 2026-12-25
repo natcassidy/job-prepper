@@ -124,3 +124,45 @@ Session 2.
 **Because:** ticking everything would always include the right evidence, so it would teach nothing.
 **Instead of:** any number.
 **To undo:** easy. It's `mostProof` in `src/engine/run.ts`.
+
+## D17. One unfinished run per ticket
+Session 3. Changes a default.
+**Decided:** `current` in the saved data holds an unfinished run for each ticket, not one run for the whole app.
+**Because:** starting a second ticket would otherwise throw away the first, and session 13 needs three at once.
+**Instead of:** a single unfinished run.
+**To undo:** hard, now that it's saved.
+
+## D18. What came back is above, what you can do is below
+Session 3. Changes a default. The sketch has it the other way round.
+**Decided:** in Check, the last result sits under the step's title, then its explanation, then the checks, then Working or Broken.
+**Because:** it's the order things are read and done in, by eye, by keyboard and by screen reader. On a phone the next button is where the reading ends. It's also how a console works, which the On your own round needs.
+**Instead of:** checks above their output.
+**To undo:** easy.
+
+## D19. Guided highlights the real control
+Session 3. Your call in the brief.
+**Decided:** a line starting “Next:” gives the reason, and the control itself takes the main button's colour. There's a “Go to” button only when the control is somewhere else on the screen. It never picks the cause or the evidence.
+**Because:** one button that always does the next thing can be pressed without reading. Finding the control among the others is the practice.
+**Instead of:** pop-ups pointing at the screen, or a Next button.
+**To undo:** easy.
+
+## D20. A ticket that changes under an unfinished run
+Session 3.
+**Decided:** if a saved run names something the ticket no longer has, the app says so and offers to start it again. Finished runs and write-ups are kept.
+**Because:** an update never loses finished progress, but half a run of a ticket that no longer exists can't be carried on.
+**Instead of:** crashing, or guessing.
+**To undo:** easy. The rule is `fits` in `src/engine/run.ts`. Changing wording is always safe. Renaming ids isn't.
+
+## D21. Thin evidence says what's still in doubt
+Session 3, after the first playtest. Changes a default.
+**Decided:** each cause lists every set of notes that settles it, and a doubt for each note that counts. Choosing too little gets that doubt back as a question, with a check that would answer it.
+**Because:** the playtester had the right cause and good notes, was turned down, and started guessing which notes the app wanted. The question teaches. The guessing didn't.
+**Instead of:** one exact set, or a general "not enough yet".
+**To undo:** easy. The walkthrough check insists on a doubt for each note.
+
+## D22. The guide says what to do, then why
+Session 3, after the first playtest.
+**Decided:** the “Next:” line starts with the action and then gives the reason. When the next thing is on another part of the screen, the line comes after the reply, so it's the last thing read.
+**Because:** the reason came first, and the playtester acted on the reason.
+**Instead of:** the reason alone.
+**To undo:** easy.
