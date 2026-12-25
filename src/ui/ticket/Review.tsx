@@ -10,7 +10,7 @@ import styles from './ticket.module.css';
 /** The end of a run: what the learner did, what decided it, and where it went the long way round. */
 export function Review() {
   const { ticket, run } = usePlaying();
-  const { lines, checks, enough, time } = review(ticket, run);
+  const { lines, checks, enough, wrong, time } = review(ticket, run);
   const guided = run.round === 'guided';
   // The Guided round chose the moves, so only what decided it is worth looking back at.
   const shown = guided ? lines.filter((line) => line.decided) : lines;
@@ -21,12 +21,14 @@ export function Review() {
       {run.round === 'solo' && (
         <p>
           <b>{helped(run) ? 'Done with help.' : 'Done alone.'}</b>
+          {wrong > 0 &&
+            ` You named ${wrong === 1 ? 'one wrong cause' : `${wrong} wrong causes`} on the way${wrong > 1 ? ', so it comes back sooner' : ''}.`}
         </p>
       )}
       {!guided && (
         <p>
           {checks > enough
-            ? `You ran ${checks} checks before you named the cause. ${enough === 1 ? 'One is' : `${enough} are`} enough.`
+            ? `You ran ${checks} checks before you named the cause. It can be solved with ${enough === 1 ? 'one' : enough}.`
             : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
           What decided it is marked.
         </p>
@@ -34,7 +36,7 @@ export function Review() {
       {time && <p>{ending(time)}</p>}
       <ol>
         {shown.map((line) => (
-          <Moment key={line.entry} line={line} explain={guided || run.round === 'solo'} />
+          <Moment key={line.entry} line={line} />
         ))}
       </ol>
     </section>
@@ -49,7 +51,7 @@ function ending({ left, began }: Time): string {
   return `The class could start${spare}. The times show what each thing took.`;
 }
 
-function Moment({ line, explain }: { line: Line; explain: boolean }) {
+function Moment({ line }: { line: Line }) {
   const { ticket } = usePlaying();
   return (
     <li data-decided={line.decided} data-aside={!!line.aside}>
@@ -63,7 +65,7 @@ function Moment({ line, explain }: { line: Line; explain: boolean }) {
         const { note, means } = fact(ticket, id);
         return (
           <p key={id} className={parts.quiet}>
-            {note}. {explain && <TermText>{means}</TermText>}
+            {note}. <TermText>{means}</TermText>
           </p>
         );
       })}

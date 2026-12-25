@@ -11,13 +11,25 @@ export const terms: Term[] = [
     name: 'Source',
     words: ['source', 'the right source'],
     means:
-      'Which of its own sockets a projector or screen is showing. Several things can be plugged in, but it only looks at one.',
+      'Which of its own sockets a projector or screen is showing, also called its input. Several things can be plugged in, but it only looks at one.',
   },
   {
     name: 'Duplicate',
     words: ['Duplicate'],
     means:
       'Shows the same picture on both screens. Extend uses the second screen as extra space instead.',
+  },
+  {
+    name: 'PC screen only',
+    words: ['PC screen only'],
+    means:
+      'A Windows setting that leaves the second screen blank and uses only the computer’s own. Windows key + P changes it.',
+  },
+  {
+    name: 'VGA',
+    words: ['VGA'],
+    means:
+      'An older kind of video plug that many projectors still have. It carries a picture but no sound.',
   },
   {
     name: 'No signal',

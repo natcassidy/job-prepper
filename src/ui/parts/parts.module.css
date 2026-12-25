@@ -41,6 +41,7 @@
   background: var(--panel);
   color: var(--ink);
   font: inherit;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
 }

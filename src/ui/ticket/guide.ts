@@ -1,7 +1,7 @@
 import type { Ticket } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import type { Next } from '../../engine/moves';
-import { checkOf, known, type Run, type Stage, stepOf } from '../../engine/run';
+import { asked, checkOf, known, type Run, type Stage, stepOf } from '../../engine/run';
 
 export interface Guide {
   does: string; // the move, in a few words
@@ -29,7 +29,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
       return stage === 'ask'
         ? { does: `ask “${question?.text}”`, says: question?.why ?? '' }
         : {
-            does: `ask ${name} another question.`,
+            does: `ask ${name} ${asked(run).length > 0 ? 'another' : 'a'} question.`,
             says: 'It’s the quickest way to narrow this down.',
             go: { label: `Ask ${name}`, stage: 'ask' },
           };
@@ -43,7 +43,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
       return {
         does: `test “${label(next.step)}”.`,
         says: broken
-          ? 'You’ve found a broken step. Before you blame it, make sure the way past it is clear, or the fix won’t be enough.'
+          ? 'You’ve found a broken step. One more look first: this one tells you what the fix has to be.'
           : stage === 'ask'
             ? 'That’s enough to start with. Now test the steps, beginning with the first.'
             : 'The steps before it have to work first, and they do.',
@@ -56,7 +56,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
         .findLast(({ shows }) => shows?.step === next.step && shows.state === next.as);
       return {
         does: `mark “${label(next.step)}” as ${next.as}.`,
-        says: `Your notes settle it: ${proof?.note}.`,
+        says: `Your notes show it: ${proof?.note}.`,
         ...(!at(next.step) && { go: toStep(next.step) }),
       };
     }
@@ -68,7 +68,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
           }
         : {
             does: 'name the cause.',
-            says: 'You’ve found the broken step, and your notes say why it’s broken. The steps you haven’t tested can wait. When it works again at the end, that tests them all.',
+            says: 'You’ve found the broken step, and your notes say why it’s broken. You don’t have to test every step. When it all works at the end, that tests the rest.',
             go: { label: 'Name the cause', stage: 'fix' },
           };
     case 'fix': {

@@ -35,8 +35,8 @@ export function Help() {
       <details className={styles.fold}>
         <summary>Show me the rest</summary>
         <p>
-          From here on, the app points at each move and says why, as in the Guided round. There’s no
-          way back in this run.
+          From here on, the app points at each move and says why, as in the Guided round. You can’t
+          turn it off again until the next round.
           {solo && ' It counts as done with help.'}
         </p>
         <button

@@ -47,7 +47,7 @@ test('a write-up can be put in better words', async ({ page }) => {
   await expectSound(page);
 
   const latest = page.getByRole('article').first();
-  await latest.getByRole('button', { name: /^Change the words/ }).click();
+  await latest.getByRole('button', { name: /^Edit/ }).click();
   await expect(latest.getByLabel('What was wrong')).toBeFocused();
   await latest.getByLabel('What was wrong').fill('');
   await expect(latest.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -55,7 +55,7 @@ test('a write-up can be put in better words', async ({ page }) => {
   await picture(page, 'notebook-edit');
   await expectSound(page);
   await latest.getByRole('button', { name: 'Save' }).click();
-  await expect(latest.getByRole('button', { name: /^Change the words/ })).toBeFocused();
+  await expect(latest.getByRole('button', { name: /^Edit/ })).toBeFocused();
   await page.reload();
   await expect(page.getByText('Its own list still had the old address.')).toBeVisible();
   await expect(page.getByText('The name still pointed at the old server.')).toBeVisible();
@@ -105,10 +105,7 @@ test('search looks through everything at once', async ({ page }) => {
 test('a copy, a clear and a load give back exactly what was there', async ({ page }) => {
   await page.goto('./#notebook');
   // Opening the app doesn't rewrite the record, so make one small change first.
-  await page
-    .getByRole('button', { name: /^Change the words/ })
-    .first()
-    .click();
+  await page.getByRole('button', { name: /^Edit/ }).first().click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const before = await kept(page);
 

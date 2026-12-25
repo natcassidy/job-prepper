@@ -35,7 +35,8 @@ export function Today() {
 
   const isNew = saved.runs.length === 0 && first.reason === 'new';
   const doneToday = saved.runs.some((run) => dayOf(new Date(run.at)) === today);
-  const { title, says } = words(first, early, today);
+  const rest = doneToday && (first.reason === 'new' || first.reason === 'due');
+  const { title, says } = rest ? enough : words(first, early, today);
 
   return (
     <>
@@ -43,21 +44,17 @@ export function Today() {
       {isNew ? (
         <Page title="Find the broken step">
           <p className={parts.reading}>
-            Every ticket shows you the steps that have to work, and your job is to find the one that
-            doesn’t, prove it and fix it.
+            Practise the calls that IT support gets at a teaching centre. Every ticket shows you the
+            steps that have to work, and your job is to find the one that doesn’t, prove it and fix
+            it. Then it comes back twice, with a different fault and less help each time.
           </p>
           <Chain caption="Say a lamp won’t light. Each of these has to work" steps={lamp} />
           <Card offer={first} />
         </Page>
       ) : (
         <Page title={title}>
-          <p className={parts.reading}>
-            {says}
-            {doneToday &&
-              (first.reason === 'new' || first.reason === 'due') &&
-              ' You’ve closed a ticket today, so this can wait until tomorrow.'}
-          </p>
-          <Card offer={first} />
+          <p className={parts.reading}>{says}</p>
+          <Card offer={first} quiet={rest} />
         </Page>
       )}
 
@@ -83,6 +80,11 @@ export function Today() {
     </>
   );
 }
+
+const enough = {
+  title: 'That’s enough for today',
+  says: 'You’ve closed a ticket, and one a day is plenty. This is what comes next, tomorrow or now.',
+};
 
 function words(first: Offer, early: Stands | null, today: number) {
   const { ticket, next, reason, due } = first;
@@ -129,7 +131,7 @@ function since({ due }: Stands, today: number): string {
 
 function named({ round, again }: NextRun): string {
   if (again) return 'A review';
-  return { guided: 'Guided', hints: 'With hints', solo: 'On your own' }[round];
+  return { guided: 'Guided', hints: 'Round 2, with hints', solo: 'Round 3, on your own' }[round];
 }
 
 function about(ticket: Ticket, round: Round): string {
@@ -140,7 +142,7 @@ function about(ticket: Ticket, round: Round): string {
     : 'On your own: you type the checks.';
 }
 
-function Card({ offer }: { offer: Offer }) {
+function Card({ offer, quiet = false }: { offer: Offer; quiet?: boolean }) {
   const { ticket, next, reason } = offer;
   const { saved } = useProgress();
   const round = saved.current[ticket.id]?.round ?? next.round;
@@ -153,7 +155,7 @@ function Card({ offer }: { offer: Offer }) {
           {about(ticket, round)}
         </p>
       </div>
-      <a className={parts.mainButton} href={`#ticket/${ticket.id}`}>
+      <a className={quiet ? parts.button : parts.mainButton} href={`#ticket/${ticket.id}`}>
         {reason === 'unfinished' ? 'Carry on' : 'Start'}
       </a>
     </div>
@@ -198,7 +200,7 @@ function Every({ today }: { today: number }) {
                           : due !== null &&
                             (due <= today
                               ? `Next: ${named(next)}`
-                              : `${named(next)} ${on(due, today)}`)}
+                              : `${named(next)}, ${on(due, today)}`)}
                       </p>
                     </div>
                   </li>
@@ -225,7 +227,7 @@ function Labs() {
           <li key={id}>
             <a href={`#lab/${id}`}>{lab?.title}</a>
             <span className={parts.quiet}>
-              About {lab?.minutes} minutes, on a virtual machine of your own. It goes with “{title}
+              About {lab?.minutes} minutes, on virtual machines of your own. It goes with “{title}
               ”.
             </span>
           </li>

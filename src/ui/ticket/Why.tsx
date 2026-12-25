@@ -8,7 +8,10 @@ import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
 import styles from './ticket.module.css';
 
-/** “Ask why” about one result: the written answer, then a way to take the question to Claude. */
+/**
+ * “Ask why” about one result: the written answer, then a way to take the question to Claude. The
+ * Guided round has said the answer already, right under the output, so only the question is left.
+ */
 export function Why({ entry }: { entry: Entry }) {
   const { ticket, next } = usePlaying();
   const action = entry.shown[0]?.action;
@@ -17,6 +20,14 @@ export function Why({ entry }: { entry: Entry }) {
     .find((each) => same(each.action, action));
   const facts = entry.shown.flatMap((one) => one.facts);
 
+  if (next) {
+    return (
+      <details className={styles.fold}>
+        <summary>Ask Claude about this</summary>
+        <ForClaude label="Your question" />
+      </details>
+    );
+  }
   return (
     <details className={styles.fold}>
       <summary>Ask why</summary>
@@ -25,21 +36,19 @@ export function Why({ entry }: { entry: Entry }) {
           <b>Why run this?</b> <TermText>{check.why}</TermText>
         </p>
       )}
-      {/* The Guided round has said this already, right under the output. */}
-      {!next &&
-        facts.map((id) => (
-          <p key={id}>
-            <b>{facts.length > 1 ? `${fact(ticket, id).note}.` : 'What does it mean?'}</b>{' '}
-            <TermText>{fact(ticket, id).means}</TermText>
-          </p>
-        ))}
-      <ForClaude />
+      {facts.map((id) => (
+        <p key={id}>
+          <b>{facts.length > 1 ? `${fact(ticket, id).note}.` : 'What does it mean?'}</b>{' '}
+          <TermText>{fact(ticket, id).means}</TermText>
+        </p>
+      ))}
+      <ForClaude label="Still wondering? Ask Claude" />
     </details>
   );
 }
 
 /** Copies the ticket so far as text. The app never talks to Claude itself. */
-export function ForClaude() {
+export function ForClaude({ label }: { label: string }) {
   const { ticket, run } = usePlaying();
   const id = useId();
   const [question, setQuestion] = useState('');
@@ -48,11 +57,10 @@ export function ForClaude() {
 
   return (
     <div className={styles.field}>
-      <label htmlFor={id}>Still wondering? Ask Claude</label>
+      <label htmlFor={id}>{label}</label>
       <textarea
         id={id}
         rows={2}
-        placeholder="Your question"
         value={question}
         onChange={({ target }) => {
           setQuestion(target.value);

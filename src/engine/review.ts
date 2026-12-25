@@ -1,7 +1,7 @@
 import { inWords } from '../world/perform';
 import type { Action, Ticket } from './contract';
 import { fact } from './learn';
-import { causeOf, type Entry, type Run, same, spent, stepOf, type Time, time } from './run';
+import { causeOf, type Entry, type Run, same, spent, stepOf, type Time, time, worked } from './run';
 
 /** One line of the end-of-run review: something the learner did, and what it was worth. */
 export interface Line {
@@ -19,6 +19,7 @@ export interface Review {
   checks: number; // run before the cause was named
   enough: number; // how many the worked example takes
   hints: number;
+  wrong: number; // causes named that weren't it
   shown: boolean; // asked to be shown the rest
   time: Time | null; // how the class clock ended up
 }
@@ -29,10 +30,7 @@ export function review(ticket: Ticket, run: Run): Review {
   const named = run.log.findIndex(({ reply }) => reply.is === 'named');
   const looks = run.log
     .slice(0, named < 0 ? undefined : named)
-    .filter(
-      (entry) =>
-        entry.reply.is === 'shown' && !isHelp(entry) && entry.shown.every((one) => one.known),
-    );
+    .filter((entry) => entry.reply.is === 'shown' && !isHelp(entry) && entry.shown.every(worked));
   return {
     lines: run.log.flatMap((entry, i) => {
       const line = describe(ticket, run, entry, i);
@@ -44,6 +42,7 @@ export function review(ticket: Ticket, run: Run): Review {
     checks: looks.length,
     enough: causeOf(ticket, run.cause).path.filter((move) => 'check' in move).length,
     hints: run.log.filter(({ reply }) => reply.is === 'hinted').length,
+    wrong: run.log.filter(({ reply }) => reply.is === 'wrong').length,
     shown: !!run.showing,
     time: time(ticket, run),
   };
@@ -97,7 +96,14 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
         ({ id }) => id === event.cause,
       )?.label;
       const said = { did: `Named the cause: ${label}`, learned };
-      if (reply.is === 'wrong') return { ...said, aside: reply.says };
+      if (reply.is === 'wrong') {
+        const guess = reply.facts.length === 0 && 'That was a guess: your notes didn’t say yet. ';
+        return {
+          did: `Named a wrong cause: ${label}`,
+          learned,
+          aside: `${guess || ''}${reply.says}`,
+        };
+      }
       if (reply.is === 'thin') {
         return { ...said, aside: `That was the cause. Still open at the time: ${reply.doubt}` };
       }
@@ -106,7 +112,9 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === event.fix);
       if (reply.is !== 'fixed') return null;
-      return { did: `Changed: ${fix?.label}`, learned, ...(fix?.harm && { aside: fix.harm }) };
+      const short = causeOf(ticket, run.cause).notYet?.find(({ after }) => after === fix?.id)?.says;
+      const aside = fix?.harm ?? short;
+      return { did: `Changed: ${fix?.label}`, learned, ...(aside && { aside }) };
     }
     case 'undo':
       return { did: 'Undid a change', learned };

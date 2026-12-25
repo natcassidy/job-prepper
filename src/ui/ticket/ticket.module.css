@@ -221,8 +221,15 @@
   text-decoration: underline;
 }
 
-.card h4 .done {
+.card h4 .placed {
   grid-column: 2;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* Inside its own edge, so it never runs across what's under it. */
+.card h4 button:focus-visible {
+  outline-offset: -3px;
 }
 
 .toggle {
@@ -355,6 +362,10 @@
   min-height: 32px;
   color: var(--cable);
   cursor: pointer;
+}
+
+.fold summary:focus-visible {
+  outline-offset: 0;
 }
 
 .fold summary::before {
@@ -523,6 +534,13 @@ button > .cost {
   color: var(--clock);
   font-size: var(--text-small);
   white-space: nowrap;
+}
+
+/* A phone or tablet with no keyboard has no use for a list of keys. */
+@media (hover: none) and (pointer: coarse) {
+  .shortcuts {
+    display: none;
+  }
 }
 
 @media (max-width: 999px) {

@@ -66,10 +66,10 @@ export const ticket: Ticket = {
     },
     {
       id: 'dns',
-      label: 'Find the gateway',
+      label: 'Find the VPN server',
       term: 'DNS',
       about:
-        'The gateway is the server at the centre that lets people in. The laptop knows it by name, and looks the name up to get an address.',
+        'The VPN server is the one at the centre that lets people in from outside. The laptop knows it by name, and looks the name up to get an address.',
       checks: [
         {
           id: 'lookup',
@@ -101,7 +101,7 @@ export const ticket: Ticket = {
           id: 'port-test',
           label: 'Test port 443 on the VPN server',
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${VPN} -Port 443` },
-          why: 'If this works from her laptop, no firewall is in the way and something is answering. You can stop thinking about the network.',
+          why: 'If the port answers from her laptop, no firewall is in the way and the server is there. You can stop thinking about the network.',
         },
         {
           id: 'service',
@@ -238,7 +238,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'new-laptop',
-      note: 'Elena’s laptop is a replacement that came yesterday',
+      note: 'Elena’s laptop came yesterday, and isn’t fully set up yet',
       means: 'A new laptop has only what someone gave it. Ask what the old one had.',
     },
     {
@@ -250,7 +250,7 @@ export const ticket: Ticket = {
     {
       id: 'online',
       note: 'Other sites open on her laptop',
-      means: 'Her laptop, her Wi-Fi and her internet all work. You can rule this step out.',
+      means: 'Her laptop, her Wi-Fi and her internet all work. The trouble is further along.',
       when: [{ topic: 'site.opened', on: 'caller', site: 'any-other-site', ok: true }],
       shows: { step: 'online', state: 'working' },
     },
@@ -320,7 +320,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'logged-expired',
-      note: 'The event log’s code, -2146762495, means a certificate outside its dates',
+      note: 'The event log’s code, -2146762495, means the certificate has run out, or isn’t valid yet',
       means:
         'That’s 0x800B0101 written as an ordinary number. Search for either one and you’ll find what it means.',
       highlight: '-2146762495',
@@ -667,7 +667,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'Connect the VPN on Marcus’s laptop',
-      why: 'One laptop that works doesn’t show that everyone’s does, or that nothing else broke.',
+      why: 'He uses the same server. A change that helps one person mustn’t break it for the rest.',
       action: { do: 'look', at: 'other/vpn' },
       expect: { topic: 'vpn.tried', on: 'other', ok: true },
     },
@@ -773,7 +773,7 @@ export const ticket: Ticket = {
           facts: ['says-untrusted'],
         },
         changed: {
-          says: 'It’s a whole new laptop. It came yesterday, and I set the VPN up myself from the instructions.',
+          says: 'It’s a whole new laptop. It came yesterday, and I set the VPN up myself from the instructions. Sam says there’s more to do on it when I’m next in.',
           facts: ['new-laptop'],
         },
       },
@@ -847,7 +847,7 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'Elena’s replacement laptop was sent out before it had joined the domain. It had never been given the centre’s own issuer, so it didn’t trust the VPN server’s certificate.',
+          'Elena’s replacement laptop was sent out before it was fully set up. It hadn’t joined the domain, so it had never been given the centre’s own issuer and didn’t trust the VPN server’s certificate.',
         fix: 'Added the centre’s issuer to the computer’s Trusted Root list. She connected and opened the learning site. The laptop still has to join the domain, so that’s booked for Thursday.',
         prevent:
           'Add two lines to the laptop checklist, to do before one is sent out: join it to the domain, and connect the VPN once from outside.',

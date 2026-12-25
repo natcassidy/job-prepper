@@ -114,7 +114,10 @@ function NameReply() {
       {reply.is === 'wrong' && (
         <>
           <p>
-            <b>Not this time.</b> {reply.says}
+            <b>Not this time.</b>{' '}
+            {reply.try
+              ? `Your notes don’t say either way, so that was a guess. “${checkOf(ticket, reply.try).label}” would tell you.`
+              : reply.says}
           </p>
           {reply.facts.length > 0 && (
             <p>From your notes: {reply.facts.map((id) => fact(ticket, id).note).join('. ')}.</p>
@@ -267,7 +270,7 @@ function RepairReply() {
 
 /** What the last change or the last re-run check showed. */
 function Proof() {
-  const { ticket, run, next, cause } = usePlaying();
+  const { ticket, run, typing, cause } = usePlaying();
   const isGoal = (entry: Entry) =>
     entry.shown.some((shown) => ticket.goal.some((goal) => same(goal.action, shown.action)));
   const latest = run.log.slice(run.changedAt).findLast(isGoal);
@@ -277,7 +280,8 @@ function Proof() {
 
   const failing = goals(ticket, run).includes('failing');
   const newest = run.fixes.at(-1)?.fix;
-  const surprise = failing && next && cause.notYet?.find(({ after }) => after === newest)?.says;
+  // On your own, the reason waits for the review. A hint would give it now.
+  const surprise = failing && !typing && cause.notYet?.find(({ after }) => after === newest)?.says;
   return (
     <section tabIndex={-1} data-focus="output" aria-label="Result">
       <Findings entry={entry} />
@@ -334,7 +338,7 @@ function Held() {
   if (waiting.length === 0) return null;
   return (
     <section aria-labelledby="held" className={styles.group}>
-      <h3 id="held">{ticket.clock ? 'You held this back earlier' : 'You typed this earlier'}</h3>
+      <h3 id="held">{ticket.clock ? 'You wanted to do this earlier' : 'You typed this earlier'}</h3>
       <p className={parts.quiet}>
         That was before you knew the cause. It may not be what you’d do now.
       </p>
@@ -372,11 +376,7 @@ function Card({ fix }: { fix: FixCard }) {
         <button type="button" aria-expanded={shown} onClick={() => setOpen(!shown)}>
           <span className={styles.toggle}>{shown ? '–' : '+'}</span>
           {fix.label}
-          {placed && (
-            <span className={styles.done}>
-              <Icon name="working" /> Done
-            </span>
-          )}
+          {placed && <span className={styles.placed}>In place</span>}
         </button>
       </h4>
       {shown && (

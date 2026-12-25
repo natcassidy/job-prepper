@@ -23,7 +23,19 @@ export const terms: Term[] = [
     name: 'Saved answer',
     words: ['saved answer', 'saved answers'],
     means:
-      'Windows keeps the answer to a lookup so it doesn’t have to ask again. It’s a cache with an expiry time, so it can be out of date until then.',
+      'Windows keeps the answer to a lookup so it doesn’t have to ask again. It’s a cache, and it can be out of date until the time under TTL runs out.',
+  },
+  {
+    name: 'TTL',
+    words: ['TTL'],
+    means:
+      'Time to live: how many seconds an answer may be kept before a PC has to ask again. A low number makes a change reach everyone sooner.',
+  },
+  {
+    name: 'Hosts file',
+    words: ['hosts file'],
+    means:
+      'A text file on each PC that lists names and addresses. Windows believes it before it asks a DNS server, so a forgotten line can send one PC to the wrong place.',
   },
   {
     name: 'Firewall',

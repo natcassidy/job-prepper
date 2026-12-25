@@ -91,7 +91,7 @@ export type Reply =
   | { is: 'no-evidence'; try?: string; against?: string } // a check to try, or a note that disagrees
   | { is: 'no-proof' }
   | { is: 'thin'; doubt: string; try?: string } // what's still in doubt, and a check to try
-  | { is: 'wrong'; says: string; facts: string[] } // the notes that rule it out
+  | { is: 'wrong'; says: string; facts: string[]; try?: string } // the notes that rule it out, or a check that would
   | { is: 'named' }
   | { is: 'locked' }
   | { is: 'fixed'; fresh: string[] }
@@ -332,7 +332,12 @@ function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
     const reason = cause.notThese[event.cause];
     if (!reason) return run;
     const facts = reason.facts.filter((id) => known(run).includes(id));
-    return add(run, event, { is: 'wrong', says: reason.says, facts });
+    // A guess mustn't earn what a check would have. Say where to look, not what's there.
+    const settles = facts.length === 0 ? source(ticket, run, reason.facts[0] ?? '') : undefined;
+    return add(run, event, {
+      ...{ is: 'wrong', says: reason.says, facts },
+      ...(settles && { try: settles }),
+    });
   }
   const [missing] = stillNeeds(ticket, run, proof);
   if (missing) {
@@ -567,10 +572,16 @@ export function spent(entry: Entry): number {
   return entry.shown.reduce((sum, one) => sum + (one.minutes ?? 0), 0);
 }
 
-/** Every command that ran, once each, as it was typed. */
+/** False for a command the console didn't have, or one typed wrong. An error can still be an answer. */
+export function worked({ show, known, observed }: Shown): boolean {
+  const failed = show.as === 'terminal' && show.text.includes('FullyQualifiedErrorId');
+  return known && !(failed && observed.length === 0);
+}
+
+/** Every command that worked, once each, as it was typed. */
 export function commandsUsed(run: Run): string[] {
   const used = run.log
     .flatMap((entry) => entry.shown)
-    .flatMap(({ action, known }) => (action.do === 'run' && known ? [action.command.trim()] : []));
+    .flatMap((one) => (one.action.do === 'run' && worked(one) ? [one.action.command.trim()] : []));
   return [...new Set(used)];
 }
