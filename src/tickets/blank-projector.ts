@@ -105,7 +105,7 @@ export const ticket: Ticket = {
       label: 'Show it',
       term: 'Projector',
       about:
-        'The projector has to be on, and set to the input the panel is plugged into. Then it shows whatever arrives.',
+        'The projector has to be on, and set to the source the panel is plugged into. Then it shows whatever arrives.',
       checks: [
         {
           id: 'screen',
@@ -259,7 +259,8 @@ export const ticket: Ticket = {
     {
       id: 'not-sending',
       note: 'The laptop is set to “PC screen only”',
-      means: 'It has found a second screen, and it isn’t sending anything there.',
+      means:
+        'It has found a second screen, and it isn’t sending anything there. “PC” is Windows’ word for the laptop itself, not the room’s own PC.',
       highlight: 'PC screen only',
       when: [{ topic: 'room.displays', screens: 2, sending: false }],
       shows: { step: 'send', state: 'broken' },
@@ -459,7 +460,7 @@ export const ticket: Ticket = {
         prevent:
           'Label the two buttons “Laptop” and “Room PC”. A number means nothing to someone who’s never been told.',
         mention: [
-          'The panel was on a different computer',
+          'The panel was passing on the room’s own PC',
           'Where the laptop was plugged in',
           'A change to the room, so the next person can work it out',
         ],
@@ -523,7 +524,7 @@ export const ticket: Ticket = {
         prevent:
           'Put a card on the lectern that says what Windows key + P does. Then someone who hides their screen can also get it back.',
         mention: [
-          'The laptop was keeping its picture to itself',
+          'Windows was set to use only the laptop’s own screen',
           'It could see a second screen, so the cable was connected',
           'Something in the room that tells the next person',
         ],
@@ -584,7 +585,7 @@ export const ticket: Ticket = {
       solvedBy: [['swap-cable']],
       writeUp: {
         cause:
-          'The HDMI cable had failed. The laptop couldn’t find the second screen with it, and could with the spare.',
+          'The HDMI cable had failed. With it, nothing reached the projector. With the spare, and nothing else changed, the picture came up.',
         fix: 'Swapped in the spare and saw Priya’s slides on the big screen. Labelled the old cable “faulty” and took it out of the room.',
         prevent:
           'Order a new spare today, and add the spare cable to the weekly room check: it’s there, and it works.',

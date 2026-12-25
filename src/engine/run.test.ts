@@ -99,6 +99,15 @@ describe('naming the cause', () => {
     expect(run.named).toBeNull();
   });
 
+  it('says where to look when the notes don’t rule a wrong one out, and not what’s there', () => {
+    const run = doing(guided, ask('who'), {
+      do: 'name',
+      cause: 'site-down',
+      proof: ['everyone'],
+    });
+    expect(reply(run)).toMatchObject({ is: 'wrong', facts: [], try: 'new-address' });
+  });
+
   it('asks for proof when the evidence is thin', () => {
     const run = doing(found, { do: 'name', cause: 'old-record', proof: ['server-old'] });
     expect(reply(run)).toMatchObject({ is: 'thin', doubt: expect.stringContaining('wrong one') });

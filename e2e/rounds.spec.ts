@@ -53,11 +53,11 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await page.getByLabel('This laptop has its own entry for the site: 10.20.4.15').check();
   await press('Name the cause');
   await expect(page.getByText('How do you know that entry is out of date?')).toBeVisible();
-  await page.getByLabel('The DNS server gives out 10.20.4.32').check();
+  await page.getByLabel('The centre’s own DNS server gives out 10.20.4.32').check();
   await press('Name the cause');
   await press(/Remove the laptop’s own entry for the site/);
   await press('Do it: Remove the laptop’s own entry for the site');
-  await press('Open the site on the caller’s computer');
+  await press('Open the site where it failed');
   await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
@@ -67,7 +67,7 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   // It comes back in two days, on your own.
   const every = page.getByRole('region', { name: 'Every ticket' });
   await expect(every.getByRole('listitem').filter({ hasText: 'The learning site' })).toContainText(
-    /Done with help\s*On your own on \w+day/,
+    /Done with help\s*Round 3, on your own, on \w+day/,
   );
 });
 
@@ -122,7 +122,7 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await press('Name the cause');
   await page.getByLabel('These PCs ask a DNS server that doesn’t know the site').check();
   await page.getByLabel('This PC asks 8.8.8.8, a public DNS server').check();
-  await page.getByLabel('The DNS server gives out 10.20.4.32').check();
+  await page.getByLabel('The centre’s own DNS server gives out 10.20.4.32').check();
   await press('Name the cause');
   const right = page.getByRole('heading', { name: 'Put it right' });
   await expect(right).toBeFocused();
@@ -130,14 +130,14 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await expect(page.getByRole('heading', { name: 'You typed this earlier' })).toBeVisible();
   await look('fix');
   await press('Run it now');
-  await press('Open the site on the caller’s computer');
+  await press('Open the site where it failed');
   await press('Close the ticket');
   await expect(page.getByText('It works where it failed.')).toBeVisible();
   await page.getByLabel('Computer').selectOption('Room 12 student PC');
   await page.reload();
   await expect(page.getByLabel('Computer')).toHaveValue('other');
   await type(page, change);
-  await press('Open the site on the caller’s computer');
+  await press('Open the site where it failed');
   await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
@@ -201,7 +201,7 @@ test('the single-key shortcuts can be turned off', async ({ page }) => {
   await expect(list).toBeVisible();
   await picture(page, 'shortcuts');
   await expectSound(page);
-  await list.getByLabel('Use the single keys / and ?').uncheck();
+  await list.getByLabel('Use single keys as shortcuts').uncheck();
   await list.getByRole('button', { name: 'Close' }).click();
   await page.reload();
   await page.getByRole('heading', { level: 1 }).focus();
@@ -209,8 +209,14 @@ test('the single-key shortcuts can be turned off', async ({ page }) => {
   await page.keyboard.press('?');
   await expect(list).toBeHidden();
   await expect(console(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
-  await expect(list).toBeVisible();
+  // A phone has no list to open, because it has no keys.
+  const link = page.getByRole('button', { name: 'Keyboard shortcuts' });
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await expect(link).toBeHidden();
+  } else {
+    await link.click();
+    await expect(list).toBeVisible();
+  }
 });
 
 test('a half-typed line survives turning the screen', async ({ page }) => {

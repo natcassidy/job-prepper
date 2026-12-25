@@ -90,7 +90,7 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press('Name the cause');
   await expect(page.getByText('You may be right. What would prove it?')).toBeVisible();
   await choose('This PC is being sent to the old server');
-  await choose('The DNS server itself gives out 10.20.4.15');
+  await choose('The centre’s own DNS server gives out 10.20.4.15');
   await press('Name the cause');
   await expect(page.getByRole('heading', { name: 'Put it right' })).toBeVisible();
   await pause('fix');
@@ -98,11 +98,11 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press('Do it: Point the DNS record at the new server');
   await press('Close the ticket');
   await expect(page.getByText('Not yet.')).toBeVisible();
-  await press('Open the site on the caller’s computer');
-  await expect(page.getByText('Dana’s laptop still has the old answer saved')).toBeVisible();
+  await press('Open the site where it failed');
+  await expect(page.getByText('so it still has the old answer saved')).toBeVisible();
   await pause('surprise');
   await press('Do it: Clear this PC’s saved DNS answers');
-  await press('Open the site on the caller’s computer');
+  await press('Open the site where it failed');
   await press('Open the site on a second computer');
   await expect(page.getByRole('listitem').filter({ hasText: 'Get an answer' })).toContainText(
     'Working',

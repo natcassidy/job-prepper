@@ -86,7 +86,7 @@ function example(ticket: Ticket, id: string): string[] {
   ].flatMap((action) => (action.do === 'run' ? [action.command] : []));
 }
 
-/** Every term in what they've read so far: the steps, the checks they were shown, and what those proved. */
+/** Every term in what they've read so far: the steps, what they found out, and the model answer. */
 export function termsMet(tickets: Ticket[], saved: Progress): Term[] {
   const met = new Set<Term>();
   const read = (text: string) => {
@@ -96,18 +96,19 @@ export function termsMet(tickets: Ticket[], saved: Progress): Term[] {
   for (const ticket of tickets) {
     const mine = causes.filter((run) => run.ticket === ticket.id);
     if (mine.length === 0) continue;
-    for (const step of ticket.steps) read(step.about);
+    for (const { term, about } of ticket.steps) read(`${term}. ${about}`);
+    const learned = (id: string) => {
+      const found = ticket.facts.find((each) => each.id === id);
+      if (found) read(`${found.note}. ${found.means}`);
+    };
     for (const run of mine) {
       if ('notes' in run) {
-        for (const { fact } of run.notes) {
-          read(ticket.facts.find((each) => each.id === fact)?.means ?? '');
-        }
+        for (const { fact } of run.notes) learned(fact);
       } else if (ticket.causes.some((cause) => cause.id === run.cause)) {
-        const { path, provenBy } = causeOf(ticket, run.cause);
+        const { path, provenBy, writeUp } = causeOf(ticket, run.cause);
         for (const move of path) if ('check' in move) read(checkOf(ticket, move.check).why);
-        for (const id of provenBy[0] ?? []) {
-          read(ticket.facts.find((each) => each.id === id)?.means ?? '');
-        }
+        for (const id of provenBy[0] ?? []) learned(id);
+        for (const part of [writeUp.cause, writeUp.fix, writeUp.prevent]) read(part);
       }
     }
   }

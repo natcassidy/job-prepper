@@ -214,9 +214,10 @@ function useFound(search: string): Found[] {
           {!search && (
             <>
               <p className={parts.quiet}>
-                A skill is done alone when every ticket you’ve started that uses it was, the last
-                time you played it. Listening to callers and writing things up are in every ticket,
-                so they aren’t listed.
+                “Done alone” means you solved each of those tickets without help the last time you
+                played it. It covers the kinds of fault you’ve met here, not the whole subject.
+                Listening to callers and writing things up are in every ticket, so they aren’t
+                listed.
               </p>
               <h3>Not covered yet</h3>
               <p className={parts.reading}>

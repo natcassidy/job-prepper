@@ -108,8 +108,10 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
         begun
           ? `There’s more to find out about “${step?.label}”.`
           : `You haven’t tested “${step?.label}” yet.`,
-        check.hint ?? check.why,
-        exactly(check.label, check.action),
+        check.hint ?? `One of the checks under “${step?.label}” would help. ${check.why}`,
+        run.round === 'solo'
+          ? exactly(check.label, check.action)
+          : `Open “${step?.label}” and choose “${check.label}”.`,
       ];
     }
     case 'mark': {
@@ -152,7 +154,8 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
         soFar
           ? 'Your change went in, and something is still in the way.'
           : 'Choose the change that corrects what you found, and nothing else.',
-        soFar?.says ?? `It has to put this right: ${cause.label}.`,
+        // The other rounds have said it already, under the check that still failed.
+        (run.round === 'solo' && soFar?.says) || `It has to put this right: ${cause.label}.`,
         `Choose “${fix?.label}”.`,
       ];
     }

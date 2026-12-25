@@ -83,7 +83,7 @@ test.describe('when a screen breaks', () => {
   });
 
   test('a broken Today offers a reload, and the reload works', async ({ page }) => {
-    await breakScreen(page, 'Every ticket shows you');
+    await breakScreen(page, 'Practise the calls');
     await page.goto('./');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('This screen stopped working');
     await expect(page.getByRole('link', { name: 'Go to Today' })).toHaveCount(0);

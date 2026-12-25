@@ -76,6 +76,10 @@
   font-size: var(--text-tiny);
 }
 
+.certificate .where {
+  padding-bottom: 8px;
+}
+
 .address {
   padding: 8px 14px;
   border-bottom: 1px solid var(--line);

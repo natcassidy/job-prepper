@@ -36,7 +36,7 @@ export function Shortcuts(props: {
     <>
       <button
         type="button"
-        className={parts.quietButton}
+        className={`${parts.quietButton} ${styles.shortcuts}`}
         onClick={() => dialog.current?.showModal()}
       >
         Keyboard shortcuts
@@ -46,7 +46,7 @@ export function Shortcuts(props: {
         <dl>
           {work && <Row keys="/" does={work === 'room' ? 'Go to the room' : 'Go to the console'} />}
           <Row keys="?" does="Open this list" />
-          <Row keys="← →" does="Move along the chain" />
+          <Row keys="← →" does="From one step to the next, once you’re on one" />
           {work === 'console' && (
             <>
               <Row keys="↑ ↓" does="In the console, earlier commands" />
@@ -69,7 +69,7 @@ export function Shortcuts(props: {
               })
             }
           />
-          Use the single keys / and ?
+          Use single keys as shortcuts
         </label>
         <button type="button" className={parts.button} onClick={() => dialog.current?.close()}>
           Close

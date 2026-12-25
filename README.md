@@ -2,9 +2,18 @@
 
 Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
 
-A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it. Twelve tickets cover servers, networks, accounts, backups and classroom equipment.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ticket-dark.png">
+  <img src="docs/images/ticket-light.png" width="760" alt="A ticket called Nothing on the projector. Class starts in 10 minutes. Four steps run along the top, none of them checked yet: send a picture, carry it, pass it on, show it. Below is a drawing of the classroom, with No signal on the big screen.">
+</picture>
 
-**Where it's at:** three tickets can be played in all three rounds, and the app says when to come back to each one. See [progress](docs/progress.md).
+A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it.
+
+Each ticket comes back twice with a different fault and less help: first the app shows you the way, then it gives hints, then you're on your own. When it's done, a write-up in your own words goes in your Notebook.
+
+**Where it's at:** three tickets can be played in all three rounds, and the app is ready to use every day. Nine more are planned, to cover servers, accounts, backups and more classroom equipment. See [progress](docs/progress.md).
+
+Your progress stays in your browser. There are no accounts, no tracking and nothing to pay for.
 
 > **Spoilers:** `docs/tickets/`, `src/tickets/` and the tests in `src/engine/` and `e2e/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
 
@@ -17,7 +26,9 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. To check your copy:
+Open the address it prints. The app isn't hosted anywhere yet. [Turning that on](docs/architecture.md#hosting) is one setting.
+
+To check your copy:
 
 ```bash
 npm run check
@@ -42,7 +53,7 @@ The app is built in 13 sessions with [Claude Code](https://docs.claude.com/en/do
 4. Write anything that bothered you in [feedback](docs/feedback.md). The next session starts there.
 5. Start a fresh Claude Code session for the next one, so it begins with a clear head.
 
-You can play the first ticket after session 3, and use the app every day after session 8. To run a particular session, add its number: `/next-session 5`.
+To run a particular session, add its number: `/next-session 5`.
 
 ### How much it decides for itself
 

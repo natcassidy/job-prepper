@@ -38,7 +38,7 @@ The learner then marks the step Working or Broken. If nothing in their notes sup
 ### Fix
 
 1. **Name the cause.** Choose from a short list and pick the notes that prove it.
-   - Wrong cause: the app says which note rules it out. No penalty.
+   - Wrong cause: the app says which note rules it out. If none does, it calls that a guess and names a check that would tell. No penalty, but the review counts them.
    - Right cause, thin evidence: "You may be right. What would prove it?"
 2. **Choose a fix.** Each one shows exactly what it will run, what else it could affect and how to undo it.
 3. **Prove it worked.** The learner re-runs the check that failed. The ticket can't close until that passes.
@@ -57,7 +57,7 @@ Each round hides a different cause behind the same opening, so an answer can't b
 |---|---|---|---|
 | What to do next | Highlighted, with the reason | The learner decides | The learner decides |
 | Running a check | Buttons that show the command they run | Buttons that show the command they run | Typed commands and real controls. No check buttons |
-| Explanations | Under every result | When asked | In the review at the end |
+| Explanations | Under every result | When asked, and when a fix falls short | In the review at the end |
 | Hints | Not needed | Three levels | Same three levels, but using one means "done with help" |
 | Marking a step with no evidence | Asks for evidence | Asks for evidence | Allowed, and shown in the review |
 
@@ -88,7 +88,7 @@ Today picks the first that applies:
 
 When there's a choice, alternate between servers and classrooms. The learner can always open any ticket from the full list.
 
-With three tickets and one run a day, this brings each ticket back three days later, which is the spacing we want. When none of these apply, Today says that nothing is due and offers a new ticket, or the next review early.
+With three tickets and one run a day, this brings each ticket back three days later, which is the spacing we want. When none of these apply, Today says that nothing is due and offers a new ticket, or the next review early. After a ticket has been closed that day, it says that's enough for today and shows what comes next more quietly.
 
 “In progress” means with rounds still to play. A day is the learner's own calendar day.
 
@@ -100,7 +100,7 @@ The run itself. See `docs/design.md`.
 
 Everything the learner has collected, searchable:
 
-- **Write-ups:** their own words, newest first. They can be changed later
+- **Write-ups:** their own words, newest first, each under the cause they found. They can be changed later
 - **Commands:** every command they've run, what it answers, and where they used it
 - **Terms:** plain definitions, added as they come up
 - **Skills:** each marked Not started, Done with help or Done alone
@@ -130,7 +130,7 @@ Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Direct
 ## Help inside a run
 
 - **Terms:** any underlined word opens two sentences in terms a developer knows. "DNS turns a name into an address, like service discovery with a cache."
-- **Ask why:** every check has a written reason. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
+- **Ask why:** every check has a written reason. The Guided round says it before you ask, so there the link only leads to Claude. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
 - **Lab:** server tickets end with an optional exercise on a real Windows Server. The app teaches what to check and why. The lab gives the feel of the real tools.
 
 ## Voice

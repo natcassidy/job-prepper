@@ -17,6 +17,7 @@ export function Console() {
   const [back, setBack] = useState(0); // how far back in the history
   const tab = useRef<{ options: string[]; at: number } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const id = useId();
 
   const typed: Typed[] = run.log.flatMap((entry, at) =>
@@ -32,7 +33,13 @@ export function Console() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new output, new place to scroll to
   useLayoutEffect(() => {
-    if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
+    const box = screen.current;
+    const latest = box?.lastElementChild as HTMLElement | null;
+    // To the end, unless the last answer is longer than the window. Then to where it starts.
+    if (box && latest) box.scrollTop = latest.offsetTop - 8;
+    if (document.activeElement === input.current) {
+      input.current?.scrollIntoView({ block: 'nearest' });
+    }
   }, [run.log.length, on]);
 
   function write(text: string) {
@@ -112,6 +119,7 @@ export function Console() {
             [{host}]: PS&gt;<span className={parts.hidden}> Command</span>
           </label>
           <input
+            ref={input}
             id={id}
             data-focus="console"
             value={line}
@@ -135,11 +143,15 @@ export function Console() {
           </p>
         )}
         {newest?.reply.is === 'fixed' && (
-          <p>That’s changed. When you’re ready to try it, go to “Did it work?” in Fix.</p>
+          <p>
+            That’s changed. To see whether it worked, use “Did it work?”{' '}
+            {run.stage === 'fix' ? 'higher up' : 'in Fix'}.
+          </p>
         )}
       </div>
       <p id={`${id}keys`} className={styles.keys}>
-        help lists the commands. Tab finishes a word, ↑ brings back the last line and Esc clears it.
+        Type help to see the commands.{' '}
+        <span>Tab finishes a word, ↑ brings back the last line and Esc clears it.</span>
       </p>
     </div>
   );

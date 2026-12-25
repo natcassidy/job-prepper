@@ -77,8 +77,8 @@ export function Room({ during, still }: { during?: VideoRoom | undefined; still?
         </span>
         {during &&
           (run.began !== undefined && picture(during).screen === 'a picture'
-            ? 'This is what the class has between your checks.'
-            : 'This is while you were trying it. Everything is back the way it was now.')}
+            ? 'This is how it looked while you tried it, and what the class has now.'
+            : 'This is how it looked while you tried it. Everything is back the way it was.')}
       </figcaption>
     </figure>
   );
@@ -86,7 +86,7 @@ export function Room({ during, still }: { during?: VideoRoom | undefined; still?
 
 /** Looking leaves the room as it was. Changing something doesn't, so the two are kept apart. */
 const kinds = [
-  { kind: 'look', legend: 'Look, or try and put back' },
+  { kind: 'look', legend: 'Check it' },
   { kind: 'set', legend: 'Change it' },
 ] as const;
 
