@@ -31,6 +31,12 @@ export function commandsOn(world: World, on: string): Command[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The command a line starts with, on whichever machine has it. */
+export function commandFor(line: string): Command | undefined {
+  const [first] = parse(line).stages;
+  return first && find(first.name, all);
+}
+
 /** `ipconfig/all` works in the old Command Prompt, but PowerShell needs the space. */
 function space(typed: string, world: World, on: string): string | undefined {
   const [, name = '', option = ''] = /^([\w-]+)(\/\w+)$/.exec(typed) ?? [];

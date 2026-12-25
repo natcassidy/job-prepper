@@ -5,6 +5,8 @@
  * ticket (D4).
  */
 
+import type { Skill } from './skills';
+
 export type Round = 'guided' | 'hints' | 'solo';
 export type StepState = 'working' | 'broken';
 export type Group = 'reach' | 'sign-in' | 'overnight' | 'classroom';
@@ -122,9 +124,10 @@ export interface Ticket {
   number: number; // its place in the list of tickets
   title: string; // in the caller's words
   group: Group;
-  skills: string[];
+  skills: Skill[];
   clock?: Clock; // classroom tickets only
   caller: { name: string; role: string };
+  again: string; // the caller's opening words once every round is done. They fit all the causes
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
   steps: Step[];
   questions: { id: string; text: string; why: string }[]; // `why` is what asking it tells you

@@ -22,8 +22,9 @@ export const ticket: Ticket = {
   number: 3,
   title: 'Nothing on the projector',
   group: 'classroom',
-  skills: ['Classroom screens', 'Windows display settings', 'Working with callers'],
+  skills: ['Classroom video', 'Windows desktops'],
   caller: { name: 'Priya', role: 'Instructor' },
+  again: 'There’s nothing on the projector, and people are coming in.',
   chainIntro: 'For the class to see Priya’s slides, each of these has to work',
 
   clock: {

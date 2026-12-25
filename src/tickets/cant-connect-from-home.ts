@@ -36,8 +36,9 @@ export const ticket: Ticket = {
   number: 2,
   title: 'I can’t connect from home',
   group: 'reach',
-  skills: ['Certificates', 'VPN', 'Windows event log', 'Working with callers'],
+  skills: ['VPN', 'Certificates', 'Windows servers'],
   caller: { name: 'Elena', role: 'Instructor, teaches from home' },
+  again: 'It’s the VPN, I’m afraid. It won’t connect, and I’m teaching at ten.',
   chainIntro: 'For Elena to work from home, each of these has to work',
 
   steps: [

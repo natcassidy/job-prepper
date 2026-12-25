@@ -1,13 +1,12 @@
 import type { Show, Ticket } from './contract';
 import { fact } from './learn';
-import { causeOf, type Run } from './run';
+import { opening, type Run } from './run';
 
 /**
  * What “Copy for Claude” copies: only what the learner has heard, seen and marked. It never holds
  * the cause, or anything they haven't found.
  */
 export function forClaude(ticket: Ticket, run: Run, question: string): string {
-  const cause = causeOf(ticket, run.cause);
   const heard = run.log.flatMap(({ event, reply }) =>
     event.do === 'ask' && reply.is === 'answered'
       ? [`- ${ticket.questions.find(({ id }) => id === event.question)?.text} ${reply.says}`]
@@ -24,7 +23,7 @@ export function forClaude(ticket: Ticket, run: Run, question: string): string {
       '',
       'I’m practising IT support on a made-up ticket. Please answer my question in plain words. I’m a software developer, new to this side of things. Don’t tell me what you think the cause is: I want to work that out.',
     ],
-    ['The caller said', [`“${cause.says}”`, ...heard].join('\n')],
+    ['The caller said', [`“${opening(ticket, run)}”`, ...heard].join('\n')],
     ['What has to work, and what I’ve marked so far', steps.join('\n')],
     ['My notes so far', notes.join('\n') || 'None yet.'],
   ];

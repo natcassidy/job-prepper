@@ -24,6 +24,7 @@ export interface Run {
   ticket: string;
   cause: string;
   round: Round;
+  again?: true; // every round has been done, so the caller's first words fit any of the causes
   stage: Stage;
   step: string; // the open step in the chain
   world: World;
@@ -121,11 +122,12 @@ export interface Shown {
 /** More than this and picking evidence would stop being a choice. */
 export const mostProof = 3;
 
-export function start(ticket: Ticket, cause: string, round: Round): Run {
+export function start(ticket: Ticket, cause: string, round: Round, again = false): Run {
   return {
     ticket: ticket.id,
     cause,
     round,
+    ...(again && { again }),
     stage: 'ask',
     step: ticket.steps[0]?.id ?? '',
     world: broken(ticket, causeOf(ticket, cause)),
@@ -209,12 +211,45 @@ export function fits(ticket: Ticket, run: Run): boolean {
   const has = (items: { id: string }[], id: string) => items.some((item) => item.id === id);
   return (
     !!cause &&
+    holds(ticket, run.world) &&
     has(ticket.steps, run.step) &&
     Object.keys(run.marks).every((step) => has(ticket.steps, step)) &&
     run.notes.every((note) => has(ticket.facts, note.fact)) &&
     asked(run).every((question) => has(ticket.questions, question)) &&
     run.fixes.every(({ fix }) => !fix || has(ticket.fixes, fix))
   );
+}
+
+/** True when a world has everything the ticket's checks and goals look at. */
+function holds(ticket: Ticket, world: World): boolean {
+  try {
+    for (const { action } of [...ticket.steps.flatMap((step) => step.checks), ...ticket.goal]) {
+      perform(world, action);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A run that was left before its ticket was rewritten, played again on the ticket as it is now. Null
+ * when that can't be done, because it used something that's gone.
+ */
+export function catchUp(ticket: Ticket, old: Run): Run | null {
+  try {
+    let run = start(ticket, old.cause, old.round, old.again);
+    for (const { event } of old.log) {
+      const after = play(ticket, run, event);
+      if (after.log.length !== run.log.length + 1) return null; // an undo names its place in the log
+      run = after;
+    }
+    const { stage, step, writeUp, compared, hint } = old;
+    run = { ...run, stage, step, writeUp, compared, hint, ...(old.on && { on: old.on }) };
+    return run.closed === old.closed && fits(ticket, run) ? run : null;
+  } catch {
+    return null;
+  }
 }
 
 type Of<Kind extends Event['do']> = Extract<Event, { do: Kind }>;
@@ -447,6 +482,11 @@ export function asked(run: Run): string[] {
   );
 }
 
+/** The caller's first words. */
+export function opening(ticket: Ticket, run: Run): string {
+  return run.again ? ticket.again : causeOf(ticket, run.cause).says;
+}
+
 export function causeOf(ticket: Ticket, id: string): Cause {
   const found = ticket.causes.find((cause) => cause.id === id);
   if (!found) throw new Error(`${ticket.id} has no such cause`);
@@ -525,4 +565,12 @@ export function time(ticket: Ticket, run: Run): Time | null {
 /** Story minutes one thing took. */
 export function spent(entry: Entry): number {
   return entry.shown.reduce((sum, one) => sum + (one.minutes ?? 0), 0);
+}
+
+/** Every command that ran, once each, as it was typed. */
+export function commandsUsed(run: Run): string[] {
+  const used = run.log
+    .flatMap((entry) => entry.shown)
+    .flatMap(({ action, known }) => (action.do === 'run' && known ? [action.command.trim()] : []));
+  return [...new Set(used)];
 }
