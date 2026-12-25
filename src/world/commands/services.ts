@@ -10,6 +10,7 @@ const displayNames: Record<string, string> = {
   W3SVC: 'World Wide Web Publishing Service',
   RemoteAccess: 'Routing and Remote Access',
   [DATABASE]: 'SQL Server (MSSQLSERVER)',
+  W32Time: 'Windows Time',
 };
 
 const name = { name: 'Name', position: 0, aliases: ['ServiceName'] };

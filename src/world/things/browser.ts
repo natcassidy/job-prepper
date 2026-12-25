@@ -1,5 +1,5 @@
 import type { Machine, Show, World } from '../../engine/contract';
-import { clean } from '../names';
+import { clean, plugged } from '../names';
 import type { Thing } from '../thing';
 import { shownBy, tests, timeOn } from '../trust';
 import { answering, resolve } from '../vpn';
@@ -18,6 +18,11 @@ export const thing: Thing = {
     if (!machine) return undefined;
 
     if (what === 'any-other-site') {
+      const stopped = beforeAnySite(world, machine, 'www.example.com');
+      if (stopped) {
+        const { show, ...saw } = stopped;
+        return { show, observed: [{ topic: 'site.opened', on, site: what, ...saw }] };
+      }
       return {
         show: {
           as: 'browser',
@@ -66,7 +71,44 @@ export const thing: Thing = {
   },
 };
 
+/** What stops every site on a computer, whichever one is asked for. */
+function beforeAnySite(world: World, machine: Machine, host: string) {
+  const address = `https://${host}`;
+  if (!plugged(world, machine)) {
+    const show: Show = {
+      as: 'browser',
+      address,
+      title: 'No internet',
+      lines: ['Try: Checking the network cables, modem, and router'],
+      code: 'ERR_INTERNET_DISCONNECTED',
+    };
+    return { show, ok: false, error: 'offline' };
+  }
+  // The browser knows roughly when it was made, so it can tell that a clock is far behind.
+  // https://source.chromium.org/chromium/chromium/src/+/main:components/ssl_errors/error_classification.cc
+  const clock = Date.parse(`${timeOn(world, machine).slice(0, 16)}:00Z`);
+  if (Date.parse(`${world.now.slice(0, 16)}:00Z`) - clock < 90 * 86_400_000) return undefined;
+  const says = new Date(clock).toLocaleString('en-US', {
+    dateStyle: 'full',
+    timeStyle: 'medium',
+    timeZone: 'UTC',
+  });
+  const show: Show = {
+    as: 'browser',
+    address,
+    title: 'Your clock is behind',
+    lines: [
+      `A private connection to ${host} can’t be established because your computer’s date and time (${says}) are incorrect.`,
+      'To establish a secure connection, your clock needs to be set correctly. This is because the certificates that websites use to identify themselves are only valid for specific periods of time.',
+    ],
+    code: 'NET::ERR_CERT_DATE_INVALID',
+  };
+  return { show, ok: false, answered: true, error: 'clock' };
+}
+
 function open(world: World, machine: Machine, host: string) {
+  const stopped = beforeAnySite(world, machine, host);
+  if (stopped) return stopped;
   const { addresses } = resolve(world, machine, host);
   const address = `https://${host}`;
   const ip = addresses.find((each) => answering(world, machine, each, 443)?.site === clean(host));

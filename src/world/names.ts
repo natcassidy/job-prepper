@@ -29,7 +29,13 @@ export function lookUp(world: World, machine: Machine, name: string): Answer {
   if (own) return { addresses: [own], ttl: HOSTS_TTL, from: 'hosts' };
   const saved = pick(machine.dnsCache, name);
   if (saved) return { addresses: [saved.address], ttl: saved.ttl, from: 'saved' };
+  if (!plugged(world, machine)) return { addresses: [], ttl: 0, from: 'silence' };
   return ask(world, dnsServers(machine)[0], name);
+}
+
+/** False when a computer's network cable goes to a socket that leads nowhere. */
+export function plugged(world: World, machine: Machine): boolean {
+  return !machine.socket || world.sockets?.[machine.socket] !== false;
 }
 
 /** The DNS servers a PC asks. Ones typed in by hand win over what the network hands out. */

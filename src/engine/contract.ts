@@ -59,6 +59,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
+  sockets?: Record<string, boolean>; // network sockets in the walls, and whether they lead anywhere
   links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
   room?: VideoRoom;
@@ -85,10 +86,23 @@ export interface Machine {
   away?: boolean; // on a home network, not the centre's
   joined?: boolean; // to the centre's domain. Yes, unless it says no
   clock?: string; // when it's been set to something other than the real time
+  battery?: 'flat'; // the small one that keeps the clock going while there's no power
+  socket?: string; // the wall socket its network cable is in. It's connected, if it's left out
+  trustLost?: boolean; // its own password and the domain's copy of it don't match
+  signedInBefore?: string[]; // whose sign-ins Windows has saved here, for when it can't ask the domain
+  adminGivenTo?: string; // who was told its administrator's password
   vpn?: { name: string; server: string }; // its connection to the centre
   failures?: { at: string; code: number }[]; // failed VPN connections in its Application log
   vpnService?: { chosen: string; using: string }; // certificates, by thumbprint. A restart picks up a new choice
-  accounts?: Record<string, { name: string; enabled: boolean; locked: boolean }>; // a domain controller's
+  accounts?: Record<string, Account>; // a domain controller's
+}
+
+/** Someone's account in the domain. */
+export interface Account {
+  name: string;
+  enabled: boolean;
+  locked: boolean;
+  passwordSet?: string; // when they last got a new password
 }
 
 export interface Certificate {

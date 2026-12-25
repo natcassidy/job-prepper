@@ -1,6 +1,6 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { dnsServers } from '../names';
+import { dnsServers, plugged } from '../names';
 import { list } from '../powershell/format';
 import { answering, isInside, resolve } from '../vpn';
 import { answers, forget, savedAnswers, servers } from './dns';
@@ -13,7 +13,7 @@ export const commands: Command[] = [
       'See a PC’s network settings. /all shows its DNS servers, /flushdns clears saved answers',
     example: 'ipconfig /all',
     source: 'https://learn.microsoft.com/windows-server/administration/windows-commands/ipconfig',
-    run: ({ on, machine, words }) => {
+    run: ({ world, on, machine, words }) => {
       const option = words[0]?.toLowerCase().replace(/^-/, '/');
       if (option === '/flushdns') {
         return {
@@ -28,12 +28,28 @@ export const commands: Command[] = [
           observed: saved.map(({ name, address }) => ({ topic: 'dns.saved', on, name, address })),
         };
       }
-      if (option === '/all') return { text: everything(machine), observed: [servers(on, machine)] };
+      if (option === '/all') {
+        const connected = plugged(world, machine);
+        return {
+          text: everything(machine, connected),
+          observed: connected ? [servers(on, machine)] : [link(on, false)],
+        };
+      }
       if (option) return { text: '', note: 'This console knows /all, /displaydns and /flushdns.' };
+      if (!plugged(world, machine)) {
+        return {
+          text: [
+            ...['', 'Windows IP Configuration', '', '', adapter(machine).heading, ''],
+            setting('Media State . . . . . . . . . . .', 'Media disconnected'),
+            setting('Connection-specific DNS Suffix  .', ''),
+          ].join('\n'),
+          observed: [link(on, false)],
+        };
+      }
       return {
         text: [
-          ...['', 'Windows IP Configuration', '', '', card(machine).heading, ''],
-          setting('Connection-specific DNS Suffix  .', card(machine).suffix),
+          ...['', 'Windows IP Configuration', '', '', adapter(machine).heading, ''],
+          setting('Connection-specific DNS Suffix  .', adapter(machine).suffix),
           setting('IPv4 Address. . . . . . . . . . .', machine.ip),
           setting('Subnet Mask . . . . . . . . . . .', '255.255.255.0'),
           setting('Default Gateway . . . . . . . . .', router(machine)),
@@ -51,21 +67,61 @@ export const commands: Command[] = [
       { name: 'InterfaceAlias', position: 0 },
       { name: 'Detailed', isSwitch: true },
     ],
-    run: ({ on, machine }) => ({
-      text: list([
-        {
-          InterfaceAlias: card(machine).name,
-          InterfaceIndex: '6',
-          InterfaceDescription: card(machine).description,
-          'NetProfile.Name': card(machine).network,
-          IPv4Address: machine.ip,
-          IPv6DefaultGateway: '',
-          IPv4DefaultGateway: router(machine),
-          DNSServer: dnsServers(machine).join('\n                       '),
+    run: ({ world, on, machine }) => {
+      if (!plugged(world, machine)) {
+        return {
+          text: list([
+            {
+              InterfaceAlias: adapter(machine).name,
+              InterfaceIndex: '6',
+              InterfaceDescription: adapter(machine).description,
+              'NetAdapter.Status': 'Disconnected',
+            },
+          ]),
+          observed: [link(on, false)],
+        };
+      }
+      return {
+        text: list([
+          {
+            InterfaceAlias: adapter(machine).name,
+            InterfaceIndex: '6',
+            InterfaceDescription: adapter(machine).description,
+            'NetProfile.Name': adapter(machine).network,
+            IPv4Address: machine.ip,
+            IPv6DefaultGateway: '',
+            IPv4DefaultGateway: router(machine),
+            DNSServer: dnsServers(machine).join('\n                       '),
+          },
+        ]),
+        observed: [servers(on, machine)],
+      };
+    },
+  },
+  {
+    name: 'Get-NetAdapter',
+    summary: 'See whether a computer’s network card has a connection',
+    example: 'Get-NetAdapter | Format-List Name, Status, LinkSpeed',
+    source: 'https://learn.microsoft.com/powershell/module/netadapter/get-netadapter',
+    params: [{ name: 'Name', position: 0 }],
+    run: ({ world, on, machine }) => {
+      const connected = plugged(world, machine);
+      return {
+        objects: {
+          items: [
+            {
+              Name: adapter(machine).name,
+              InterfaceDescription: adapter(machine).description,
+              ifIndex: '6',
+              Status: connected ? 'Up' : 'Disconnected',
+              MacAddress: mac(machine),
+              LinkSpeed: connected ? '1 Gbps' : '0 bps',
+            },
+          ],
         },
-      ]),
-      observed: [servers(on, machine)],
-    }),
+        observed: [{ saw: link(on, connected), in: ['Status'] }],
+      };
+    },
   },
   {
     name: 'hostname',
@@ -90,12 +146,14 @@ export const commands: Command[] = [
         };
       }
       const ok = awake(world, machine, ip);
-      const { ms, hops } = card(machine);
+      const { ms, hops } = adapter(machine);
       // Windows starts at 128, and each router on the way takes off one.
       const near = subnet(ip) === subnet(machine.ip);
       const reply = ok
         ? `Reply from ${ip}: bytes=32 time${near ? '<1' : `=${ms}`}ms TTL=${128 - (near ? 0 : hops)}`
-        : 'Request timed out.';
+        : plugged(world, machine)
+          ? 'Request timed out.'
+          : 'PING: transmit failed. General failure.';
       const shown = isAddress(target) ? target : `${target} [${ip}]`;
       return {
         text: [
@@ -150,10 +208,10 @@ export const commands: Command[] = [
           observed,
         };
       }
-      const way = { InterfaceAlias: card(machine).name, SourceAddress: machine.ip };
+      const way = { InterfaceAlias: adapter(machine).name, SourceAddress: machine.ip };
       const ping = (ok: boolean) => ({
         PingSucceeded: ok ? 'True' : 'False',
-        'PingReplyDetails (RTT)': ok ? `${card(machine).ms} ms` : '0 ms',
+        'PingReplyDetails (RTT)': ok ? `${adapter(machine).ms} ms` : '0 ms',
       });
       const replies = awake(world, machine, ip);
       const noReply = `WARNING: Ping to ${ip} failed with status: TimedOut\n`;
@@ -201,6 +259,7 @@ function reach(world: World, on: string, machine: Machine, target: string) {
 }
 
 function awake(world: World, from: Machine, ip: string): boolean {
+  if (!plugged(world, from)) return false;
   if (ip.startsWith('10.') && !isInside(world, from)) return false;
   return (
     !!world.listeners?.some((entry) => entry.ip === ip) ||
@@ -224,7 +283,7 @@ function savedAnswer({ name, address, ttl }: { name: string; address: string; tt
 }
 
 /** At the centre a PC is on a cable. At home it's on someone's own Wi-Fi, further away. */
-function card(machine: Machine) {
+function adapter(machine: Machine) {
   return machine.away
     ? {
         name: 'Wi-Fi',
@@ -259,11 +318,16 @@ function setting(label: string, value: string): string {
   return `   ${label} : ${value}`;
 }
 
-function everything(machine: Machine): string {
-  // 00-00-5E-00-53-xx is set aside for examples, like the .test names.
+const link = (on: string, up: boolean) => ({ topic: 'adapter.read', on, up });
+
+/** 00-00-5E-00-53-xx is set aside for examples, like the .test names. */
+function mac(machine: Machine): string {
   const last = Number(machine.ip.split('.').at(-1)).toString(16).padStart(2, '0').toUpperCase();
-  const [first = '', ...rest] = dnsServers(machine);
-  const { heading, description, suffix } = card(machine);
+  return `00-00-5E-00-53-${last}`;
+}
+
+function everything(machine: Machine, connected: boolean): string {
+  const { heading, description, suffix } = adapter(machine);
   const domain = machine.joined === false ? '' : 'centre.test';
   return [
     ...['', 'Windows IP Configuration', ''],
@@ -274,11 +338,19 @@ function everything(machine: Machine): string {
     setting('WINS Proxy Enabled. . . . . . . .', 'No'),
     ...(domain ? [setting('DNS Suffix Search List. . . . . .', domain)] : []),
     ...['', heading, ''],
-    setting('Connection-specific DNS Suffix  .', suffix),
+    ...(connected ? [] : [setting('Media State . . . . . . . . . . .', 'Media disconnected')]),
+    setting('Connection-specific DNS Suffix  .', connected ? suffix : ''),
     setting('Description . . . . . . . . . . .', description),
-    setting('Physical Address. . . . . . . . .', `00-00-5E-00-53-${last}`),
+    setting('Physical Address. . . . . . . . .', mac(machine)),
     setting('DHCP Enabled. . . . . . . . . . .', 'Yes'),
     setting('Autoconfiguration Enabled . . . .', 'Yes'),
+    ...(connected ? address(machine) : []),
+  ].join('\n');
+}
+
+function address(machine: Machine): string[] {
+  const [first = '', ...rest] = dnsServers(machine);
+  return [
     setting('IPv4 Address. . . . . . . . . . .', `${machine.ip}(Preferred)`),
     setting('Subnet Mask . . . . . . . . . . .', '255.255.255.0'),
     setting('Default Gateway . . . . . . . . .', router(machine)),
@@ -286,5 +358,5 @@ function everything(machine: Machine): string {
     setting('DNS Servers . . . . . . . . . . .', first),
     ...rest.map((each) => `${' '.repeat(39)}${each}`),
     setting('NetBIOS over Tcpip. . . . . . . .', 'Enabled'),
-  ].join('\n');
+  ];
 }
