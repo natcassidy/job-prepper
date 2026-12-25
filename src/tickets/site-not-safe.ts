@@ -43,11 +43,11 @@ const rightName: RuledOut = {
   facts: ['name-right'],
 };
 const inDate: RuledOut = {
-  says: 'The certificate the site shows is in date. So it isn’t an old one, whoever put it there.',
+  says: 'The certificate the site shows is in date. So an old one isn’t the problem.',
   facts: ['in-date', 'full-name-works'],
 };
 const nothingMissing: RuledOut = {
-  says: 'The laptop can follow the certificate all the way back to Centre CA. Nothing is missing.',
+  says: 'The laptop can follow the certificate all the way back to Centre CA, so a gap isn’t what caused this warning.',
   facts: ['path-whole', 'full-name-works'],
 };
 const trusted: RuledOut = {
@@ -82,7 +82,7 @@ export const ticket: Ticket = {
           label: 'Open the link in the welcome email',
           action: { do: 'look', at: `caller/link/${EMAIL}` },
           hint: 'What does the browser itself say?',
-          why: 'Do what the caller does, on the caller’s computer. The page looks the same whatever is wrong, except for the address at the top and the code at the bottom.',
+          why: 'Do what the caller does, on the caller’s computer. The heading is the same for most certificate problems. The code, and the text about the server, say which one.',
         },
         {
           id: 'server-list',
@@ -103,14 +103,14 @@ export const ticket: Ticket = {
       label: 'Have the right name',
       term: 'Name',
       about:
-        'The certificate lists the names it’s good for. The name in the address bar has to be one of them, letter for letter, even when both lead to the same server.',
+        'The certificate lists the names it’s good for. The name in the address bar has to match one of them, even when both names lead to the same server.',
       checks: [
         {
           id: 'certificate',
           label: 'Open the certificate the site shows',
           action: { do: 'look', at: `caller/certificate/${EMAIL}` },
           hint: 'What is the site using to prove who it is?',
-          why: 'It has all the browser tested: a name, two dates and an issuer. In a real browser, select “Not secure” beside the address, then the certificate.',
+          why: 'It has all the browser tested: a name, two dates and an issuer. This is Windows’ own view of it. In a real browser, select “Not secure” beside the address, then the certificate. To see it like this, export it from Details and open the file.',
         },
         {
           id: 'full-name',
@@ -126,7 +126,7 @@ export const ticket: Ticket = {
       label: 'Be in date',
       term: 'Dates',
       about:
-        'A certificate has a first day and a last day. The browser compares them with the computer’s own clock.',
+        'A certificate has a first day and a last day. The browser compares them with today’s date, which it mostly takes from the computer’s clock.',
       checks: [
         {
           id: 'server-certificates',
@@ -151,7 +151,7 @@ export const ticket: Ticket = {
           id: 'clock',
           label: 'Check the laptop’s clock',
           action: { do: 'run', on: 'caller', command: 'Get-Date' },
-          why: 'A laptop that thinks it’s last year will call a good certificate bad. It’s quick to rule out.',
+          why: 'A clock that’s badly wrong can make a good certificate look out of date. Browsers often notice and say so. It’s quick to rule out.',
         },
       ],
     },
@@ -170,7 +170,7 @@ export const ticket: Ticket = {
             on: 'caller',
             command: 'Get-ChildItem Cert:\\LocalMachine\\Root | Format-Table Subject',
           },
-          why: 'Centre CA vouches for everything the centre issues. If it isn’t on the list, none of the centre’s sites are believed on this laptop.',
+          why: 'Centre CA vouches for everything the centre issues. If a laptop has never been given it, it believes none of the centre’s sites.',
         },
         {
           id: 'dana',
@@ -378,7 +378,7 @@ export const ticket: Ticket = {
     {
       id: 'path-whole',
       note: 'The laptop can follow the certificate back to Centre CA',
-      means: 'Every certificate on the way is there, so nothing is missing in between.',
+      means: 'This laptop has every certificate on the way. It may have had some of them already.',
       highlight: 'It leads back to Centre CA',
       when: [{ topic: 'cert.shown', on: 'caller', issuer: true }],
       shows: { step: 'between', state: 'working' },
@@ -448,7 +448,7 @@ export const ticket: Ticket = {
     {
       id: 'server-has',
       note: 'The web server has Centre Issuing CA’s certificate',
-      means: 'So it can send it along with its own, and every browser gets the whole set.',
+      means: 'So it can send it along with its own, as a server should.',
       highlight: ISSUING,
       when: [
         {
@@ -465,7 +465,7 @@ export const ticket: Ticket = {
       id: 'server-lacks',
       note: 'The web server doesn’t have Centre Issuing CA’s certificate',
       means:
-        'So it can’t send it. A browser that hasn’t got it from somewhere else has no way from the site’s certificate to Centre CA.',
+        'So it can’t send it. Some browsers fetch a missing one from a web address in the certificate, but the centre’s certificates don’t give one. Without it there’s no way from the site to Centre CA.',
       when: [
         {
           topic: 'cert.listed',
@@ -655,7 +655,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'Open the link on Elena’s own laptop',
-      why: 'She got the warning too, on a laptop the centre never set up.',
+      why: 'She got the warning too. Her laptop trusts Centre CA, but it isn’t in the centre’s domain.',
       action: { do: 'look', at: `elena/link/${EMAIL}` },
       expect: { topic: 'site.opened', on: 'elena', link: EMAIL, ok: true },
     },
@@ -900,11 +900,11 @@ export const ticket: Ticket = {
           'When the learning site moved to a new server, only its own certificate was copied. The new server didn’t have Centre Issuing CA’s certificate, so it couldn’t send it. The centre’s laptops have it already. Other people’s don’t, so they couldn’t trust the site.',
         fix: 'Installed Centre Issuing CA’s certificate on lms01, in the Intermediate list. Opened the site on two laptops that aren’t the centre’s.',
         prevent:
-          'When you move a site or renew its certificate, bring the ones in between as well. Then test from a device the centre never set up, because the centre’s own computers can hide the gap.',
+          'When you move a site or renew its certificate, bring the ones in between as well. Then test from a laptop that trusts Centre CA and isn’t in the domain, because the centre’s own computers can hide the gap.',
         mention: [
           'It worked on the centre’s laptops because they had the missing certificate',
           'Fixing the server fixes everyone, and fixing a laptop fixes one',
-          'The next test has to be on a device the centre never set up',
+          'The next test has to be on a laptop that isn’t in the domain',
         ],
       },
     },
@@ -992,12 +992,17 @@ export const ticket: Ticket = {
           'Close every Edge window and open https://site.lab.test again. The page opens with no warning, and netsh http show sslcert shows the other hash.',
       },
       {
-        do: 'Clean up: take away the binding and both certificates, from both lists.',
+        do: 'Clean up: take away the binding, then both certificates from both lists, with their private keys, and the two files.',
         type: [
           'Remove-WebBinding -Name "Default Web Site" -Protocol https -Port 443',
           '$both = $old.Thumbprint, $new.Thumbprint',
-          'Get-ChildItem Cert:\\LocalMachine\\My, Cert:\\LocalMachine\\Root | Where-Object Thumbprint -In $both | Remove-Item',
+          'Get-ChildItem Cert:\\LocalMachine\\My | Where-Object Thumbprint -In $both | Remove-Item -DeleteKey',
+          'Get-ChildItem Cert:\\LocalMachine\\Root | Where-Object Thumbprint -In $both | Remove-Item',
+          'Remove-Item C:\\Temp\\old.cer, C:\\Temp\\new.cer',
+          'netsh http show sslcert',
         ],
+        expect:
+          'The last command no longer lists 0.0.0.0:443. If it still does, take it away too: netsh http delete sslcert ipport=0.0.0.0:443',
       },
       {
         do: 'Open Notepad as administrator, open C:\\Windows\\System32\\drivers\\etc\\hosts, and delete the two lines you added.',
@@ -1029,6 +1034,11 @@ export const ticket: Ticket = {
       title: 'SCH_CRED_PUBLIC_CERTCHAIN (Schannel)',
       url: 'https://learn.microsoft.com/en-us/windows/win32/api/schannel/ns-schannel-sch_cred_public_certchain',
       checks: 'Windows sends the certificates in between that it finds in its own store',
+    },
+    {
+      title: 'Configure intermediate certificates on a computer running IIS',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-authentication-authorization/configure-intermediate-certificates',
+      checks: 'Where the server keeps them, and what visitors see when one is missing',
     },
     {
       title: 'RFC 8446, TLS 1.3, section 4.4.2',

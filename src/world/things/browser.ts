@@ -93,7 +93,7 @@ function open(world: World, machine: Machine, host: string) {
       title: 'Your connection is not private',
       lines: [
         `Attackers might be trying to steal your information from ${host} (for example, passwords, messages, or credit cards).`,
-        `This server could not prove that it is ${host}${problem.because} This may be caused by a misconfiguration or an attacker intercepting your connection.`,
+        `This server could not prove that it is ${host}${problem.because} This may be caused by a misconfiguration${problem.code === 'AUTHORITY_INVALID' ? ',' : ''} or an attacker intercepting your connection.`,
         ...(problem.also ? [problem.also] : []),
       ],
       code: `NET::ERR_CERT_${problem.code}`,

@@ -11,7 +11,7 @@ export const terms: Term[] = [
     name: 'Issuer',
     words: ['issuer', 'issuers'],
     means:
-      'Whoever signed a certificate and vouches for what’s in it, also called a certificate authority or CA. Many workplaces run their own, and only their own computers believe it.',
+      'Whoever signed a certificate and vouches for what’s in it, also called a certificate authority or CA. Many workplaces run their own, which only computers that have been told about it believe.',
   },
   {
     name: 'Trusted root',

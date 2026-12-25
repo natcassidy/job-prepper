@@ -56,8 +56,8 @@ export const thing: Thing = {
     if (part === 'certificates' && control === 'request' && machine) {
       return {
         says: {
-          where: `${machine.label}, Certificates (Local Computer) > Personal`,
-          does: `All Tasks > Request New Certificate, made out to ${to}`,
+          where: `${machine.label}, as administrator`,
+          does: `make a request with certreq for ${to}, send it to Centre Issuing CA, and install what comes back`,
         },
         show: {
           as: 'document',
