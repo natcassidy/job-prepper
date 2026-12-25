@@ -87,6 +87,15 @@ describe('looking back', () => {
     expect(deciding.map(({ entry }) => entry)).toEqual([1, 2]);
   });
 
+  it('doesn’t count a line that printed nothing as a check', () => {
+    const run = doing(
+      start(ticket, 'outside-dns', 'solo'),
+      typed('Get-ChildItem C:\\Certificates'),
+      look('lookup'),
+    );
+    expect(review(ticket, run).checks).toBe(1);
+  });
+
   it('traces a combined note back to both checks behind it', () => {
     const run = doing(
       start(ticket, 'old-record', 'guided'),

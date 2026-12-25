@@ -23,7 +23,13 @@ export const commands: Command[] = [
             text: '',
             note: `There’s no ${topic} on ${machine.label}. Type help for the list.`,
           };
-        return { text: `\n${found.name}\n    ${found.summary}.\n\n    ${found.example}\n` };
+        const { paths = [] } = found;
+        return {
+          text: [
+            ...['', found.name, `    ${found.summary}.`, '', `    ${found.example}`, ''],
+            ...(paths.length ? ['Places it knows', ...paths.map((path) => `    ${path}`), ''] : []),
+          ].join('\n'),
+        };
       }
       const wide = Math.max(...here.map((command) => command.name.length));
       return {

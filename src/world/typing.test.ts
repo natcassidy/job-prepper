@@ -85,6 +85,7 @@ describe('Tab', () => {
     expect(tab('Resolve-DnsName lms.centre.test -ty')).toEqual([
       'Resolve-DnsName lms.centre.test -Type',
     ]);
+    expect(tab('help Get-Ne')).toEqual(['help Get-NetIPConfiguration']);
     expect(tab('gc C:\\Win')).toEqual(['gc C:\\Windows\\']);
     expect(tab('gc C:\\Windows\\')).toEqual(['gc C:\\Windows\\System32\\']);
     expect(tab('gci Cert:\\LocalMachine\\My | sel', 'lms01')).toEqual([

@@ -41,7 +41,13 @@ export function review(ticket: Ticket, run: Run): Review {
   const named = run.log.findIndex(({ reply }) => reply.is === 'named');
   const looks = run.log
     .slice(0, named < 0 ? undefined : named)
-    .filter((entry) => entry.reply.is === 'shown' && !isHelp(entry) && entry.shown.every(worked));
+    .filter(
+      (entry) =>
+        entry.reply.is === 'shown' &&
+        !isHelp(entry) &&
+        entry.shown.every(worked) &&
+        !entry.shown.every(saidNothing),
+    );
   return {
     lines: run.log.flatMap((entry, i) => {
       const line = describe(ticket, run, entry, i);
@@ -179,6 +185,11 @@ function wasted(run: Run, entry: Entry, at: number): string | undefined {
   return entry.shown.some((one) => one.facts.length > 0)
     ? 'Your notes already said what this shows.'
     : 'Nothing in this went into your notes.';
+}
+
+/** A line that printed nothing, such as a path the console doesn't have, isn't a check either. */
+function saidNothing({ show, observed }: Entry['shown'][number]): boolean {
+  return show.as === 'terminal' && !show.text && observed.length === 0;
 }
 
 /** Asking the console what it can do isn't a check. */
