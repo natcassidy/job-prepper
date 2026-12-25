@@ -1,0 +1,20 @@
+.standing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.standing svg {
+  flex: none;
+}
+
+.standing circle {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.standing path {
+  fill: var(--ink);
+}

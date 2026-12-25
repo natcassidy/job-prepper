@@ -144,8 +144,10 @@ Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A che
 ## Saving [fixed: updates never lose progress]
 
 - One `localStorage` key, `job-prepper`, holding `{ version, runs, current, writeUps, settings }`. `current` has one unfinished run per ticket. The shape and its rules are in `src/progress/store.ts`, and the samples in `src/progress/samples/`.
-- Every change of shape bumps `version` and adds a migration. Keep a saved sample of each old version in the tests and prove it still loads.
-- If the data can't be read, copy it to `job-prepper-unreadable` before doing anything else, tell the learner, and offer it as a file.
+- Every change of shape bumps `version` and adds a migration. Keep a saved sample of each old version in the tests and prove it still loads. It's at version 2, which added the commands a run used.
+- The schedule isn't saved. `src/progress/schedule.ts` works it out from the finished runs and today's date, and `src/progress/notebook.ts` does the same for the Notebook.
+- If the data can't be read, copy it to `job-prepper-unreadable` before doing anything else, tell the learner, and offer it as a file. A second one goes to `job-prepper-unreadable-2`, and so on. If it can't be copied, nothing is saved over it.
+- When a ticket's world has changed since a run was left unfinished, `catchUp` in `src/engine/run.ts` plays its log again on today's ticket. Only when that can't be done does the ticket start over.
 - Export and import as a JSON file. That's also how someone moves to another computer.
 - Save finished runs as results, not full logs. Only the unfinished run keeps its log.
 - Reads and writes can throw. The app still works without storage and says that progress won't be kept.

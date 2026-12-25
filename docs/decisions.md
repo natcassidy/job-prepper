@@ -285,3 +285,45 @@ Session 6. A blind playtest of all three rounds and the lab, and a fact-check.
 **Because:** the playtester was turned away with sound proof, and then couldn't close a ticket that was fixed.
 **Kept:** opening something with the mouse is still offered beside the console, as it would be at work. The notes still say what a result means. The names of all the causes and fixes are on show from the Guided round, so the third round can be half guessed (D28).
 **To undo:** easy.
+
+## D40. The review intervals stay, and an early review doesn't stretch them
+Session 7. Your call in the brief.
+**Decided:** 1 day, 2 days, then reviews after 7, 21 and 60 days, as planned. A review done before its day starts the same wait again. One that needed help sends the ticket back to 2 days, and the reviews begin again from 7.
+**Because:** played out over four months at one run a day, nothing comes back more than four days late, even with twelve tickets and help needed one time in four. A test plays that out. Without the early rule, someone could play a ticket three days in a row and not see it again for two months.
+**Instead of:** a formula that adapts to each person. There are too few runs to learn from.
+**To undo:** easy. The numbers are at the top of `src/progress/schedule.ts`, and nothing about the schedule is saved.
+
+## D41. Every ticket has a second opening
+Session 7. Adds a field to the contract.
+**Decided:** `again` holds the caller's opening words for a review. They have to fit all three causes, and a test checks that they're the same for each.
+**Because:** a review used to open with the words of the round that had that fault, so anyone who remembered them knew the answer before asking anything.
+**Instead of:** mixing up the three openings, which would sometimes say something that isn't true.
+**To undo:** easy, but the clue comes back.
+
+## D42. Callers and write-ups aren't listed as skills
+Session 7. Changes the list in `docs/product.md`.
+**Decided:** the Notebook lists skills that a ticket practises on purpose. Working with callers and writing up are in every ticket, so it says that in a sentence instead.
+**Because:** a skill has the lowest status of its tickets. These two would only ever have copied the weakest ticket, whatever it was about.
+**Instead of:** two lines that say nothing.
+**To undo:** easy. The list is in `src/engine/skills.ts`.
+
+## D43. The Notebook shows only what has come up
+Session 7.
+**Decided:** commands, terms and the tickets behind a skill appear once the learner has met them. “Not covered yet” includes any skill no ticket practises so far, and says plainly to learn it somewhere else.
+**Because:** a full list of commands and terms would hint at tickets not yet played. A gap named in one plain sentence is useful, and a long list of empty circles would only be discouraging.
+**Instead of:** showing everything greyed out.
+**To undo:** easy.
+
+## D44. A finished run remembers the commands used in it
+Session 7. Saved data is now version 2.
+**Decided:** the lines that were run are kept with the result. For runs from before this, the Notebook uses the worked example of that round.
+**Because:** “where did I use that?” is the question the Notebook should answer, and the log is thrown away when a run finishes.
+**Instead of:** keeping whole logs, which would grow without end.
+**To undo:** easy. An older app can't read the new data, but this one reads both.
+
+## D45. An unfinished run is played again when its ticket changes
+Session 7. Replaces part of D20.
+**Decided:** when a run no longer fits its ticket, the app plays its log again on today's ticket, and carries on from there. If that can't be done, it says that the ticket has been rewritten and starts it over.
+**Because:** a run left unfinished in session 3 loaded, looked fine, and then crashed at the very last check. The world had grown since then. A run is lost progress too.
+**Instead of:** a migration for every ticket that changes, which someone would forget.
+**To undo:** easy.

@@ -19,8 +19,9 @@ export const ticket: Ticket = {
   number: 1,
   title: 'The learning site won’t open',
   group: 'reach',
-  skills: ['DNS', 'Networks', 'Working with callers'],
+  skills: ['DNS', 'Networks'],
   caller: { name: 'Dana', role: 'Instructor' },
+  again: 'It’s the learning site. It won’t open for me, and I need it this morning.',
   chainIntro: 'For Dana to open the site, each of these has to work',
 
   steps: [

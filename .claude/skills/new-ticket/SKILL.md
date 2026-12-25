@@ -52,7 +52,7 @@ The walkthrough check can't see these. Go through every line and ask:
 - **Is it true in the other two rounds?** A fact can turn up in all three.
 - **Does the caller give away the answer,** or say something they couldn't know?
 - **Does a hint name the cause** before the third press?
-- **Is the first thing the caller says the same problem** in all three rounds?
+- **Is the first thing the caller says the same problem** in all three rounds? And does `again`, their opening for a review, fit all three without leaning towards one?
 - **Is every sound way to prove it accepted?** List each set of notes that settles it, not just yours, and a question for each part.
 
 ## 5. Write the lab, for a server ticket

@@ -1,11 +1,12 @@
 import { fact } from '../../engine/learn';
+import { opening } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { usePlaying } from './context';
 import styles from './ticket.module.css';
 
 /** Beside the work: who called, and everything found out so far. */
 export function Aside() {
-  const { ticket, cause, run, look } = usePlaying();
+  const { ticket, run, look } = usePlaying();
   const { name, role } = ticket.caller;
   const newest = run.log.length - 1;
   // What's found after a change can say the opposite of what was found before it.
@@ -37,7 +38,7 @@ export function Aside() {
           <h2 className={styles.small}>
             {name}, {role.toLowerCase()}
           </h2>
-          <p>“{cause.says}”</p>
+          <p>“{opening(ticket, run)}”</p>
         </div>
       )}
       <div>
