@@ -17,10 +17,20 @@ describe('parseRoute', () => {
     });
   });
 
-  it.each(['#nope', '#ticket', '#ticket/nope', '#today/extra', '#%E0%A4%A', '#constructor'])(
-    'says "%s" is unknown',
-    (hash) => {
-      expect(parseRoute(hash)).toEqual({ page: 'unknown' });
-    },
-  );
+  it('opens a lab only where a ticket has one', () => {
+    expect(parseRoute('#lab/site-wont-open')).toMatchObject({ page: 'lab' });
+    expect(parseRoute('#lab/blank-projector')).toEqual({ page: 'unknown' });
+  });
+
+  it.each([
+    '#nope',
+    '#ticket',
+    '#ticket/nope',
+    '#lab/nope',
+    '#today/extra',
+    '#%E0%A4%A',
+    '#constructor',
+  ])('says "%s" is unknown', (hash) => {
+    expect(parseRoute(hash)).toEqual({ page: 'unknown' });
+  });
 });

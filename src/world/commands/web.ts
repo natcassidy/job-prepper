@@ -1,7 +1,7 @@
 import type { Command } from '../command';
-import { listener, resolve } from '../names';
 import { psError } from '../powershell/errors';
 import { list } from '../powershell/format';
+import { answering, resolve } from '../vpn';
 
 /** Opening a site without a browser. */
 export const commands: Command[] = [
@@ -26,7 +26,7 @@ export const commands: Command[] = [
       const { addresses } = resolve(world, machine, site);
       const port = scheme.toLowerCase() === 'https' ? 443 : 80;
       const found = addresses
-        .map((ip) => listener(world, ip, port))
+        .map((ip) => answering(world, machine, ip, port))
         .find((entry) => entry?.site === site);
       if (found && !has('UseBasicParsing')) {
         return {

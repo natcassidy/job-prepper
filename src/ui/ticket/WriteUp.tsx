@@ -86,6 +86,12 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
             You can still change your own words above. They’re what you’ll keep.
           </p>
           <Review />
+          {run.round === 'solo' && ticket.lab && (
+            <p className={parts.reading}>
+              There’s an exercise to go with this ticket, on a real server. You’ll find it on Today
+              once you finish.
+            </p>
+          )}
           <div>
             <button type="button" className={parts.mainButton} onClick={onFinish}>
               Finish

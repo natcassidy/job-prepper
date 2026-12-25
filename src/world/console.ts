@@ -138,22 +138,28 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
   // switches from a table to a list.
   const layout: (string | Column)[] = columns ?? objects.layout ?? [];
   const asList = shape === 'list' || (!shape && (columns ? columns.length > 4 : !objects.layout));
+  const listed = columns ?? objects.list ?? Object.keys(items[0] ?? {});
   const visible = asList
-    ? (columns ?? Object.keys(items[0] ?? {}))
+    ? listed
     : layout.map((column) => (typeof column === 'string' ? column : (column.from ?? column.head)));
-  const text = items.length === 0 ? '' : asList ? list(items, columns) : table(items, layout);
+  const text = items.length === 0 ? '' : asList ? list(items, listed) : table(items, layout);
   const before = columns || shape ? '' : (objects.before ?? '');
+  const cut = !asList && /\.\.\.$/m.test(text);
   return {
     text: `${before}${text}`,
     observed: observed.flatMap((seen) =>
       !('saw' in seen)
         ? [seen as Observation]
-        : (seen.in as string[]).every((head) => visible.includes(head))
+        : (seen.in as string[]).every((head) => visible.includes(head)) &&
+            text.includes((seen.text as string | undefined) ?? '')
           ? [seen.saw as Observation]
           : [],
     ),
     known: true,
     ...extra,
+    ...(cut && {
+      note: 'PowerShell cuts off what doesn’t fit. Add | Format-List to read all of it.',
+    }),
   };
 }
 

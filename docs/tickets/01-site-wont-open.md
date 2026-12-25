@@ -20,14 +20,13 @@ The full ticket is written: `src/tickets/site-wont-open.ts`. This page is the th
 
 - Windows looks in its saved answers, then the hosts file, then asks a DNS server. A hosts entry is returned as an ordinary answer. [Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)
 - `nslookup` only asks DNS servers. `Resolve-DnsName` follows the same route as Windows apps, so the two can disagree. [Microsoft networking blog](https://techcommunity.microsoft.com/blog/networkingblog/resolve-dnsname-vs-nslookup-in-windows/4483858)
-- `Resolve-DnsName` has `-DnsOnly`, `-NoHostsFile`, `-CacheOnly` and `-Server`. [Microsoft](https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname)
-
+- `Resolve-DnsName` has `-DnsOnly`, `-NoHostsFile`, `-CacheOnly` and `-Server`. `-DnsOnly` leaves out two older ways of finding a name, LLMNR and NetBIOS. It doesn't skip the saved answers or the hosts file. [Microsoft](https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname)
 - `Add-DnsServerResourceRecordA` and `Remove-DnsServerResourceRecord` take the zone, then the name. Remove deletes every matching record unless it's given the data, and `-Force` skips the question. [Add](https://learn.microsoft.com/en-us/powershell/module/dnsserver/add-dnsserverresourcerecorda), [Remove](https://learn.microsoft.com/en-us/powershell/module/dnsserver/remove-dnsserverresourcerecord)
 - `nslookup` says "Non-existent domain" when a server answers that there's no such name, and "DNS request timed out" when nothing answers. [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/1612202/azure-vms-cannot-access-internet-even-after-nsg-ru)
 - Chrome's wording and codes come from Chromium's own text. Edge says "Hmm… can't reach this page" instead.
 - Browsers check the certificate's list of names and ignore its subject, so the check shows the list. [Eric Lawrence](https://textslashplain.com/2017/03/10/chrome-deprecates-subject-cn-matching/)
 
-Microsoft's pages were read as search extracts, not in full.
+The pages on learn.microsoft.com were opened in session 6, and each line checked against them. The two blogs, and what Chrome and Edge say, are from search extracts.
 
 ## Not confirmed
 
@@ -40,7 +39,6 @@ Nothing a learner decides depends on these, but they'd be worth ten minutes with
 
 ```
 Resolve-DnsName lms.centre.test
-Resolve-DnsName lms.centre.test -DnsOnly
 Test-NetConnection 10.20.4.15 -Port 443
 [cultureinfo]::GetCultureInfo('en-CA').DateTimeFormat.PMDesignator
 ```

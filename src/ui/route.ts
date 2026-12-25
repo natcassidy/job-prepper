@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type { Ticket } from '../engine/contract';
+import type { Lab, Ticket } from '../engine/contract';
 import { ticketById } from '../tickets';
 
 export type Route =
   | { page: 'today' }
   | { page: 'notebook' }
   | { page: 'ticket'; ticket: Ticket }
+  | { page: 'lab'; ticket: Ticket; lab: Lab }
   | { page: 'unknown' };
 
 /** Reads the part of the address after `#`. Nothing at all means Today. */
@@ -18,9 +19,10 @@ export function parseRoute(hash: string): Route {
     case 'notebook':
       return { page: 'notebook' };
     default: {
-      const [, id = ''] = /^ticket\/([a-z-]+)$/.exec(path) ?? [];
+      const [, page, id = ''] = /^(ticket|lab)\/([a-z-]+)$/.exec(path) ?? [];
       const ticket = ticketById(id);
-      return ticket ? { page: 'ticket', ticket } : { page: 'unknown' };
+      if (ticket && page === 'ticket') return { page, ticket };
+      return ticket?.lab ? { page: 'lab', ticket, lab: ticket.lab } : { page: 'unknown' };
     }
   }
 }

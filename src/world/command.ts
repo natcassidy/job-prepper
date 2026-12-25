@@ -30,11 +30,15 @@ export interface Call {
 
 export interface Output {
   text?: string; // plain text output
-  objects?: { items: Item[]; layout?: (string | Column)[]; before?: string }; // or objects, which a pipe can reshape
+  // or objects, which a pipe can reshape. `list` is what Format-List shows when it isn't told.
+  objects?: { items: Item[]; layout?: (string | Column)[]; list?: string[]; before?: string };
   observed?: Seen[];
   change?: (draft: World) => void; // set when the command would change something
   note?: string; // one line from us, never from the machine
 }
 
-/** An observation, and the columns that have to be on screen for the learner to have seen it. */
-export type Seen = Observation | { saw: Observation; in: string[] };
+/**
+ * An observation, and what has to be on screen for the learner to have seen it: the columns, and
+ * the `text` in them that says so, when it could be cut off.
+ */
+export type Seen = Observation | { saw: Observation; in: string[]; text?: string };

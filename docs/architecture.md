@@ -8,7 +8,7 @@ Everything here is a **default** unless marked. Improve it when you have a reaso
 - Plain CSS with custom properties, in CSS modules. No component library: the interface is small and specific.
 - Vitest for the engine and tickets. Playwright with axe for the screens.
 - No state library. The engine is a reducer.
-- Hash routes: `#today`, `#ticket/<id>`, `#notebook`. The app has to work from any folder on any static host.
+- Hash routes: `#today`, `#ticket/<id>`, `#lab/<id>`, `#notebook`. The app has to work from any folder on any static host.
 
 ## Layout
 
@@ -24,6 +24,9 @@ src/
   world/       What the simulated machines do
     perform.ts     The one way in: an action goes in, output and observations come out
     console.ts     Finds and runs a typed command
+    names.ts       How a name turns into an address
+    vpn.ts         Whether a laptop outside can connect, and what it can reach once it does
+    centre.ts      What every ticket knows about the centre, such as who issues its certificates
     room.ts        The classroom: what's on the big screen, and every control
     powershell/    Reading a line, matching parameters, laying out output and errors
     commands/      One file per command family: dns, network, certificates, ...
@@ -75,9 +78,9 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `ask` | Adds the answer's facts. Each question once |
 | `act` | The only way to read or change the world. Then learn facts, including ones worked out from others |
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
-| `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for proof. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
+| `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
-| `undo` | Restores the world from before that fix, then makes any later fixes again |
+| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
 | `show` | Turns the rest of the run into a guided one. Counts as help |
 | `move` | Puts the console on another computer |
@@ -98,6 +101,13 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 - Output is Windows PowerShell 5.1's, on a computer set to English (Canada). Columns are as narrow as they can be, so they fit a phone. The real width follows the window.
 - A name nobody has gets a line about its spelling, and never a fact. A fact about a lookup always gives the name it's about.
 - A pipe can reshape objects (`Select-Object`, `Format-Table`, `Format-List`). A fact is learned only if the column that shows it is still on screen.
+- The console window is 120 wide. A table cuts off what doesn't fit, and a list wraps it, as the real one does. Give an observation the `text` it rests on if a table could cut that off.
+
+## Inside and outside
+
+- A machine marked `away` is on someone's home network. It reaches 10.x addresses, and the centre's own names, only while its VPN would connect. So a repaired VPN opens the learning site by itself.
+- `whyNot` in `world/vpn.ts` works out whether a connection fails, and why. The VPN screen, the event log and the certificate view all ask it or its `tests`, so they can't disagree. A fault logs its own failures with `tryAndLog`.
+- What a service has been told to use and what it's using can differ until it restarts, so the world keeps both.
 
 ## The room
 
@@ -105,6 +115,12 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 - Something that's tried and put back is a look. It returns how the room was meanwhile, and the drawing shows that with the result.
 - Setting something to what it already was changes nothing and says so, which teaches the same as looking.
 - To add a part, such as a mixer: add it to `VideoRoom` and `partNames`, give it controls, then give it a place and a drawing in `ui/ticket/Room.tsx` and its stylesheet.
+
+## Labs
+
+A ticket's `lab` has a title, what you need, and steps under Set it up, Break it, Find it and Put it back. Each step says what to do, what to type and what you should see. `ui/lab/Lab.tsx` shows it at `#lab/<id>`. Nothing in it is checked or saved.
+
+`tried` stays false until a person has done the lab on a real machine, and the page says so until then. A lab shows every fault, so Today lists it only after all three rounds, and the page asks first if someone opens it sooner.
 
 ## The walkthrough check
 

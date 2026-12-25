@@ -1,3 +1,4 @@
+import { Lab } from './lab/Lab';
 import { Notebook } from './notebook/Notebook';
 import { parseRoute, type Route, useHash } from './route';
 import { ErrorBoundary } from './shell/ErrorBoundary';
@@ -15,6 +16,8 @@ function screen(route: Route) {
       return <Notebook />;
     case 'ticket':
       return <Ticket ticket={route.ticket} />;
+    case 'lab':
+      return <Lab ticket={route.ticket} lab={route.lab} />;
     case 'unknown':
       return <Unknown />;
   }

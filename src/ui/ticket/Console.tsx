@@ -134,6 +134,9 @@ export function Console() {
             {newest.reply.fresh.map((each) => fact(ticket, each).note).join('. ')}.
           </p>
         )}
+        {newest?.reply.is === 'fixed' && (
+          <p>That’s changed. When you’re ready to try it, go to “Did it work?” in Fix.</p>
+        )}
       </div>
       <p id={`${id}keys`} className={styles.keys}>
         help lists the commands. Tab finishes a word, ↑ brings back the last line and Esc clears it.

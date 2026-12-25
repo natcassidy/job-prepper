@@ -3,6 +3,7 @@ import { psError } from '../powershell/errors';
 
 const displayNames: Record<string, string> = {
   W3SVC: 'World Wide Web Publishing Service',
+  RemoteAccess: 'Routing and Remote Access',
 };
 
 /** Programs that run in the background. */
@@ -29,15 +30,7 @@ export const commands: Command[] = [
         pattern.test(get('DisplayName') ? (displayNames[name] ?? name) : name),
       );
       if (found.length === 0 && !/[*?]/.test(wanted)) {
-        return {
-          text: psError({
-            from: 'Get-Service',
-            message: `Cannot find any service with service name '${wanted}'.`,
-            line,
-            about: `ObjectNotFound: (${wanted}:String) [Get-Service], ServiceCommandException`,
-            id: 'NoServiceFoundForGivenName,Microsoft.PowerShell.Commands.GetServiceCommand',
-          }),
-        };
+        return { text: noService('Get-Service', wanted, line) };
       }
       return {
         objects: {
@@ -55,4 +48,45 @@ export const commands: Command[] = [
       };
     },
   },
+  {
+    name: 'Restart-Service',
+    summary: 'Stop a service and start it again. Anyone using it is cut off',
+    example: 'Restart-Service W3SVC',
+    source:
+      'https://learn.microsoft.com/powershell/module/microsoft.powershell.management/restart-service',
+    params: [
+      { name: 'Name', position: 0, aliases: ['ServiceName'] },
+      { name: 'Force', isSwitch: true },
+      { name: 'PassThru', isSwitch: true },
+    ],
+    errorId: 'Microsoft.PowerShell.Commands.RestartServiceCommand',
+    run: ({ on, machine, line, get }) => {
+      const wanted = get('Name') ?? '';
+      const name = Object.keys(machine.services ?? {}).find(
+        (each) => each.toLowerCase() === wanted.toLowerCase(),
+      );
+      if (!name) return { text: noService('Restart-Service', wanted, line) };
+      return {
+        text: '',
+        change: (draft) => {
+          const server = draft.machines?.[on];
+          if (server?.services) server.services[name] = 'Running';
+          // The VPN service reads its choice of certificate when it starts.
+          if (name === 'RemoteAccess' && server?.vpnService) {
+            server.vpnService.using = server.vpnService.chosen;
+          }
+        },
+      };
+    },
+  },
 ];
+
+function noService(command: string, wanted: string, line: string): string {
+  return psError({
+    from: command,
+    message: `Cannot find any service with service name '${wanted}'.`,
+    line,
+    about: `ObjectNotFound: (${wanted}:String) [${command}], ServiceCommandException`,
+    id: `NoServiceFoundForGivenName,Microsoft.PowerShell.Commands.${command.replace('-', '')}Command`,
+  });
+}

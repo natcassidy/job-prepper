@@ -231,7 +231,14 @@ function RepairReply() {
   if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
   return (
     <div className={styles.message} tabIndex={-1} data-focus="reply">
-      {reply === 'undone' && <p>Undone. Everything is back as it was before that change.</p>}
+      {reply === 'undone' && (
+        <p>
+          Undone.{' '}
+          {run.fixes.length > 0
+            ? 'What else you changed is still in place.'
+            : 'Everything is back as it was.'}
+        </p>
+      )}
       {reply === 'not-proven' && left && (
         <p>
           <b>Nearly.</b> It works where it failed. {left.why} There’s one more to see: “{left.label}
@@ -246,7 +253,12 @@ function RepairReply() {
       )}
       {reply === 'harm' && (
         <p>
-          <b>It works, but it can’t stay like this.</b> Undo the change marked below first.
+          <b>
+            {states.every((state) => state === 'passing')
+              ? 'It works, but it can’t stay like this.'
+              : 'One of your changes can’t stay.'}
+          </b>{' '}
+          Undo the change marked below first.
         </p>
       )}
     </div>

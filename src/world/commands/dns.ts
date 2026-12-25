@@ -1,7 +1,8 @@
 import type { Machine, World } from '../../engine/contract';
 import type { Command, Output } from '../command';
-import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard, resolve } from '../names';
+import { type Answer, ask, clean, dnsServers, HOSTS_TTL, isUnheard } from '../names';
 import { psError } from '../powershell/errors';
+import { resolve } from '../vpn';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -30,7 +31,9 @@ export const commands: Command[] = [
         return { text: '', note: 'This console only looks up addresses, which are type A.' };
       }
 
-      const server = get('Server') ?? (has('DnsOnly') ? dnsServers(machine)[0] : undefined);
+      // -DnsOnly leaves out LLMNR and NetBIOS, which nothing here uses. It says nothing about the
+      // saved answers or the hosts file, so it's an ordinary lookup.
+      const server = get('Server');
       const ip = server && addressOf(world, server);
       const withoutHosts = has('NoHostsFile') ? { ...machine, hosts: {} } : machine;
       let answer = ip ? ask(world, ip, name) : resolve(world, withoutHosts, name);
@@ -317,7 +320,7 @@ export const commands: Command[] = [
       { name: 'ZoneName', position: 0 },
       { name: 'Name', position: 1 },
       { name: 'RRType', position: 2 },
-      { name: 'RecordData', position: 3 },
+      { name: 'RecordData' },
       { name: 'Force', isSwitch: true },
     ],
     run: ({ world, machine, line, all, get, has }) => {

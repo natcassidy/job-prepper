@@ -8,6 +8,27 @@ export function Aside() {
   const { ticket, cause, run, look } = usePlaying();
   const { name, role } = ticket.caller;
   const newest = run.log.length - 1;
+  // What's found after a change can say the opposite of what was found before it.
+  const changed = run.log.findIndex(({ reply }) => reply.is === 'fixed');
+  const before = run.notes.filter(({ entry }) => changed < 0 || entry <= changed);
+  const since = run.notes.filter((each) => !before.includes(each));
+  const list = (notes: typeof run.notes) => (
+    <ul className={styles.notes}>
+      {notes.map(({ fact: id, entry }) => (
+        <li key={id}>
+          <button
+            type="button"
+            className={`${parts.quietButton} ${styles.note}`}
+            data-new={entry === newest}
+            title="See where this came from"
+            onClick={() => look(entry)}
+          >
+            {fact(ticket, id).note}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -24,23 +45,15 @@ export function Aside() {
         {run.notes.length === 0 ? (
           <p className={parts.quiet}>What you find out goes here.</p>
         ) : (
-          <ul className={styles.notes}>
-            {run.notes.map(({ fact: id, entry }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  className={`${parts.quietButton} ${styles.note}`}
-                  data-new={entry === newest}
-                  title="See where this came from"
-                  onClick={() => look(entry)}
-                >
-                  {fact(ticket, id).note}
-                </button>
-              </li>
-            ))}
-          </ul>
+          list(before)
         )}
       </div>
+      {since.length > 0 && (
+        <div>
+          <h2 className={styles.small}>Since you changed something</h2>
+          {list(since)}
+        </div>
+      )}
     </>
   );
 }

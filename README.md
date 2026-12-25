@@ -4,7 +4,7 @@ Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
 
 A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it. Twelve tickets cover servers, networks, accounts, backups and classroom equipment.
 
-**Where it's at:** the first ticket can be played from start to finish in its Guided round. See [progress](docs/progress.md).
+**Where it's at:** three tickets can be played in all three rounds. See [progress](docs/progress.md).
 
 > **Spoilers:** `docs/tickets/`, `src/tickets/` and the tests in `src/engine/` and `e2e/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
 

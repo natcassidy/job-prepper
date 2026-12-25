@@ -45,6 +45,8 @@ describe('errors', () => {
   it('names a parameter that doesn’t exist, or could be two', () => {
     expect(say('Resolve-DnsName lms -Colour blue').text).toContain("parameter name 'Colour'");
     expect(say('Resolve-DnsName lms -N x').text).toContain('-Name -NoHostsFile');
+    const remove = 'Remove-DnsServerResourceRecord centre.test lms A 10.20.4.15';
+    expect(say(remove, 'dns01').text).toContain('positional parameter');
   });
 });
 
@@ -60,6 +62,16 @@ describe('asking for a name', () => {
     expect(say('nslookup lms.centre.test').text).not.toContain('Non-authoritative');
     expect(say('Resolve-DnsName www.example.com').text).toContain('203.0.113.80');
   });
+});
+
+it('looks a name up the ordinary way with -DnsOnly, which doesn’t skip the hosts file', () => {
+  const left = structuredClone(world);
+  const caller = left.machines?.caller;
+  if (caller) caller.hosts = { 'lms.centre.test': '10.20.4.99' };
+  const found = (more: string) => type(left, 'caller', `Resolve-DnsName lms.centre.test ${more}`);
+  expect(found('-DnsOnly').text).toContain('10.20.4.99');
+  expect(found('-DnsOnly').observed).toEqual(found('').observed);
+  expect(found('-NoHostsFile').text).not.toContain('10.20.4.99');
 });
 
 describe('pipes', () => {

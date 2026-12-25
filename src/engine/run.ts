@@ -238,14 +238,13 @@ function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
 
   const change = { entry: run.log.length, actions: [event.action], before: run.world };
   const next = add({ ...run, world: done.world }, event, { is: 'fixed', fresh }, shown);
-  return note(
-    {
-      ...next,
-      changedAt: next.log.length,
-      fixes: recognise(ticket, [...run.fixes, change], done.world),
-    },
-    fresh,
-  );
+  // Typing the opposite of an earlier change undoes it, the same as the Undo button.
+  const undone = run.fixes.findLastIndex((_, at) => same(without(run.fixes, at).world, done.world));
+  const fixes =
+    undone < 0
+      ? recognise(ticket, [...run.fixes, change], done.world)
+      : without(run.fixes, undone).fixes;
+  return note({ ...next, changedAt: next.log.length, fixes }, fresh);
 }
 
 function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
@@ -300,19 +299,38 @@ function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
     const facts = reason.facts.filter((id) => known(run).includes(id));
     return add(run, event, { is: 'wrong', says: reason.says, facts });
   }
-  const shown = amounts(ticket, proof);
-  const [closest = []] = cause.provenBy
-    .map((set) => set.filter((id) => !shown.includes(id)))
-    .sort((a, b) => a.length - b.length);
-  if (closest[0]) {
-    const settles = known(run).includes(closest[0]) ? undefined : source(ticket, run, closest[0]);
+  const [missing] = stillNeeds(ticket, run, proof);
+  if (missing) {
+    const settles = known(run).includes(missing) ? undefined : source(ticket, run, missing);
     return add(run, event, {
       is: 'thin',
-      doubt: cause.doubts[closest[0]] ?? '',
+      doubt: cause.doubts[missing] ?? '',
       ...(settles && { try: settles }),
     });
   }
   return { ...add({ ...run, named: { proof } }, event, { is: 'named' }), stage: 'fix' };
+}
+
+/**
+ * What these notes still need before they prove the cause. There can be several ways to prove it, so
+ * this follows the one the learner has started on, and then one their notes can finish.
+ */
+export function stillNeeds(ticket: Ticket, run: Run, proof: string[]): string[] {
+  const shown = amounts(ticket, proof);
+  const has = known(run);
+  const ways = causeOf(ticket, run.cause).provenBy.map((set) => {
+    const missing = set.filter((id) => !shown.includes(id));
+    const begun = set.length - missing.length;
+    return { missing, begun, unknown: missing.filter((id) => !has.includes(id)).length };
+  });
+  ways.sort(
+    (a, b) =>
+      Math.min(a.missing.length, 1) - Math.min(b.missing.length, 1) ||
+      b.begun - a.begun ||
+      a.unknown - b.unknown ||
+      a.missing.length - b.missing.length,
+  );
+  return ways[0]?.missing ?? [];
 }
 
 function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
@@ -340,19 +358,23 @@ function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
   return note({ ...next, changedAt: next.log.length, fixes: [...run.fixes, change] }, fresh);
 }
 
-/** Goes back to the world before one change, then makes the later ones again. */
 function undo(run: Run, event: Of<'undo'>): Run {
   const at = run.fixes.findIndex((each) => each.entry === event.entry);
-  const gone = run.fixes[at];
-  if (!gone) return run;
-  let world = gone.before;
-  const later = run.fixes.slice(at + 1).map((each) => {
+  if (at < 0) return run;
+  const { world, fixes } = without(run.fixes, at);
+  const next = add({ ...run, world }, event, { is: 'undone' });
+  return { ...next, changedAt: next.log.length, fixes };
+}
+
+/** Goes back to the world before one change, then makes the later ones again. */
+function without(fixes: Applied[], at: number): { world: World; fixes: Applied[] } {
+  let world = (fixes[at] as Applied).before;
+  const later = fixes.slice(at + 1).map((each) => {
     const before = world;
     for (const action of each.actions) world = perform(world, action).world;
     return { ...each, before };
   });
-  const next = add({ ...run, world }, event, { is: 'undone' });
-  return { ...next, changedAt: next.log.length, fixes: [...run.fixes.slice(0, at), ...later] };
+  return { world, fixes: [...fixes.slice(0, at), ...later] };
 }
 
 function close(ticket: Ticket, run: Run, event: Of<'close'>): Run {
