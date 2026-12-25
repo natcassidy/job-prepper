@@ -1002,6 +1002,10 @@ export const ticket: Ticket = {
       {
         do: 'Open Notepad as administrator, open C:\\Windows\\System32\\drivers\\etc\\hosts, and delete the two lines you added.',
       },
+      {
+        do: 'Take the web server role off again. Restart the server if it asks you to.',
+        type: ['Uninstall-WindowsFeature Web-Server -IncludeManagementTools'],
+      },
     ],
   },
 

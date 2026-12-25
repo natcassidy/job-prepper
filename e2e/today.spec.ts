@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { after } from './play';
 import { expect, expectSound, picture, test } from './test';
@@ -9,6 +10,11 @@ const list = (page: Page) => page.getByRole('region', { name: 'Every ticket' });
 /** The learner's own clock, on a day in March 2026. The finished rounds are from the 1st on. */
 const on = (page: Page, day: number, time = '12:00') =>
   page.clock.install({ time: new Date(`2026-03-${String(day).padStart(2, '0')}T${time}:00`) });
+
+/** Every ticket there is: each has a file named after it. */
+const tickets = readdirSync(new URL('../src/tickets', import.meta.url))
+  .filter((file) => !/^index|\.test\./.test(file))
+  .map((file) => file.replace('.ts', ''));
 
 const site = { 'site-wont-open': ['old-record'] };
 const all = {
@@ -63,11 +69,7 @@ test('lists what else is waiting, and where every ticket stands', async ({ page 
 });
 
 test('says when nothing is due, and offers something anyway', async ({ page }) => {
-  await after(page, {
-    'site-wont-open': all['site-wont-open'],
-    'cant-connect-from-home': ['a', 'b', 'c'],
-    'blank-projector': ['a', 'b', 'c'],
-  });
+  await after(page, Object.fromEntries(tickets.map((id) => [id, ['a', 'b', 'c']])));
   await on(page, 5);
   await page.goto('./');
   await expect(title(page)).toHaveText('Nothing is due today');

@@ -366,3 +366,22 @@ Session 8.
 **Decided:** the browser tests run as four jobs in GitHub, one each for wide and narrow, light and dark.
 **Because:** they took over four minutes in one job, and each new ticket adds more.
 **To undo:** easy. It's the matrix in `.github/workflows/check.yml`.
+
+## D50. Ticket 7's chain changed
+Session 9. The brief leaves the chain open once the facts are settled.
+**Decided:** its five steps are now: get to the server, have the right name, be in date, come from someone trusted, have nothing missing in between. The first is new. Which certificate the site uses is looked up under the dates, and isn't a step of its own.
+**Because:** a warning about a certificate can only come after the browser has reached the server, and beginners often take it for a network fault. The steps are now also the order the learner meets them in, and each is something the browser itself tests.
+**Instead of:** the brief's chain, which started at the name and ended at the site's settings.
+**To undo:** a morning's work.
+
+## D51. What the checks of ticket 4 changed everywhere
+Session 9. One fact-check and one blind playtest of all three rounds. All three were finished.
+**Decided:**
+- Two checks add up to a note only when nothing was changed between them. Before, a failure from before the fix and a pass from after it could be put together into something that wasn't true. The walkthrough check now also reads every check again once a ticket is solved.
+- The review and “What proved it” mark only the notes that settled the cause. Other notes that were picked are listed as fitting without proving it.
+- The Guided round says so when a step can't be settled yet, instead of saying that everything before it works.
+- The tick on a check that has been run is grey. Green means working, and a test that has been run may well have failed.
+- Long lines in a list, such as a log's, wrap under where they start. On a phone they used to run off to the side.
+- Facts can now name what matters in more than one kind of output, so a test that shows two things teaches both.
+**Left:** the tester could half guess the last round from the list of causes in the first two. That's D48 again, and the mixed shift is still the answer.
+**To undo:** easy, one at a time.
