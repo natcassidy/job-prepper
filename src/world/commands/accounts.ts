@@ -2,7 +2,7 @@ import type { Command, Output, Seen } from '../command';
 import { unlock } from '../lockout';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
-import { sidOf } from '../signin';
+import { expired, LONGEST, sidOf } from '../signin';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -45,6 +45,13 @@ export const commands: Command[] = [
           in: ['PasswordLastSet'],
         });
       }
+      const old = expired(world, account);
+      if (wants('passwordexpired')) {
+        seen.push({
+          saw: { topic: 'password.expired', on, who, expired: old },
+          in: ['PasswordExpired'],
+        });
+      }
       return {
         objects: {
           items: [
@@ -56,7 +63,11 @@ export const commands: Command[] = [
               Name: account.name,
               ObjectClass: 'user',
               ObjectGUID: '4b7e0f52-9c1d-4d0e-8a36-2f5b71c08e94',
+              ...(wants('passwordexpired') && { PasswordExpired: bool(old) }),
               ...(dated && { PasswordLastSet: when(changed) }),
+              ...(wants('passwordneverexpires') && {
+                PasswordNeverExpires: bool(!!account.forever),
+              }),
               SamAccountName: who,
               SID: sidOf(who),
               Surname: '',
@@ -164,7 +175,7 @@ export const commands: Command[] = [
               LockoutDuration: '08:00:00',
               LockoutObservationWindow: `00:${String(minutes).padStart(2, '0')}:00`,
               LockoutThreshold: String(threshold),
-              MaxPasswordAge: '120.00:00:00',
+              MaxPasswordAge: `${LONGEST}.00:00:00`,
               MinPasswordAge: '1.00:00:00',
               MinPasswordLength: '14',
               objectClass: '{domainDNS}',

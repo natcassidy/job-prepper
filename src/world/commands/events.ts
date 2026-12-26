@@ -18,10 +18,10 @@ export const commands: Command[] = [
       { name: 'FilterHashtable' },
     ],
     errorId: 'Microsoft.PowerShell.Commands.GetWinEventCommand',
-    run: ({ world, on, line, get }) => {
+    run: ({ world, on, line, get, all }) => {
       const table = hashtable(get('FilterHashtable') ?? '');
-      const log = get('LogName') ?? table.logname;
-      const from = get('ProviderName') ?? table.providername;
+      const log = get('LogName') ? all('LogName').join(',') : table.logname;
+      const from = get('ProviderName') ? all('ProviderName').join(',') : table.providername;
       if (!log && !from) {
         return {
           text: '',
@@ -29,7 +29,7 @@ export const commands: Command[] = [
         };
       }
       const wanted = (value: string, asked: string | undefined) =>
-        !asked || value.toLowerCase() === asked.toLowerCase();
+        !asked || asked.toLowerCase().split(',').includes(value.toLowerCase());
       const found = eventsOn(world, on)
         .filter(
           (each) =>
@@ -76,11 +76,14 @@ export const commands: Command[] = [
 
 /** The names and values in @{LogName='Security'; Id=4740}, in lower case. */
 function hashtable(typed: string): Record<string, string | undefined> {
-  const pairs = [...typed.matchAll(/([A-Za-z]+)\s*=\s*('[^']*'|"[^"]*"|[^;}]+)/g)];
+  const pairs = [...typed.matchAll(/([A-Za-z]+)\s*=\s*([^;}]+)/g)];
   return Object.fromEntries(
     pairs.map(([, name = '', value = '']) => [
       name.toLowerCase(),
-      value.replace(/^['"]|['"]$/g, '').replace(/\s/g, ''),
+      value
+        .split(',')
+        .map((each) => each.trim().replace(/^['"]|['"]$/g, ''))
+        .join(','),
     ]),
   );
 }

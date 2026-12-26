@@ -74,8 +74,12 @@ function afterNaming(ticket: Ticket, run: Run): Next {
   const [fix] = left[0] ?? [];
   if (fix) return { move: 'fix', fix };
 
-  // Every part of the solution is in, so something else that was changed is in the way.
+  // Every part of the solution is in. A restart may have come too early to count.
   const solution = causeOf(ticket, run.cause).solvedBy.flat();
+  const redo = ticket.fixes.find(({ id, again }) => again && solution.includes(id));
+  if (redo && inPlace.at(-1) !== redo.id) return { move: 'fix', fix: redo.id };
+
+  // Or something else that was changed is in the way.
   const extra = run.fixes.findLast((each) => !each.fix || !solution.includes(each.fix));
   if (extra) return { move: 'undo', entry: extra.entry, ...(extra.fix && { fix: extra.fix }) };
   return { move: 'prove', goal: Math.max(0, states.indexOf('failing')) };

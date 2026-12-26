@@ -75,7 +75,8 @@ export function listener(world: World, ip: string, port: number): Listener | und
   if (server?.database?.using === port && server.services?.[DATABASE] === 'Running') {
     return { ip, port, label: 'Database' };
   }
-  return world.listeners?.find((entry) => entry.ip === ip && entry.port === port);
+  const found = world.listeners?.find((entry) => entry.ip === ip && entry.port === port);
+  return found?.service && server?.services?.[found.service] !== 'Running' ? undefined : found;
 }
 
 /** SQL Server's service, when a computer has only one of them. */

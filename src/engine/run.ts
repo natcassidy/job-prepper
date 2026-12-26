@@ -394,7 +394,8 @@ export function stillNeeds(ticket: Ticket, run: Run, proof: string[]): string[] 
 
 function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
   const chosen = ticket.fixes.find((each) => each.id === event.fix);
-  if (!chosen || run.fixes.some((each) => each.fix === chosen.id)) return run;
+  if (!chosen) return run;
+  if (!chosen.again && run.fixes.some((each) => each.fix === chosen.id)) return run;
   if (!run.named) return add(run, event, { is: 'locked' });
 
   let world = run.world;

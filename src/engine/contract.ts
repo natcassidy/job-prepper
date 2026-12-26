@@ -136,8 +136,8 @@ export interface Machine {
   handIn?: HandIn; // a web site that people send files to
   updates?: Update[]; // newest first
   restarted?: string; // when it last started
-  runsAs?: Record<string, { who: string; since: string }>; // a service's own account, and when the password it was given was set
-  starts?: { at: string; service: string; failed?: StartFailure }[]; // each time a service was started, newest first
+  runsAs?: Record<string, { who: string; since: string }>; // a service's own account, and when it was last given a password
+  starts?: Started[]; // each time a service was started, newest first
 }
 
 /** A drive, in GB. `other` is everything on it that no folder here accounts for. */
@@ -176,17 +176,25 @@ export interface HandIn {
 
 /** Something that was installed. */
 export interface Update {
-  id: string; // 'KB5990412', or a program's name
+  id: string; // 'KB5990117'. Every number here is made up
   title: string;
   at: string;
-  pack?: string; // what DISM calls it
+  pack: string; // what DISM calls it
   unfinished?: boolean; // it needs a restart to finish
   leaving?: boolean; // it's been taken off, and goes at the next restart
   breaks?: string; // a service that can't run with it in place
 }
 
-/** Why a service didn't start: its account, a component that's half replaced, or a crash. */
-export type StartFailure = 'expired' | 'wrong password' | 'half installed' | 'crash';
+/** A time that a service was started, and what came of it. */
+export interface Started {
+  at: string;
+  service: string;
+  failed?: StartFailure;
+  with?: string; // the newest update that was in place
+}
+
+/** Why a service didn't start: its account, a restart that Windows is waiting for, or a crash. */
+export type StartFailure = 'expired' | 'wrong password' | 'waiting' | 'crash';
 
 /** Someone's account in the domain. */
 export interface Account {
@@ -352,6 +360,7 @@ export interface Fix {
   risk: string; // what else this could affect
   undo: string; // how to back out
   half?: string; // what's still wrong when only the first of its commands have been typed
+  again?: true; // it can be done more than once, such as a restart
   harm?: string; // set when a careful analyst wouldn't do this, and says why
 }
 

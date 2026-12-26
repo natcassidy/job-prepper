@@ -567,6 +567,81 @@ export const ticket: Ticket = {
     documents: { 'change list': { title: 'Change list', rows: [] } },
   },
 
+  lab: {
+    title: 'Get a folder back, and see what’s missing',
+    about:
+      'You delete a folder and bring it back from a snapshot. The part to notice is the change that doesn’t come back with it.',
+    minutes: 20,
+    tried: false,
+    needs: [
+      'A Windows Server virtual machine that isn’t used for anything else',
+      'An administrator account on it',
+    ],
+    setUp: [
+      {
+        do: 'Open Windows PowerShell as administrator. Make a folder with one file in it.',
+        type: [
+          'New-Item "C:\\Lab\\First Aid" -ItemType Directory',
+          'Set-Content "C:\\Lab\\First Aid\\Notes.txt" "Monday"',
+        ],
+      },
+      {
+        do: 'Take a snapshot. In File Explorer, right-click Local Disk (C:) and choose Properties, then the Shadow Copies tab. Choose C:\\ and press Create Now.',
+        expect: 'Today’s date and the time, in the list at the bottom.',
+      },
+      {
+        do: 'Work on. This change comes after the snapshot.',
+        type: ['Set-Content "C:\\Lab\\First Aid\\Notes.txt" "Tuesday"'],
+      },
+    ],
+    breakIt: [
+      {
+        do: 'Open the folder the way other people do, over the network, even though it’s the same computer. In File Explorer’s address bar, type this. Then delete the First Aid folder there.',
+        type: ['\\\\localhost\\C$\\Lab'],
+        expect:
+          'Windows asks whether you’re sure that you want to delete it permanently. Look in the Recycle Bin afterwards: it isn’t there.',
+      },
+    ],
+    findIt: [
+      {
+        do: 'First make sure that it’s gone, and not only moved.',
+        type: ['Get-ChildItem C:\\Lab -Recurse -Directory -Filter "First Aid"'],
+        expect: 'Nothing, so it’s gone.',
+      },
+      {
+        do: 'See which snapshots there are.',
+        type: ['vssadmin list shadows /for=C:'],
+        expect: 'One, with the time it was made.',
+      },
+      {
+        do: 'In File Explorer, right-click C:\\Lab and choose Properties, then Previous Versions. Pick the snapshot and press Open, not Restore.',
+        expect:
+          'The folder as it was. Restore would put back everything in Lab, not just this one.',
+      },
+    ],
+    putItBack: [
+      {
+        do: 'Make a folder to restore to. Then copy First Aid from the window with the snapshot into it, and read the file.',
+        type: [
+          'New-Item C:\\Restored -ItemType Directory',
+          'Get-Content "C:\\Restored\\First Aid\\Notes.txt"',
+        ],
+        expect: 'Monday. Tuesday’s change isn’t in it. That’s the sentence you’d owe the caller.',
+      },
+      {
+        do: 'Now that you know what you have, move it to its place.',
+        type: ['Move-Item "C:\\Restored\\First Aid" C:\\Lab'],
+      },
+      {
+        do: 'Clean up. The first command deletes the oldest snapshot of C:, which is yours if there was only one.',
+        type: [
+          'vssadmin delete shadows /for=C: /oldest',
+          'Remove-Item C:\\Lab, C:\\Restored -Recurse',
+        ],
+      },
+    ],
+  },
+
   goal: [
     {
       label: 'Have Priya open the folder',

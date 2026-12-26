@@ -1,4 +1,4 @@
-import type { Machine, World } from '../engine/contract';
+import type { Account, Machine, World } from '../engine/contract';
 
 /**
  * Signing in to a computer that belongs to the centre. The message on the screen, the tests and the
@@ -10,15 +10,25 @@ export function plugged(world: World, machine: Machine): boolean {
   return !machine.socket || !!world.sockets?.[machine.socket]?.live;
 }
 
-/** The domain controller, which knows everyone's account. */
 /** The number Windows knows someone by. The same person always has the same one. */
 export function sidOf(who: string): string {
   const own = [...who].reduce((sum, letter) => sum + letter.charCodeAt(0), 1100);
   return `S-1-5-21-2071553389-1463029873-804410526-${own}`;
 }
 
+/** The domain controller, which knows everyone's account. */
 export function controller(world: World): Machine | undefined {
   return Object.values(world.machines ?? {}).find((each) => each.accounts);
+}
+
+/** How many days the domain lets a password live. */
+export const LONGEST = 120;
+
+/** True when an account's password is too old. It stops working at its next sign-in, not before. */
+export function expired(world: World, account: Account): boolean {
+  const [set] = account.passwords ?? [];
+  if (!set || account.forever) return false;
+  return (Date.parse(`${world.now}Z`) - Date.parse(`${set}Z`)) / 86_400_000 >= LONGEST;
 }
 
 /** True when a computer can get to the domain controller. */

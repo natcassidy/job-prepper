@@ -375,7 +375,7 @@ function Held() {
 /** One possible change. Its name first: opening it shows exactly what it would do. */
 function Card({ fix }: { fix: FixCard }) {
   const { run, send, next } = usePlaying();
-  const placed = run.fixes.find((each) => each.fix === fix.id);
+  const placed = run.fixes.findLast((each) => each.fix === fix.id);
   const isNext = next?.move === 'fix' && next.fix === fix.id;
   const mustGo = next?.move === 'undo' && next.entry === placed?.entry;
   const [open, setOpen] = useState(false);
@@ -389,7 +389,7 @@ function Card({ fix }: { fix: FixCard }) {
           {fix.label}
           {placed && (
             <span className={styles.placed}>
-              {idle(run, placed) ? 'Done, and it changed nothing' : 'In place'}
+              {idle(run, placed) ? 'Done, and it changed nothing' : fix.again ? 'Done' : 'In place'}
             </span>
           )}
         </button>
@@ -416,29 +416,32 @@ function Card({ fix }: { fix: FixCard }) {
               <b>This can’t stay.</b> {fix.harm}
             </p>
           )}
-          {placed ? (
-            <button
-              type="button"
-              className={mustGo ? parts.mainButton : parts.button}
-              aria-label={`Undo: ${fix.label}`}
-              onClick={() => send({ do: 'undo', entry: placed.entry }, 'reply')}
-            >
-              Undo
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={isNext ? parts.mainButton : parts.button}
-              aria-label={`Do it: ${fix.label}`}
-              onClick={() => {
-                setOpen(false);
-                send({ do: 'fix', fix: fix.id }, 'output');
-              }}
-            >
-              Do it
-              <Cost actions={fix.actions} />
-            </button>
-          )}
+          <div className={parts.row}>
+            {(!placed || fix.again) && (
+              <button
+                type="button"
+                className={isNext ? parts.mainButton : parts.button}
+                aria-label={`${placed ? 'Do it again' : 'Do it'}: ${fix.label}`}
+                onClick={() => {
+                  setOpen(false);
+                  send({ do: 'fix', fix: fix.id }, 'output');
+                }}
+              >
+                {placed ? 'Do it again' : 'Do it'}
+                <Cost actions={fix.actions} />
+              </button>
+            )}
+            {placed && (
+              <button
+                type="button"
+                className={mustGo ? parts.mainButton : parts.button}
+                aria-label={`Undo: ${fix.label}`}
+                onClick={() => send({ do: 'undo', entry: placed.entry }, 'reply')}
+              >
+                Undo
+              </button>
+            )}
+          </div>
         </div>
       )}
     </li>

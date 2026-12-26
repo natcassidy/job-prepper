@@ -13,6 +13,7 @@ const windows: Record<string, string> = {
   'mail log': 'The mail server’s own log',
   'sign-in rules': 'Local Security Policy',
   'network socket': 'Its network cable',
+  service: 'Services: the app’s own service',
   'folder sizes': 'File Explorer: what’s using the space',
   'folder limits': 'File Server Resource Manager',
   'upload settings': 'IIS Manager: the site’s upload limit',

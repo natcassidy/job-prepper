@@ -15,6 +15,7 @@ import {
   parent,
   within,
 } from '../storage';
+import { PENDING, waiting } from '../updates';
 import { listStore, storePaths } from './certificates';
 
 const learn = 'https://learn.microsoft.com/powershell/module/microsoft.powershell.management';
@@ -124,15 +125,28 @@ export const commands: Command[] = [
   },
   {
     name: 'Test-Path',
-    summary: 'See whether a folder is there, on this computer or on another one',
+    summary: 'See whether something is there: a folder, or a key in the registry',
     example: 'Test-Path \\\\files01\\Courses',
     source: `${learn}/test-path`,
     params: [{ name: 'Path', position: 0, aliases: ['LiteralPath'] }],
-    paths: foldersOn,
+    paths: (world, on) => [
+      ...(world.machines?.[on]?.updates ? [PENDING] : []),
+      ...foldersOn(world, on),
+    ],
     errorId: 'Microsoft.PowerShell.Commands.TestPathCommand',
-    run: ({ world, on, get }) => {
+    run: ({ world, on, machine, get }) => {
       const typed = get('Path');
       if (!typed) return { text: '', note: 'Say which folder to look for.' };
+      if (/^hk/i.test(typed)) {
+        if (typed.toLowerCase() !== PENDING.toLowerCase()) {
+          return { text: '', note: `This console knows one key in the registry: ${PENDING}` };
+        }
+        const pending = waiting(machine).length > 0;
+        return {
+          text: pending ? 'True' : 'False',
+          observed: [{ topic: 'restart.pending', on, pending }],
+        };
+      }
       const place = follow(world, on, typed);
       const there = !!place && place !== 'no server' && !!inside(world, place);
       const server = /^\\\\([^\\]+)/

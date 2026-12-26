@@ -667,6 +667,95 @@ export const ticket: Ticket = {
     documents: { 'change list': { title: 'Change list', rows: [] } },
   },
 
+  lab: {
+    title: 'Two ways to run out of space',
+    about:
+      'A folder that’s reached its limit and a drive that’s full give the same message. You make both on one server, and tell them apart.',
+    minutes: 25,
+    tried: false,
+    needs: [
+      'A Windows Server virtual machine that isn’t used for anything else, with 2 GB free on C:',
+      'An administrator account on it',
+    ],
+    setUp: [
+      {
+        do: 'Open Windows PowerShell as administrator. Add File Server Resource Manager, and make a folder to work in.',
+        type: [
+          'Install-WindowsFeature FS-Resource-Manager -IncludeManagementTools',
+          'New-Item C:\\Lab\\Uploads -ItemType Directory',
+        ],
+        expect: 'Success says True.',
+      },
+    ],
+    breakIt: [
+      {
+        do: 'First: let the folder hold 100 MB at most.',
+        type: ['New-FsrmQuota -Path C:\\Lab\\Uploads -Size 100MB'],
+      },
+      {
+        do: 'Second: make a drive of only 200 MB, and nearly fill it. The first command opens DiskPart, which has a prompt of its own. Type the next five there, then exit.',
+        type: [
+          'diskpart',
+          'create vdisk file=C:\\Lab\\small.vhdx maximum=200',
+          'attach vdisk',
+          'create partition primary',
+          'format fs=ntfs quick label=Small',
+          'assign letter=T',
+          'exit',
+          'fsutil file createnew T:\\filler.bin 160000000',
+        ],
+        expect: 'A drive called Small (T:) in File Explorer, with little room left.',
+      },
+    ],
+    findIt: [
+      {
+        do: 'Try to put a 150 MB file in each place.',
+        type: [
+          'fsutil file createnew C:\\Lab\\Uploads\\big.bin 150000000',
+          'fsutil file createnew T:\\big.bin 150000000',
+        ],
+        expect: 'Both fail, and both say that there isn’t enough space on the disk.',
+      },
+      {
+        do: 'Look at the drives. Which of the two messages is true of its drive?',
+        type: ['Get-Volume'],
+        expect: 'T: really is almost full. C: has plenty, so something else said no.',
+      },
+      {
+        do: 'Look for a limit on the folder.',
+        type: ['Get-FsrmQuota | Format-List Path, Size, Usage, SoftLimit'],
+        expect:
+          'C:\\Lab\\Uploads, with a Size of 104857600 bytes, which is 100 MB. SoftLimit is False, so it stops people and doesn’t only warn.',
+      },
+      {
+        do: 'Now do the everyday version: find what’s using the space in a folder, biggest first.',
+        type: [
+          'Get-ChildItem C:\\Lab -Recurse -File | Sort-Object Length -Descending | Select-Object -First 5 Length, FullName',
+        ],
+        expect: 'small.vhdx is on top. It’s the file that the drive T: lives in.',
+      },
+    ],
+    putItBack: [
+      {
+        do: 'Remove the limit, and see that the first file goes in now.',
+        type: [
+          'Remove-FsrmQuota -Path C:\\Lab\\Uploads',
+          'fsutil file createnew C:\\Lab\\Uploads\\big.bin 150000000',
+        ],
+      },
+      {
+        do: 'Take the small drive away. Again, the middle three go in DiskPart.',
+        type: [
+          'diskpart',
+          'select vdisk file=C:\\Lab\\small.vhdx',
+          'detach vdisk',
+          'exit',
+          'Remove-Item C:\\Lab -Recurse',
+        ],
+      },
+    ],
+  },
+
   goal: [
     {
       label: 'Have Dana hand in a test file for Welding',
