@@ -22,7 +22,8 @@ const sentence = (line: string) =>
 export function lines(text: string, help = false): Printed[] {
   const found: Printed[] = [];
   for (const line of text.split('\n')) {
-    const label = (help ? /^\S+ {2,}/ : named).exec(line)?.[0];
+    // Help about one command is set in from the edge, and wraps there.
+    const label = (help ? /^\S+ {2,}|^ {4}(?=\S)/ : named).exec(line)?.[0];
     const above = found.at(-1);
     if (label) found.push({ text: line, under: label.length });
     else if (above?.under && line.trim() && line.startsWith(' '.repeat(above.under))) {

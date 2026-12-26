@@ -44,7 +44,7 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   await expect(page.getByText('The class can start, with 8 minutes to spare.')).toBeVisible();
   await look('fixed');
   await press('Close the ticket');
-  await expect(page.getByText('Check what failed at the start')).toBeVisible();
+  await expect(page.getByText('Before you close the ticket, see it work')).toBeVisible();
   await press('Look at the big screen with Priya');
   await press('Close the ticket');
   await writeUp(page);

@@ -1,7 +1,7 @@
 import type { Step, StepState } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
-import { partOf } from '../../world/room';
+import { partOf } from '../../world/classroom';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
@@ -11,6 +11,7 @@ import { Cost } from './Cost';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
+import { guide } from './guide';
 import { Places } from './Places';
 import { Controls, Room } from './Room';
 import styles from './ticket.module.css';
@@ -158,6 +159,9 @@ function Judge({ step: at }: { step: Step }) {
   // In the Guided round there's only ever one suggestion on screen.
   const settles = next?.move === 'check' && next.step === step ? next.check : refused?.try;
 
+  // The next move is drawn elsewhere on the screen. Someone who can't see it change hears it here.
+  const onward = last?.event.do === 'mark' && last.reply.is === 'marked' && next;
+
   const choice = (as: StepState, label: string) => {
     const isNext = next?.move === 'mark' && next.step === step && next.as === as;
     const on = marked === as;
@@ -184,6 +188,7 @@ function Judge({ step: at }: { step: Step }) {
         {choice('broken', 'Broken')}
       </div>
       <p className={styles.reply} role="status">
+        {onward && <span className={parts.hidden}>Next: {guide(ticket, run, onward)?.does}</span>}
         {refused && (
           <>
             <b>What tells you that?</b>{' '}

@@ -89,6 +89,7 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
 | Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70. Elena's own is .93 when she brings it in |
 | Room 12 | 10.20.12.x | Teaching PC `RM12-TEACH` .5, student PCs from `RM12-01` .20. Its cable belongs in socket 12-03 |
+| Sound in Room 12 | None | A clip-on mic, its receiver, a mixer and two speakers. A laptop knows the lot as `Room 12 (USB)`. The mixer has a row TO SPEAKERS and a row TO LAPTOP, and cancels echo, so the call app doesn't |
 
 **Certificates:** `Centre CA` is the root. It signs `Centre Issuing CA`, which signs the learning site's certificate. The VPN server's comes straight from the root. A computer in the domain has both. Both are in `src/world/centre.ts`.
 

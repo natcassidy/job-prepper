@@ -289,7 +289,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
         about: `Windows keeps a copy at seven and at noon on weekdays, until it runs out of room for them. The oldest goes first.`,
         rows: taken.map((at) => ({
           name: day(at),
-          says: `${last(lost)}: ${has(at) ? 'in it' : 'not in it'}`,
+          says: `${last(lost)}: ${has(at) ? 'in its place' : 'not in its place'}`,
         })),
       },
       observed: [
@@ -320,7 +320,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
         }`,
         rows: kept.slice(0, 5).map((at) => ({
           name: day(at),
-          says: `${last(lost)}: ${has(at) ? 'in it' : 'not in it'}`,
+          says: `${last(lost)}: ${has(at) ? 'in its place' : 'not in its place'}`,
         })),
       },
       observed: [

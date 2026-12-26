@@ -3,6 +3,7 @@ export interface Term {
   name: string; // as shown at the top of the definition
   words: string[]; // how it appears in sentences. Matched as whole words, in this case
   means: string;
+  unless?: string; // what follows the word when it means something else: 'listening' to a microphone
 }
 
 // Each file adds its own terms, so a new ticket never means editing a shared list.
@@ -25,6 +26,7 @@ export function findTerms(text: string): (string | { word: string; term: Term })
     const [word] = match;
     const term = byWord.get(word);
     if (!term || met.has(term)) continue;
+    if (term.unless && text.startsWith(term.unless, match.index + word.length)) continue;
     met.add(term);
     if (match.index > end) parts.push(text.slice(end, match.index));
     parts.push({ word, term });

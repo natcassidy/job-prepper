@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { Cause, Ticket } from '../../engine/contract';
 import type { Next } from '../../engine/moves';
 import type { Event, Run } from '../../engine/run';
-import type { Part } from '../../world/room';
+import type { Part } from '../../world/classroom';
 
 /** Where focus goes next. Whatever should take it carries the same name in `data-focus`. */
 export type Focus = 'panel' | 'answer' | 'output' | 'reply' | 'console' | 'help';

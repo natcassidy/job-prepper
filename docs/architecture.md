@@ -29,7 +29,9 @@ src/
     storage.ts     Drives, folders, limits, and the copies kept of them
     updates.ts     Updates, and what a restart finishes
     centre.ts      What every ticket knows about the centre, such as who issues its certificates
-    room.ts        The classroom: what's on the big screen, and every control
+    room.ts        The classroom's picture: what's on the big screen, and every control
+    sound.ts       The classroom's sound: who hears whom, and every control
+    classroom.ts   Picks between the two
     powershell/    Reading a line, matching parameters, laying out output and errors
     commands/      One file per command family: dns, network, certificates, ...
     things/        Browsers, documents, settings, classroom equipment
@@ -117,10 +119,12 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 
 ## The room
 
-- `world/room.ts` works out what's on the big screen from the state of every part, and lists the controls. `world/things/room.ts` says what each control shows, what it changes and how long it takes.
+- There are two drawings of Room 12: one for the picture, one for the sound. A ticket has `room` or `sound` in its world, and `world/classroom.ts` picks between them.
+- `world/room.ts` works out what's on the big screen from the state of every part, and lists the controls. `world/things/room.ts` says what each control shows, what it changes and how long it takes. `world/sound.ts` and `world/things/sound.ts` do the same for a voice going out to the call, and the students' own coming back.
+- No sound is ever played. Meters say in words whether they move, and people say what they hear.
 - Something that's tried and put back is a look. It returns how the room was meanwhile, and the drawing shows that with the result.
 - Setting something to what it already was changes nothing and says so, which teaches the same as looking.
-- To add a part, such as a mixer: add it to `VideoRoom` and `partNames`, give it controls, then give it a place and a drawing in `ui/ticket/Room.tsx` and its stylesheet.
+- To add a part: add it to `VideoRoom` or `SoundRoom` and its `partNames`, give it controls, then give it a place in `ui/ticket/Room.module.css` and a drawing in `videoDrawing.tsx` or `soundDrawing.tsx`.
 
 ## Labs
 

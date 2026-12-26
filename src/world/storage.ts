@@ -91,14 +91,18 @@ export function allFolders(world: World, machine: Machine): Folder[] {
     if (!source || !root) return [];
     return nights.flatMap((at) => {
       const night = `${root}\\${key}\\${dayOf(at)}`;
+      const made = { path: night, files: [], since: at };
       return source.handIn
         ? [{ path: night, files: [{ name: 'learning.zip', gb: siteSize(source), changed: at }] }]
-        : Object.entries(source.shares ?? {}).flatMap(([share, shared]) =>
-            foldersAt(source, shared, at).map((folder) => ({
-              ...folder,
-              path: `${night}\\${share}${folder.path.slice(shared.length)}`,
-            })),
-          );
+        : [
+            made,
+            ...Object.entries(source.shares ?? {}).flatMap(([share, shared]) =>
+              foldersAt(source, shared, at).map((folder) => ({
+                ...folder,
+                path: `${night}\\${share}${folder.path.slice(shared.length)}`,
+              })),
+            ),
+          ];
     });
   });
   return [...(machine.folders ?? []), ...backups];
@@ -160,14 +164,17 @@ export function inside(world: World, { machine, path }: Place): Inside | undefin
   };
 }
 
-/** When anything in a folder last changed. */
+/** When anything in a folder last changed. A night's backup has the time it was made. */
 export function newest(folders: Folder[], path: string): string {
+  const made = folders.find((each) => isAt(each.path, path) && each.files.length === 0)?.since;
   return (
+    made ??
     folders
       .filter((each) => within(each.path, path))
       .flatMap(({ files }) => files.map(({ changed }) => changed))
       .sort()
-      .at(-1) ?? ''
+      .at(-1) ??
+    ''
   );
 }
 

@@ -33,6 +33,7 @@ export const ticket: Ticket = {
       { topic: 'room.tried', works: true },
       { topic: 'room.picture', ok: true },
     ],
+    first: 'Get something on the big screen first',
     ways: ['spare', 'room-pc'],
     started: 'That’ll get us started, thank you. You carry on, I’ll look after the class.',
     late: 'I’ll have to start without it. Keep going, I can talk for a while.',

@@ -319,5 +319,59 @@
       "title": "Get a folder back, and see what’s missing",
       "minutes": 20
     }
+  },
+  {
+    "id": "echo",
+    "number": 11,
+    "title": "Remote students hear themselves",
+    "group": "classroom",
+    "skills": [
+      "Classroom audio"
+    ],
+    "caller": {
+      "name": "Dana",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "second-laptop",
+        "round": "guided"
+      },
+      {
+        "id": "laptop-mic",
+        "round": "hints"
+      },
+      {
+        "id": "sent-back",
+        "round": "solo"
+      }
+    ]
+  },
+  {
+    "id": "silent-mic",
+    "number": 12,
+    "title": "Remote students can’t hear me",
+    "group": "classroom",
+    "skills": [
+      "Classroom audio"
+    ],
+    "caller": {
+      "name": "Marcus",
+      "role": "Course coordinator"
+    },
+    "causes": [
+      {
+        "id": "wrong-mic",
+        "round": "guided"
+      },
+      {
+        "id": "send-down",
+        "round": "hints"
+      },
+      {
+        "id": "flat-battery",
+        "round": "solo"
+      }
+    ]
   }
 ]

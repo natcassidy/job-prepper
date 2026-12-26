@@ -16,6 +16,7 @@ export const terms: Term[] = [
   {
     name: 'Listening',
     words: ['listening', 'listens'],
+    unless: ' to ',
     means:
       'A program is listening when it has claimed a port and answers what arrives there. If nothing is listening on a port, nothing answers.',
   },

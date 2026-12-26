@@ -233,6 +233,8 @@ export const commands: Command[] = [
         const name = Object.keys(machine.tasks ?? {}).find(
           (each) => each.toLowerCase() === get('TaskName')?.toLowerCase(),
         );
+        if (!get('TaskName'))
+          return { text: '', note: 'Say which job. Get-ScheduledTask lists them.' };
         if (!name) return { text: '', note: 'There’s no job with that name.' };
         return {
           text: '',

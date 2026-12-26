@@ -98,7 +98,7 @@ export type Reply =
   | { is: 'locked' }
   // the ticket's own fix it turned out to be, or the one it's part of the way through
   | { is: 'fixed'; fresh: string[]; as?: string; half?: string }
-  | { is: 'undone'; forGood?: true }
+  | { is: 'undone'; forGood?: true; lost?: string } // a later fix that was made from this one, and went with it
   | { is: 'hinted'; level: Level; says: string }
   | { is: 'showing' }
   | { is: 'not-proven' }
@@ -363,7 +363,21 @@ function name(ticket: Ticket, run: Run, event: Of<'name'>): Run {
       ...(settles && { try: settles }),
     });
   }
-  return { ...add({ ...run, named: { proof } }, event, { is: 'named' }), stage: 'fix' };
+  const marks = settleMarks(ticket, run, cause.breaks);
+  return { ...add({ ...run, marks, named: { proof } }, event, { is: 'named' }), stage: 'fix' };
+}
+
+/** Once the cause is proven, only its own step is broken. Any other that was marked so goes by the notes. */
+function settleMarks(ticket: Ticket, run: Run, breaks: string): Run['marks'] {
+  const works = (step: string) =>
+    known(run).some((id) => {
+      const { shows } = fact(ticket, id);
+      return shows?.step === step && shows.state === 'working';
+    });
+  const others = Object.entries(run.marks)
+    .filter(([step, as]) => step !== breaks && (as === 'working' || works(step)))
+    .map(([step]) => [step, 'working'] as const);
+  return { ...Object.fromEntries(others), [breaks]: 'broken' };
 }
 
 /** The notes picked when the cause was named: the ones that proved it, and the ones that only fit. */
@@ -404,8 +418,11 @@ export function stillNeeds(ticket: Ticket, run: Run, proof: string[]): string[] 
 function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
   const chosen = ticket.fixes.find((each) => each.id === event.fix);
   if (!chosen) return run;
-  // One that did nothing can be tried again, once whatever was in its way is gone.
-  const placed = run.fixes.some((each) => each.fix === chosen.id && !idle(run, each));
+  // One that did nothing can be tried again, once whatever was in its way is gone. So can one that
+  // a later change replaced.
+  const placed = run.fixes.some(
+    (each) => each.fix === chosen.id && !idle(run, each) && !replaced(run, each),
+  );
   if (placed && !chosen.again) return run;
   if (!run.named) return add(run, event, { is: 'locked' });
 
@@ -434,8 +451,14 @@ function undo(ticket: Ticket, run: Run, event: Of<'undo'>): Run {
   if (at < 0) return run;
   const { world, fixes } = without(run.fixes, at);
   const { forGood } = ticket.fixes.find(({ id }) => id === run.fixes[at]?.fix) ?? {};
-  const next = add({ ...run, world }, event, { is: 'undone', ...(forGood && { forGood }) });
-  return { ...next, changedAt: next.log.length, fixes };
+  // A later change can have been made from this one, such as a copy of a copy.
+  const after = { ...run, world, fixes };
+  const lost = run.fixes
+    .slice(at + 1)
+    .find((each, i) => !idle(run, each) && idle(after, fixes[at + i] as Applied))?.fix;
+  const reply: Reply = { is: 'undone', ...(forGood && { forGood }), ...(lost && { lost }) };
+  const next = add(after, event, reply);
+  return { ...next, changedAt: next.log.length };
 }
 
 /** Goes back to the world before one change, then makes the later ones again. */
@@ -613,7 +636,7 @@ export function goals(ticket: Ticket, run: Run): GoalState[] {
 export function unwanted(ticket: Ticket, run: Run) {
   const { notYet = [] } = causeOf(ticket, run.cause);
   for (const change of run.fixes) {
-    if (idle(run, change)) continue;
+    if (idle(run, change) || replaced(run, change)) continue;
     const fix = meant(ticket, change);
     const says =
       (change.fix && fix?.harm) || notYet.find((each) => each.undo && each.after === fix?.id)?.says;
@@ -673,6 +696,31 @@ export function stepState(ticket: Ticket, run: Run, step: string): StepState | '
 export function idle(run: Run, change: Applied): boolean {
   const next = run.fixes[run.fixes.indexOf(change) + 1];
   return same(unlogged(change.before), unlogged(next?.before ?? run.world));
+}
+
+/** True when later changes set the same controls to something else, so nothing of this one is left. */
+export function replaced(run: Run, change: Applied): boolean {
+  const later = run.fixes.slice(run.fixes.indexOf(change) + 1).flatMap(({ actions }) => actions);
+  return change.actions.every((one) => {
+    if (one.do !== 'set') return false;
+    const last = later.findLast(
+      (each) => each.do === 'set' && each.thing === one.thing && each.control === one.control,
+    );
+    return last?.do === 'set' && last.to !== one.to;
+  });
+}
+
+/** True when a goal passed before the last change, so it has to be looked at again. */
+export function passedBefore(ticket: Ticket, run: Run): boolean {
+  return ticket.goal.some(({ expect }) =>
+    run.log
+      .slice(0, run.changedAt)
+      .some(
+        ({ event, shown }) =>
+          event.do === 'act' &&
+          shown.some((one) => one.observed.some((seen) => matches(expect, seen))),
+      ),
+  );
 }
 
 /** A world without its log of services started. One that stopped again has only added a line there. */

@@ -203,6 +203,25 @@ describe('PowerShell', () => {
     expect(shown).not.toContain('Welding');
   });
 
+  it.each([
+    'Get-ChildItem First Aid',
+    'dir D:\\Courses\\First Aid',
+    'robocopy D:\\Restored\\First Aid D:\\Courses\\First Aid /E',
+  ])('says what a space without quotes does: %s', (command) => {
+    const { note, changed } = typed(broken(folder), 'files01', command);
+    expect(note).toContain('needs quotes');
+    expect(changed).toBe(false);
+  });
+
+  it('dates each night’s backup by when it was made', () => {
+    const shown = text(
+      broken(folder, 'deleted-earlier'),
+      'files01',
+      'dir \\\\nas01\\backups\\files01',
+    );
+    expect(shown).toMatch(/2027-10-27 +1:00 AM +2027-10-27/);
+  });
+
   it('asks before it deletes a folder with things in it', () => {
     const world = broken(folder);
     const { changed, note } = typed(world, 'files01', 'Remove-Item "D:\\Courses\\Welding"');
