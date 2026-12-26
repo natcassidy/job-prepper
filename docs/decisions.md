@@ -466,3 +466,35 @@ Session 11. One fact-check of all three, and two blind playtests. Both testers f
 - Two notes that say opposite things can stand side by side, when one is from before a change. They're listed apart (D55).
 - Wide tables in the console scroll sideways on a phone, as in a real one.
 **To undo:** easy, one at a time.
+
+## D60. How a room sounds without a sound
+Session 12. No causes here.
+**Decided:**
+- Nothing is ever played. Meters say in words whether they move, and people say what they hear. So the tickets are the same for someone who can't hear.
+- One function works out who hears what. The meters, the drawing and the people all ask it, so they can't disagree.
+- Room 12 has a second drawing, for sound. The first one, with the projector, is as it was.
+- The mixer has two rows of knobs, TO SPEAKERS and TO LAPTOP, in plain words. The engineers' names for them are in the glossary.
+- The call app is nobody's in particular. It has a list of people and one page of sound settings.
+- The echo ticket's steps are places to look, and each says what has to be true for there to be no echo. The brief had them follow the sound round, which reads oddly for something that shouldn't be there.
+**Instead of:** playing sound as an extra. It would have helped few, and needed recordings.
+**To undo:** easy to add sound later, as long as it isn't the only clue.
+
+## D61. What the checks of tickets 11 and 12 changed everywhere
+Session 12. One fact-check and one blind playtest of both, and a blind replay of ticket 10, which session 11 had promised. Both testers finished every round and named every cause.
+**Decided:**
+- Naming the cause settles the chain: only its own step stays broken. A step that was marked broken by mistake goes by what the notes say.
+- When two changes set the same control, the first says “Replaced by a later change”. Both used to say “In place”. That label is now “Done” everywhere, because “in place” sounded like “back where it belongs”.
+- Undoing a change says when a later one was made from it and went with it. It used to say that the other was still there.
+- Closing too early names the checks that are left. If they passed before the last change, it says to look again.
+- After a change, the drawing of the sound waits until someone has asked the students. It used to give the answer first.
+- A step can count as looked at because of something typed, and not only because of its own checks.
+- After a step is marked, the next move is read out to someone who can't see it appear.
+- A name with a space in it and no quotes gets an answer about the quotes. It's the slip that everybody makes.
+- “Listening” has a definition for programs. It no longer opens on a microphone.
+- Help about one command wraps.
+**Changed in a test:** `room.spec.ts` expects the new words for closing too early. The two sound tests of the browser follow sentences that were reworded.
+**Left, and why:**
+- The last round can be guessed by crossing off. That's D48 again, and the mixed shift is the answer to it.
+- The broken step stays red while a class is running on a stopgap. It *is* still broken.
+- The drawing says “Not looked at” about a part that somebody has only talked about.
+**To undo:** easy, one at a time.
