@@ -6,11 +6,11 @@ import { usePlaying } from './context';
 import { long, short } from './minutes';
 import styles from './ticket.module.css';
 
-/** What something will take off the class clock, on its button. Nothing once the class is going. */
+/** What something will take, on its button. Once the class is going it only matters in a shift. */
 export function Cost({ actions }: { actions: Action[] }) {
-  const { ticket, run } = usePlaying();
+  const { ticket, run, inShift } = usePlaying();
   const clock = time(ticket, run);
-  if (!clock || clock.began) return null;
+  if (!clock || (clock.began && !inShift)) return null;
   let world = run.world;
   let minutes = 0;
   for (const action of actions) {

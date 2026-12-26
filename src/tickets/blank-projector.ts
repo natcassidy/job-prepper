@@ -196,7 +196,7 @@ export const ticket: Ticket = {
 
     {
       id: 'restart-idea',
-      note: 'Nobody has turned the projector off and on yet',
+      note: 'Priya hasn’t tried turning the projector off and on',
       means:
         'Leave it for now. It takes four minutes, and it only helps if the projector is stuck. Look at the quick things first.',
     },
@@ -315,9 +315,11 @@ export const ticket: Ticket = {
     {
       id: 'panel-on-2',
       note: 'The wall panel is on 2, the room’s own PC',
-      means: 'It passes on whatever is plugged into socket 2, and the room’s own PC is asleep.',
+      means:
+        'The panel passes on one socket at a time, and this one belongs to the room’s own PC, which is asleep.',
       highlight: '2 is lit',
-      when: [{ topic: 'room.panel', input: '2' }],
+      when: [{ topic: 'room.panel', input: '2', from: 'room PC' }],
+      shows: { step: 'pass', state: 'broken' },
     },
     {
       id: 'right-input',
@@ -387,6 +389,11 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'room 12',
+    chases: 'Priya here. Everyone’s sitting down. Do I start without my slides?',
+  },
+
   goal: [
     {
       label: 'Look at the big screen with Priya',
@@ -404,6 +411,11 @@ export const ticket: Ticket = {
       breaks: 'pass',
       says: 'I’ve plugged my laptop in and there’s nothing on the projector. People are starting to arrive.',
       thanks: 'There they are. I’d never have looked at the wall.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'Yes, the class before mine. They used the PC that lives in the room, and it was fine when I came in.',
@@ -432,11 +444,8 @@ export const ticket: Ticket = {
         { check: 'panel' },
         { mark: 'pass', as: 'broken' },
       ],
-      provenBy: [['panel-on-2', 'plug-in-1']],
-      doubts: {
-        'panel-on-2': 'Which of the two computers is the panel passing on?',
-        'plug-in-1': 'How do you know the panel isn’t already on the laptop?',
-      },
+      provenBy: [['panel-on-2']],
+      doubts: { 'panel-on-2': 'Which of the two computers is the panel passing on?' },
       notThese: {
         'pc-screen-only': {
           says: 'The laptop is set to Duplicate, so it is sending its picture.',
@@ -474,6 +483,11 @@ export const ticket: Ticket = {
       breaks: 'send',
       says: 'I can see my slides on the laptop, but there’s nothing on the projector. I start at one.',
       thanks: 'That’s it. So it was me all along.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'It was. The person before me had their own laptop on this same cable, and I watched them finish.',
@@ -538,6 +552,11 @@ export const ticket: Ticket = {
       breaks: 'carry',
       says: 'There’s nothing on the projector, and my slides are ready to go. The first few people are here.',
       thanks: 'Lovely, and it’s holding steady this time.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'It was working for me. I had my first slide up a few minutes ago.',

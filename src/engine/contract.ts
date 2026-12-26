@@ -304,7 +304,26 @@ export interface Ticket {
   causes: Cause[]; // three or more
   lab?: Lab; // server tickets: the same fault on a real machine
   goal: Goal[]; // all must pass to close the ticket
+  shift: InShift;
   sources: { title: string; url: string; checks: string }[];
+}
+
+/** What a mixed shift needs to know about a ticket. The learner never reads it in these words. */
+export interface InShift {
+  place: Place;
+  asks?: string; // the question whose answer says how many people it is, or how soon it matters
+  chases: string; // the caller, when nobody has been back to them for a while. It fits all the causes
+  late?: string; // the caller, once `by` has passed. A class clock has its own words for that
+}
+
+/** What a call is about. Two about the same thing never come in together, or they'd contradict. */
+export type Place = 'learning site' | 'room 12' | 'vpn' | 'accounts' | 'attendance' | 'files';
+
+/** Who couldn't work, and how soon that mattered. It can differ from one cause to the next. */
+export interface Stuck {
+  says: string; // for the review: 'Nobody could sign in to the learning site.'
+  many: 'one' | 'some' | 'everyone';
+  by: number; // minutes until it matters. 0 when somebody is stuck already
 }
 
 /** What a call can listen to, and play through. `Headset` is the owner's own. */
@@ -330,6 +349,7 @@ export interface SoundRoom {
 export interface TicketCard
   extends Pick<Ticket, 'id' | 'number' | 'title' | 'group' | 'skills' | 'caller'> {
   causes: Pick<Cause, 'id' | 'round'>[];
+  shift: Pick<InShift, 'place'>;
   lab?: Pick<Lab, 'title' | 'minutes'>;
 }
 
@@ -426,6 +446,7 @@ export interface Cause {
   breaks: string; // step id
   says: string; // the caller's opening words
   thanks: string; // the caller's words when it works again
+  stuck: Stuck; // who couldn't work, for a mixed shift
   answers: Record<string, { says: string; facts?: string[] }>; // by question id
   change: (world: World) => void; // turns a copy of the healthy world into this fault
   path: Move[]; // the worked example. The walkthrough test plays it too.

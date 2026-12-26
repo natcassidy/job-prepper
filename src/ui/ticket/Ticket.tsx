@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ticket as TicketData } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import { next as nextMove } from '../../engine/moves';
@@ -9,7 +9,6 @@ import {
   fits,
   isGuided,
   known,
-  play,
   proven,
   type Run,
   ran,
@@ -19,13 +18,12 @@ import {
   stepState,
 } from '../../engine/run';
 import { nextRun } from '../../progress/schedule';
-import { discard, finish, keep } from '../../progress/store';
 import { type Part, partOf } from '../../world/classroom';
 import { Chain } from '../parts/Chain';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { useMedia } from '../parts/useMedia';
-import { store, useProgress } from '../progress';
+import { useProgress } from '../progress';
 import { useTicket } from '../tickets';
 import { Aside } from './Aside';
 import { Ask } from './Ask';
@@ -34,6 +32,7 @@ import { ClassClock } from './ClassClock';
 import { type Focus, type Playing, PlayingContext } from './context';
 import { Fix } from './Fix';
 import { Help } from './Help';
+import { alone, type Place } from './place';
 import { firstPart, stepWith } from './roomSteps';
 import { Shortcuts } from './Shortcuts';
 import styles from './ticket.module.css';
@@ -49,7 +48,7 @@ const stages: { stage: Stage; label: string }[] = [
 /** The Ticket screen: one run, from the first question to the write-up. */
 export function Ticket({ id }: { id: string }) {
   const ticket = useTicket(id);
-  const { current, runs } = useProgress().saved;
+  const { current, runs, shift } = useProgress().saved;
   const saved = current[ticket.id];
   // A new run is only saved once something has happened in it.
   const [fresh] = useState(() => {
@@ -57,35 +56,59 @@ export function Ticket({ id }: { id: string }) {
     return start(ticket, cause, round, again);
   });
   // One left before the ticket was rewritten is brought up to date, if it can be.
+  const run = useCaughtUp(ticket, saved, alone);
+  if (run === null) return <Rewritten ticket={ticket} place={alone} />;
+  const waits = shift?.calls.some((call) => call.ticket === ticket.id && call.run);
+  return (
+    <Playthrough
+      ticket={ticket}
+      run={run ?? fresh}
+      place={alone}
+      above={
+        waits && (
+          <p>
+            This is a round by itself. {ticket.caller.name}’s call from your shift is kept apart, as
+            you left it. <a href={`#shift/${ticket.id}`}>Go to that one</a>
+          </p>
+        )
+      }
+    />
+  );
+}
+
+/** The saved run, or null when the ticket has changed too much for it. */
+export function useCaughtUp(ticket: TicketData, saved: Run | undefined, place: Place) {
   const run = useMemo(
     () => (!saved || fits(ticket, saved) ? saved : catchUp(ticket, saved)),
     [ticket, saved],
   );
   useEffect(() => {
-    if (run && run !== saved) store.update(keep(run));
-  }, [run, saved]);
-
-  if (run === null) {
-    return (
-      <Page title={ticket.title}>
-        <p className={parts.reading}>
-          This ticket has been rewritten since you left it, so your place in it no longer fits.
-          Everything you’ve finished is still in your Notebook.
-        </p>
-        <button
-          type="button"
-          className={parts.mainButton}
-          onClick={() => store.update(discard(ticket.id))}
-        >
-          Start it again
-        </button>
-      </Page>
-    );
-  }
-  return <Playthrough ticket={ticket} run={run ?? fresh} />;
+    if (run && run !== saved) place.put(run);
+  }, [run, saved, place]);
+  return run;
 }
 
-function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
+export function Rewritten({ ticket, place }: { ticket: TicketData; place: Place }) {
+  return (
+    <Page title={ticket.title}>
+      <p className={parts.reading}>
+        This ticket has been rewritten since you left it, so your place in it no longer fits.
+        Everything you’ve finished is still in your Notebook.
+      </p>
+      <button type="button" className={parts.mainButton} onClick={() => place.drop(ticket.id)}>
+        {place.inShift ? 'Leave this one out' : 'Start it again'}
+      </button>
+    </Page>
+  );
+}
+
+export function Playthrough(props: {
+  ticket: TicketData;
+  run: Run;
+  place: Place;
+  above?: ReactNode; // about the shift, if there is one
+}) {
+  const { ticket, run, place, above } = props;
   const narrow = useMedia('(max-width: 699px)');
   const [view, setView] = useState<number | null>(null);
   const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
@@ -120,11 +143,8 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
       ?.focus({ preventScroll: true });
   }, [narrow]);
 
-  // Read from the store each time, because one click can send two events.
   function send(event: Event, focus?: Focus) {
-    const before = store.get().saved.current[ticket.id] ?? run;
-    const after = play(ticket, before, event);
-    if (after !== before) store.update(keep(after));
+    const { before, after } = place.act(ticket, run, event);
     if (event.do !== 'write') setView(null);
     // A stage that has just been unlocked opens at its top.
     const opened = after.stage !== before.stage || !!after.named !== !!before.named;
@@ -149,6 +169,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
 
   const playing: Playing = {
     ticket,
+    inShift: place.inShift,
     cause: causeOf(ticket, run.cause),
     run,
     send,
@@ -169,14 +190,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
     ask: <Ask />,
     check: <Check />,
     fix: <Fix />,
-    write: (
-      <WriteUp
-        onFinish={() => {
-          store.update(finish(run, new Date().toISOString()));
-          window.location.hash = '#today';
-        }}
-      />
-    ),
+    write: <WriteUp onFinish={() => place.finish(run)} />,
   };
   const work = (
     <section className={styles.panel}>
@@ -232,6 +246,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
           title={ticket.title}
           beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}
         >
+          {above}
           {narrow && (
             <details className={`${styles.fold} ${styles.drawer}`}>
               <summary>

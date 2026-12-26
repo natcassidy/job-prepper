@@ -708,6 +708,13 @@ export const ticket: Ticket = {
     ],
   },
 
+  shift: {
+    place: 'attendance',
+    asks: 'who',
+    chases: 'Marcus here. We’re writing it down on paper, and that’ll do for an hour or so.',
+    late: 'It’s Marcus. Paper won’t do any more. The next groups are here, and I can’t see who’s missing.',
+  },
+
   goal: [
     {
       label: 'Have Marcus open Attendance',
@@ -737,6 +744,11 @@ export const ticket: Ticket = {
       breaks: 'starts',
       says: 'Attendance is down. It was fine when I left. Didn’t you do updates last night?',
       thanks: 'It’s up. So it was the updates. Will it happen again next month?',
+      stuck: {
+        many: 'everyone',
+        by: 100,
+        says: 'Nobody could open Attendance. They could keep it on paper for part of the morning.',
+      },
       answers: {
         when: { says: 'It was on my screen when I left, at five.', facts: ['worked-at-five'] },
         who: everyone,
@@ -812,6 +824,11 @@ export const ticket: Ticket = {
       breaks: 'updates',
       says: 'Attendance won’t open this morning. You did updates last night, didn’t you? It was fine before that.',
       thanks: 'Back already? I’d have guessed you’d need all morning.',
+      stuck: {
+        many: 'everyone',
+        by: 100,
+        says: 'Nobody could open Attendance. They could keep it on paper for part of the morning.',
+      },
       answers: {
         when: { says: 'Yesterday at five, when I left.', facts: ['worked-at-five'] },
         who: everyone,
@@ -891,6 +908,11 @@ export const ticket: Ticket = {
       breaks: 'account',
       says: 'Good morning. Attendance is down, and I know why: your updates last night. Can you take them off?',
       thanks: 'So it wasn’t the updates at all? I’d have bet my lunch on it.',
+      stuck: {
+        many: 'everyone',
+        by: 100,
+        says: 'Nobody could open Attendance. They could keep it on paper for part of the morning.',
+      },
       answers: {
         when: {
           says: 'I looked something up from home at about eleven. It was fine then.',

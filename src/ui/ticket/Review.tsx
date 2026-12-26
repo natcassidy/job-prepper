@@ -9,7 +9,7 @@ import styles from './ticket.module.css';
 
 /** The end of a run: what the learner did, what decided it, and where it went the long way round. */
 export function Review() {
-  const { ticket, run } = usePlaying();
+  const { ticket, run, inShift } = usePlaying();
   const { lines, checks, enough, wrong, time } = review(ticket, run);
   const guided = run.round === 'guided';
   // The Guided round chose the moves, so only what decided it is worth looking back at.
@@ -33,7 +33,14 @@ export function Review() {
           What decided it is marked.
         </p>
       )}
-      {time && <p>{ending(time)}</p>}
+      {time && (
+        <p>
+          {ending(time)}
+          {inShift &&
+            !!run.elsewhere &&
+            ` ${sentence(long(run.elsewhere))} of it went on your other calls.`}
+        </p>
+      )}
       <ol>
         {shown.map((line) => (
           <Moment key={line.entry} line={line} />
@@ -42,6 +49,8 @@ export function Review() {
     </section>
   );
 }
+
+const sentence = (text: string) => `${text[0]?.toUpperCase()}${text.slice(1)}`;
 
 function ending({ left, began }: Time): string {
   if (!began) return '';

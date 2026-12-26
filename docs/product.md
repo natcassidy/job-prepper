@@ -73,7 +73,21 @@ Same screen, two differences.
 
 **Get the class going first. [fixed]** In a server ticket you diagnose, then fix. With a room full of people you restore service first, by any harmless means, and find the cause afterwards. So "Get the class going" is available from the start. Once the class is running, the clock stops and the learner carries on to the real cause.
 
-## The three screens
+## The mixed shift
+
+Choosing a ticket tells the learner roughly what kind of problem it is. Real work doesn't. So once they've met three tickets, they can work three at once.
+
+- **Three calls,** from three callers, about three different things, in the callers' own words. The queue says nothing about what kind of problem each one is.
+- **Only causes they've met,** and the one seen longest ago. A new one would use up a round that's still to come. It's On your own for a ticket that has been through its rounds, and With hints for one that hasn't.
+- **One clock.** A minute on one call is a minute the others wait. On a server a check takes a minute and a change takes two. In a classroom each thing has its own cost. Asking, reading and thinking are free, so finding out who's worst off costs nothing.
+- **Any order,** and they can change their mind at any time. A caller who has heard nothing for a while tries again, in their own words, and once more when their time runs out.
+- **The look back** shows who waited and for how long. The learner says why they chose that order, and only then sees ours. Ours weighs how many people were stuck and how soon that mattered. It says who needed it sooner, and when two could go either way. It never says that an order was wrong.
+
+It isn't a score. No number is kept, and nothing is unlocked by it. The learner's words go in the Notebook, with the order they took.
+
+A shift is an extra. It never moves the next round, but a call worked On your own counts as a review.
+
+## The four screens
 
 ### Today
 
@@ -81,10 +95,11 @@ One recommendation with one button. Below it, what else is waiting. Nothing else
 
 Today picks the first that applies:
 
-1. An unfinished run
-2. A review that's two or more days overdue
-3. A new ticket, if fewer than three tickets are in progress
-4. Whatever has been due longest
+1. An unfinished shift
+2. An unfinished run
+3. A review that's two or more days overdue
+4. A new ticket, if fewer than three tickets are in progress
+5. Whatever has been due longest
 
 When there's a choice, alternate between servers and classrooms. The learner can always open any ticket from the full list.
 
@@ -96,11 +111,16 @@ With three tickets and one run a day, this brings each ticket back three days la
 
 The run itself. See `docs/design.md`.
 
+### Shift
+
+What it is and one button, then the queue, then the look back. Each call is worked on the Ticket screen, with one line above it about the others.
+
 ### Notebook
 
 Everything the learner has collected, searchable:
 
 - **Write-ups:** their own words, newest first, each under the cause they found. They can be changed later
+- **Shifts:** the order they took the calls in, and what they'd do differently
 - **Commands:** every command they've run, what it answers, and where they used it
 - **Terms:** plain definitions, added as they come up
 - **Skills:** each marked Not started, Done with help or Done alone

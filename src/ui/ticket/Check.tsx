@@ -5,6 +5,7 @@ import { partOf } from '../../world/classroom';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
+import { Rang } from '../shift/Rang';
 import { Took } from './ClassClock';
 import { Console } from './Console';
 import { Cost } from './Cost';
@@ -18,7 +19,7 @@ import styles from './ticket.module.css';
 
 /** The second stage: one step of the chain, its checks, and what the last one showed. */
 export function Check() {
-  const { ticket, run, send, next, typing, view, part } = usePlaying();
+  const { ticket, run, inShift, send, next, typing, view, part } = usePlaying();
   const step = stepOf(ticket, run.step);
   if (!step) return null;
 
@@ -73,6 +74,7 @@ export function Check() {
         >
           <Findings entry={latest} />
           <Took entry={latest} />
+          {inShift && <Rang here={ticket} entry={latest} />}
         </section>
       )}
 

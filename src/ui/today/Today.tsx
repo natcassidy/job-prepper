@@ -1,4 +1,6 @@
 import type { Group, Round, TicketCard } from '../../engine/contract';
+import type { Shift } from '../../engine/shift';
+import { opener } from '../../progress/draw';
 import {
   dayOf,
   type NextRun,
@@ -15,6 +17,7 @@ import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { Standing } from '../parts/Standing';
 import { store, useProgress } from '../progress';
+import { sayOpener } from '../shift/words';
 import styles from './Today.module.css';
 import { useToday } from './useToday';
 
@@ -32,6 +35,31 @@ export function Today() {
   const today = useToday();
   const { first, waiting, early } = plan(cards, saved, today);
   if (!first) return null;
+
+  if (saved.shift) {
+    // Everything else can wait: three people are.
+    const others = [first, ...waiting].filter(({ reason }) => reason !== 'new');
+    return (
+      <>
+        <Trouble />
+        <Page title="Your shift isn’t over">
+          <p className={parts.reading}>Everything is as you left it.</p>
+          <div className={parts.offer}>
+            <div>
+              <h2>A mixed shift</h2>
+              <p className={parts.quiet}>{left(saved.shift)}</p>
+            </div>
+            <a className={parts.mainButton} href="#shift">
+              Carry on
+            </a>
+          </div>
+        </Page>
+        <Waiting offers={others.filter(({ reason }) => reason !== 'early')} today={today} />
+        <Every today={today} />
+        <Labs />
+      </>
+    );
+  }
 
   const isNew = saved.runs.length === 0 && first.reason === 'new';
   const doneToday = saved.runs.some((run) => dayOf(new Date(run.at)) === today);
@@ -58,26 +86,69 @@ export function Today() {
         </Page>
       )}
 
-      {waiting.length > 0 && (
-        <section aria-labelledby="waiting" className={parts.others}>
-          <h2 id="waiting">Also waiting</h2>
-          <ul>
-            {waiting.map((each) => (
-              <li key={each.ticket.id}>
-                <a href={`#ticket/${each.ticket.id}`}>{each.ticket.title}</a>
-                <span className={parts.quiet}>
-                  {each.reason === 'unfinished'
-                    ? 'You’ve started this one.'
-                    : `${named(each.next)}, ${since(each, today)}.`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Waiting offers={waiting} today={today} />
+      {!isNew && <Mixed />}
       <Every today={today} />
       <Labs />
     </>
+  );
+}
+
+const numbers = ['', 'One', 'Two', 'All three'];
+
+function left({ calls }: Shift): string {
+  const unwritten = calls.filter(({ run }) => run?.closed).length;
+  const open = calls.filter(({ run }) => run && !run.closed).length;
+  if (open + unwritten === 0)
+    return 'All three are closed. What’s left is to look back at how it went.';
+  const toWrite =
+    unwritten === 1
+      ? 'One call still needs writing up.'
+      : `${numbers[unwritten]} calls still need writing up.`;
+  if (open === 0) return toWrite;
+  const toClose = open === 1 ? 'One call is still open.' : `${numbers[open]} calls are still open.`;
+  return unwritten > 0 ? `${toClose} ${toWrite}` : toClose;
+}
+
+function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
+  if (offers.length === 0) return null;
+  return (
+    <section aria-labelledby="waiting" className={parts.others}>
+      <h2 id="waiting">Also waiting</h2>
+      <ul>
+        {offers.map((each) => (
+          <li key={each.ticket.id}>
+            <a href={`#ticket/${each.ticket.id}`}>{each.ticket.title}</a>
+            <span className={parts.quiet}>
+              {each.reason === 'unfinished'
+                ? 'You’ve started this one.'
+                : `${named(each.next)}, ${since(each, today)}.`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Three calls at once. It's there from the first finished ticket on, so it's something to work towards. */
+function Mixed() {
+  const { saved } = useProgress();
+  const missing = opener(cards, saved);
+  return (
+    <section aria-labelledby="mixed" className={parts.others}>
+      <h2 id="mixed">Three at once</h2>
+      <ul>
+        <li>
+          <a href="#shift">A mixed shift</a>
+          <span className={parts.quiet}>
+            {missing.length === 0
+              ? 'Three calls come in together, from tickets you’ve met. You decide who comes first. About 40 minutes, and you can stop in between.'
+              : `Three calls at once, from three people. ${sayOpener(missing)}`}
+          </span>
+        </li>
+      </ul>
+    </section>
   );
 }
 

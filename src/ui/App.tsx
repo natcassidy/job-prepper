@@ -6,6 +6,7 @@ import { ErrorBoundary } from './shell/ErrorBoundary';
 import { Header } from './shell/Header';
 import styles from './shell/shell.module.css';
 import { Unknown } from './shell/Unknown';
+import { Call, Shift } from './shift/Shift';
 import { Ticket } from './ticket/Ticket';
 import { Today } from './today/Today';
 
@@ -19,6 +20,8 @@ function screen(route: Route) {
       return <Ticket id={route.id} />;
     case 'lab':
       return <Lab id={route.id} />;
+    case 'shift':
+      return route.id ? <Call id={route.id} /> : <Shift />;
     case 'unknown':
       return <Unknown />;
   }

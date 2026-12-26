@@ -69,7 +69,7 @@ test('the classroom, With hints: class first, cause after', async ({ page }) => 
   await press(/^Show the room’s own PC on the big screen/);
   await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
   await expect(
-    page.getByText('This is how it looked while you tried it, and what the class has now.'),
+    page.getByText('This is how it looked while you tried it, and the class can have it for now.'),
   ).toBeVisible();
   await look('going');
 

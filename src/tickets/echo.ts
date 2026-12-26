@@ -468,6 +468,11 @@ export const ticket: Ticket = {
     sound: { ...classroom, owner: 'Dana', back: 'Seven students, with notebooks' },
   },
 
+  shift: {
+    place: 'room 12',
+    chases: 'Dana here. They’ve all gone quiet. Nobody likes hearing themselves.',
+  },
+
   goal: [
     {
       label: 'Ask the students to talk, and what they hear',
@@ -491,6 +496,11 @@ export const ticket: Ticket = {
       breaks: 'once',
       says: 'My online students say they hear themselves, about a second after they talk. Is it their computers?',
       thanks: 'All nine say it’s gone. And I hadn’t even noticed that laptop.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students heard themselves whenever they talked, and the class was due in 10 minutes.',
+      },
       answers: {
         who: {
           says: 'All nine. Whoever’s talking hears themselves again, and the rest hear them twice.',
@@ -563,6 +573,11 @@ export const ticket: Ticket = {
       breaks: 'mic',
       says: 'My online students hear themselves, about a second after they talk. Could it be their computers? We start at one.',
       thanks: 'It’s gone, and they say I sound a lot closer too.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students heard themselves whenever they talked, and the class was due in 10 minutes.',
+      },
       answers: {
         who: {
           says: 'All nine. Whoever talks hears themselves, and the others get them twice.',
@@ -630,6 +645,11 @@ export const ticket: Ticket = {
       breaks: 'return',
       says: 'My online students say they hear themselves a second after they talk. Is something wrong with their computers?',
       thanks: 'Not a trace of it, they say. I’ll tell Marcus what that knob does.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students heard themselves whenever they talked, and the class was due in 10 minutes.',
+      },
       answers: {
         who: {
           says: 'All nine. It started with the first one who spoke.',

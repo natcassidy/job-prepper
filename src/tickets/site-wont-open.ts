@@ -498,6 +498,13 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'learning site',
+    asks: 'who',
+    chases: 'Dana again. I’ve got a quiz on that site this morning, so I’d love to have it soon.',
+    late: 'Dana again. That was the time for my quiz, so I’ve moved it to the end of the class.',
+  },
+
   goal: [
     {
       label: 'Open the site where it failed',
@@ -521,6 +528,7 @@ export const ticket: Ticket = {
       breaks: 'dns',
       says: 'The learning site just spins. It was fine on Friday.',
       thanks: 'It’s open! I’ll tell the staff room.',
+      stuck: { many: 'everyone', by: 0, says: 'Nobody could open the learning site.' },
       answers: {
         who: { says: 'Everyone. I’ve had people at my door all morning.', facts: ['everyone'] },
         when: {
@@ -613,6 +621,7 @@ export const ticket: Ticket = {
       breaks: 'dns',
       says: 'I can’t get into the learning site. Everyone else seems to be working away happily.',
       thanks: 'There it is. Thank you, I’ve got marking to do.',
+      stuck: { many: 'one', by: 30, says: 'Only Dana couldn’t open the learning site.' },
       answers: {
         who: { says: 'Just me. Priya’s in it right now, next to me.', facts: ['only-dana'] },
         when: { says: 'Friday. I had no trouble on Friday.', facts: ['since-friday'] },
@@ -693,6 +702,11 @@ export const ticket: Ticket = {
       breaks: 'dns',
       says: 'I’m in Room 12 and the learning site won’t come up on the teaching PC.',
       thanks: 'It’s up on the big screen now. Just in time.',
+      stuck: {
+        many: 'some',
+        by: 30,
+        says: 'One room’s PCs couldn’t open the learning site, and Dana had a quiz on it in half an hour.',
+      },
       answers: {
         who: { says: 'It’s the PCs in this room. It works on my own laptop.', facts: ['one-room'] },
         when: { says: 'I haven’t taught in here since last month. It was fine then.' },

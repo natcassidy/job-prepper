@@ -51,7 +51,7 @@ export interface Standing {
  */
 export function nextRun(ticket: TicketCard, runs: Finished[]): NextRun {
   const mine = runs.filter((run) => run.ticket === ticket.id);
-  const has = (round: Round) => mine.some((run) => run.round === round);
+  const has = (round: Round) => mine.some((run) => counts(run) && run.round === round);
   const round: Round = !has('guided') ? 'guided' : !has('hints') ? 'hints' : 'solo';
 
   const own = ticket.causes.find((cause) => cause.round === round);
@@ -62,8 +62,16 @@ export function nextRun(ticket: TicketCard, runs: Finished[]): NextRun {
   return { cause: oldest?.id ?? '', round, again: true };
 }
 
+/**
+ * In a shift, a ticket that has been through all its rounds is played on your own, and that's a
+ * review like any other. One that hasn't comes with hints, as an extra. Its next round stays the same.
+ */
+function counts(run: Finished): boolean {
+  return !run.shift || run.round === 'solo';
+}
+
 export function standing(ticket: TicketCard, runs: Finished[]): Standing {
-  const mine = runs.filter((run) => run.ticket === ticket.id);
+  const mine = runs.filter((run) => run.ticket === ticket.id && counts(run));
   const next = nextRun(ticket, runs);
   const lastSolo = mine.findLast((run) => run.round === 'solo');
   return {

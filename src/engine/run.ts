@@ -42,6 +42,7 @@ export interface Run {
   showing?: true; // the learner asked to be shown the rest
   on?: string; // the computer the console is on, by its key in the world
   began?: number; // the log entry that let the class start. Classroom tickets only.
+  elsewhere?: number; // story minutes spent on other calls while this one waited, in a mixed shift
 }
 
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
@@ -748,7 +749,7 @@ export interface Time {
 export function time(ticket: Ticket, run: Run): Time | null {
   if (!ticket.clock) return null;
   const until = run.began === undefined ? run.log : run.log.slice(0, run.began + 1);
-  const used = until.reduce((sum, entry) => sum + spent(entry), 0);
+  const used = until.reduce((sum, entry) => sum + spent(entry), run.elsewhere ?? 0);
   return { left: ticket.clock.minutes - used, began: run.began !== undefined };
 }
 

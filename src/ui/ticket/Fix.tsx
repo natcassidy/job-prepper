@@ -21,6 +21,8 @@ import { inWords } from '../../world/perform';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
+import { Rang } from '../shift/Rang';
+import { Took } from './ClassClock';
 import { Command } from './Command';
 import { Console } from './Console';
 import { Cost } from './Cost';
@@ -303,7 +305,7 @@ function RepairReply() {
 
 /** What the last change or the last re-run check showed. */
 function Proof() {
-  const { ticket, run, typing, cause } = usePlaying();
+  const { ticket, run, inShift, typing, cause } = usePlaying();
   // Until something changes, an old result here would read as if it had just come in.
   if (run.changedAt === 0) return null;
   const isGoal = (entry: Entry) =>
@@ -326,6 +328,12 @@ function Proof() {
             <TermText>{surprise}</TermText>
           </span>
         </p>
+      )}
+      {inShift && (
+        <>
+          <Took entry={entry} />
+          <Rang here={ticket} entry={entry} />
+        </>
       )}
     </section>
   );

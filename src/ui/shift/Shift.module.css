@@ -1,0 +1,223 @@
+.rules {
+  display: grid;
+  gap: var(--gap-1);
+  max-width: 62ch;
+  padding-inline-start: 20px;
+}
+
+.queue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-2);
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.queue li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-1);
+}
+
+/* The buttons stay in one line, however much each caller has said. */
+.queue a {
+  margin-top: auto;
+}
+
+.queue h2 {
+  font-size: var(--text-body);
+}
+
+/* Above a call that's being worked on. Quiet, because the chain below is what matters. */
+.strip {
+  display: grid;
+  gap: 4px var(--gap-3);
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  font-size: var(--text-small);
+}
+
+.strip p,
+.strip ul {
+  max-width: none;
+}
+
+.strip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--gap-4);
+  padding: 0;
+  list-style: none;
+}
+
+.strip li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.strip a {
+  color: var(--cable);
+}
+
+/* Out of the way while there's nothing to say. Hidden, it wouldn't be read out when there is. */
+.strip [role="status"]:empty {
+  position: absolute;
+}
+
+.timeline {
+  display: grid;
+  gap: var(--gap-2);
+  width: 100%;
+  max-width: 48rem;
+  margin: 0;
+}
+
+.timeline ol {
+  display: grid;
+  gap: var(--gap-3);
+  padding: 0;
+  list-style: none;
+}
+
+.timeline h2 {
+  font-size: var(--text-body);
+}
+
+/* Waiting is the line itself. The two bars also differ in shape, so colour isn't needed to tell them apart. */
+.track {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+}
+
+.track::before,
+.wait {
+  content: "";
+  position: absolute;
+  inset: 7px 0 auto;
+  border-top: 2px dashed var(--edge);
+}
+
+.track > span {
+  position: absolute;
+  inset-block: 2px;
+}
+
+.track > span::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px;
+  border-radius: 3px;
+}
+
+.on::before {
+  background: var(--ink-2);
+}
+
+.track .works {
+  background: var(--bench);
+}
+
+.works::before {
+  border: 2px solid var(--good);
+  background: var(--good-tint);
+}
+
+/* A line that stands taller than the bars, so it can be told from their edges. */
+.track > .due {
+  inset-block: -2px;
+  border-inline-start: 2px solid var(--ink);
+}
+
+.track > .due::before {
+  content: none;
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.timeline figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--gap-3);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key > span {
+  position: relative;
+  width: 24px;
+  height: 12px;
+}
+
+.key > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+}
+
+.key > .due {
+  width: 0;
+  height: 16px;
+  border-inline-start: 2px solid var(--ink);
+}
+
+.key > .due::before {
+  content: none;
+}
+
+.key > .wait {
+  inset: auto;
+  height: 0;
+  border-top: 2px dashed var(--edge);
+}
+
+.words {
+  width: 100%;
+  max-width: 48rem;
+}
+
+.ours {
+  display: grid;
+  gap: var(--gap-1);
+  max-width: 62ch;
+}
+
+.ours ol {
+  display: grid;
+  gap: var(--gap-1);
+  padding-inline-start: 20px;
+}
+
+@media (max-width: 899px) {
+  .queue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .strip ul {
+    display: grid;
+  }
+
+  .strip li {
+    align-items: center;
+    min-height: 32px;
+  }
+}

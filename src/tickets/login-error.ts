@@ -531,6 +531,12 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'learning site',
+    asks: 'who',
+    chases: 'Marcus again. That’s two more people at my door who can’t sign in.',
+  },
+
   goal: [
     {
       label: 'Sign in on Marcus’s laptop',
@@ -554,6 +560,7 @@ export const ticket: Ticket = {
       breaks: 'firewall',
       says: 'The learning site opens, but when I sign in it says it can’t connect to the database. I’ve tried it twice.',
       thanks: 'I’m in. I’ll let the instructors know.',
+      stuck: { many: 'everyone', by: 0, says: 'Nobody could sign in to the learning site.' },
       answers: {
         who: {
           says: 'Everyone. Two instructors have asked me already, and it’s the same on my phone.',
@@ -631,6 +638,7 @@ export const ticket: Ticket = {
       breaks: 'service',
       says: 'I can open the learning site, but I can’t sign in. It’s the database message again.',
       thanks: 'That’s it, I’m in. Thank you.',
+      stuck: { many: 'everyone', by: 0, says: 'Nobody could sign in to the learning site.' },
       answers: {
         who: {
           says: 'Everybody, I think. Dana’s next to me and she gets the same.',
@@ -707,6 +715,7 @@ export const ticket: Ticket = {
       breaks: 'service',
       says: 'Good morning. The learning site opens, but nobody can sign in. It says something about the database.',
       thanks: 'We’re in. I’ll tell everyone they can start.',
+      stuck: { many: 'everyone', by: 0, says: 'Nobody could sign in to the learning site.' },
       answers: {
         who: { says: 'Nobody can get in. The whole staff room is waiting.', facts: ['everyone'] },
         works: front,

@@ -9,6 +9,8 @@ export type Focus = 'panel' | 'answer' | 'output' | 'reply' | 'console' | 'help'
 
 export interface Playing {
   ticket: Ticket;
+  /** One of three calls at once. */
+  inShift: boolean;
   cause: Cause;
   run: Run;
   send: (event: Event, focus?: Focus) => void;

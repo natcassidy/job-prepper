@@ -10,13 +10,15 @@ const about = {
     'Something else is wrong this time, and you decide what to check. Open any of the steps above, in any order. There’s a hint on every screen if you want one.',
   solo: 'Something else is wrong this time, and nobody picks the checks for you. Once you start checking, you can type commands on any of the computers, starting with help. The buttons under the console open everything else.',
   room: 'Something else is wrong this time, and the checks aren’t picked out for you. Once you start checking, choose anything in the room to see what you can do with it.',
+  shift:
+    'You have three calls. One question often tells you who can’t work, and how soon that matters. Asking takes no time.',
   again:
     'You’ve seen all three faults on this ticket. It could be any of them, so go by what you find.',
 };
 
 /** The first stage: what the caller says, and what they say when asked. */
 export function Ask() {
-  const { ticket, run, send, next } = usePlaying();
+  const { ticket, run, inShift, send, next } = usePlaying();
   const { name, role } = ticket.caller;
   const done = asked(run);
   const left = ticket.questions.filter(({ id }) => !done.includes(id));
@@ -29,11 +31,13 @@ export function Ask() {
       </h2>
       {run.log.length === 0 && run.round !== 'guided' && (
         <p className={parts.quiet}>
-          {run.again
-            ? about.again
-            : run.round === 'solo' && ticket.clock
-              ? about.room
-              : about[run.round]}
+          {inShift
+            ? about.shift
+            : run.again
+              ? about.again
+              : run.round === 'solo' && ticket.clock
+                ? about.room
+                : about[run.round]}
         </p>
       )}
       <p className={styles.opening}>“{opening(ticket, run)}”</p>

@@ -483,6 +483,11 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'room 12',
+    chases: 'It’s Marcus. I’m typing to them in the chat, and they’re all looking at me.',
+  },
+
   goal: [
     {
       label: 'Ask the students if they can hear Marcus',
@@ -506,6 +511,11 @@ export const ticket: Ticket = {
       breaks: 'call',
       says: 'They can see me, but they can’t hear a thing. I’m covering for Dana, and it starts at ten.',
       thanks: 'They’re all nodding. It was listening to my bag, then.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students couldn’t hear a word, and the class was due in 10 minutes.',
+      },
       answers: {
         room: {
           says: 'Oh yes. The back row says it’s almost too loud.',
@@ -573,6 +583,11 @@ export const ticket: Ticket = {
       breaks: 'mixer',
       says: 'They can see me, but they can’t hear a thing. We’re due to start at ten.',
       thanks: 'Thumbs up from all of them. I’d never have thought of a knob.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students couldn’t hear a word, and the class was due in 10 minutes.',
+      },
       answers: {
         room: { says: 'Yes, they say I’m loud and clear.', facts: ['room-hears'] },
         who: { says: 'All nine. Not one of them gets a word.', facts: ['all-students'] },
@@ -636,6 +651,11 @@ export const ticket: Ticket = {
       breaks: 'live',
       says: 'They can see me, but they can’t hear a thing. I’ve got ten minutes.',
       thanks: 'There we go. And now I can hear myself in the room, too.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'Nine remote students couldn’t hear a word, and the class was due in 10 minutes.',
+      },
       answers: {
         room: {
           says: 'Now you mention it, no. It’s only eight people and I talk loudly, so I hadn’t noticed.',

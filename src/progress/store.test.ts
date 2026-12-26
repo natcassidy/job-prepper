@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { catchUp, causeOf, checkOf, type Event, fits, play, start } from '../engine/run';
+import { begin, over, work } from '../engine/shift';
 import { tickets } from '../tickets/shared/all';
 import { ticket } from '../tickets/site-wont-open';
 import session3 from './samples/session-3.json?raw';
+import session13 from './samples/session-13.json?raw';
 import version1 from './samples/version-1.json?raw';
-import { createStore, finish, keep, read, rewrite } from './store';
+import {
+  createStore,
+  finish,
+  finishCall,
+  finishShift,
+  keep,
+  keepShift,
+  read,
+  rewrite,
+} from './store';
 
 function memory(start: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(start));
@@ -149,6 +160,70 @@ describe('moving to another browser', () => {
     '{"version":2,"current":[]}',
     '{"version":2,"settings":null}',
   ])('refuses a file no screen could show: %s', (text) => {
+    expect(() => read(text)).toThrow();
+  });
+});
+
+describe('a mixed shift', () => {
+  const three = ['site-wont-open', 'blank-projector', 'cant-connect-from-home'].map((id) => {
+    const ticket = tickets.find((each) => each.id === id);
+    const cause = ticket?.causes[0]?.id;
+    if (!ticket || !cause) throw new Error(`${id} has gone`);
+    return { ticket, cause, round: 'hints' as const };
+  });
+  const shift = begin(three, '2026-03-09T09:00:00.000Z');
+
+  it('is there again after a reload, apart from the unfinished rounds', () => {
+    const storage = memory();
+    const store = createStore(() => storage);
+    store.update(keep(run));
+    const asked = work(ticket, shift, { do: 'ask', question: 'who' });
+    store.update(keepShift(asked));
+    const { saved } = createStore(() => storage).get();
+    expect(saved.shift).toEqual(asked);
+    expect(saved.current).toEqual({ [ticket.id]: run });
+  });
+
+  it('puts each call with the finished runs, and the shift with the past ones', () => {
+    const store = createStore(() => memory());
+    store.update(keep(run)); // the same ticket, half played on its own
+    store.update(keepShift(shift));
+    const order = [];
+    for (const [i, call] of shift.calls.entries()) {
+      store.update(finishShift([])); // too early, so it does nothing
+      expect(store.get().saved.shifts).toBeUndefined();
+      if (call.run) store.update(finishCall(call.run, `2026-03-09T1${i}:00:00.000Z`));
+      order.push({ ticket: call.ticket, cause: call.cause });
+    }
+    const { shift: done, runs, writeUps, current } = store.get().saved;
+    expect(done && over(done)).toBe(true);
+    expect(runs.map((each) => [each.ticket, each.shift])).toEqual(
+      three.map(({ ticket }) => [ticket.id, true]),
+    );
+    expect(writeUps).toHaveLength(3);
+    expect(current).toEqual({ [ticket.id]: run });
+
+    store.update(finishShift(order));
+    expect(store.get().saved.shift).toBeUndefined();
+    expect(store.get().saved.shifts).toEqual([{ at: shift.at, order, words: '' }]);
+  });
+
+  it('loads what session 13 saved, with its shift and nothing lost', () => {
+    expect(read(session13)).toEqual(JSON.parse(session13));
+    const { shift } = read(session13);
+    for (const { ticket: id, run } of shift?.calls ?? []) {
+      const now = tickets.find((each) => each.id === id);
+      expect(now, id).toBeDefined();
+      if (now && run) expect(fits(now, run) || catchUp(now, run)).toBeTruthy();
+    }
+  });
+
+  it.each([
+    '{"version":2,"shift":{}}',
+    '{"version":2,"shift":{"at":"a","words":"","calls":[{"run":{}}],"spans":[]}}',
+    '{"version":2,"shift":null}',
+    '{"version":2,"shifts":[{"at":"a"}]}',
+  ])('refuses one no screen could show: %s', (text) => {
     expect(() => read(text)).toThrow();
   });
 });
