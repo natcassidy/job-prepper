@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { start } from '../engine/run';
 import { cards } from '../tickets';
 import { ticket } from '../tickets/site-wont-open';
-import { draw, opens } from './draw';
+import { draw, opener } from './draw';
 import { nextRun, standing } from './schedule';
 import type { Finished } from './store';
 
@@ -25,13 +25,27 @@ describe('when a shift opens', () => {
   it('takes three finished tickets from three callers', () => {
     expect(drawn([])).toBeNull();
     expect(drawn(three.slice(0, 2))).toBeNull();
-    expect(opens(cards, { current: {}, runs: three })).toBe(true);
+    expect(opener(cards, { runs: three })).toEqual([]);
   });
 
   it('doesn’t put two calls about one thing side by side', () => {
     // Two of these are about the learning site.
     const runs = played(['site-wont-open', 0], ['login-error', 0], ['blank-projector', 0]);
     expect(drawn(runs)).toBeNull();
+  });
+
+  it('says which tickets would open it, and no more than it takes', () => {
+    const missing = (...rounds: [string, number][]) => opener(cards, { runs: played(...rounds) });
+    expect(missing()).toHaveLength(3);
+    expect(missing(['site-wont-open', 0], ['blank-projector', 0])).toHaveLength(1);
+    // Two in one room count as one, so there are still two to go.
+    const room = missing(['blank-projector', 0], ['pc-wont-let-me-in', 0]);
+    expect(room).toHaveLength(2);
+    const runs = [
+      ...played(['blank-projector', 0], ['pc-wont-let-me-in', 0]),
+      ...played(...room.map(({ id }): [string, number] => [id, 0])),
+    ];
+    expect(drawn(runs)).not.toBeNull();
   });
 
   it('works by the fourth ticket, whatever the order', () => {

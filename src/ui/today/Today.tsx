@@ -1,6 +1,6 @@
 import type { Group, Round, TicketCard } from '../../engine/contract';
 import type { Shift } from '../../engine/shift';
-import { opens } from '../../progress/draw';
+import { opener } from '../../progress/draw';
 import {
   dayOf,
   type NextRun,
@@ -17,6 +17,7 @@ import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { Standing } from '../parts/Standing';
 import { store, useProgress } from '../progress';
+import { sayOpener } from '../shift/words';
 import styles from './Today.module.css';
 import { useToday } from './useToday';
 
@@ -93,12 +94,20 @@ export function Today() {
   );
 }
 
+const numbers = ['', 'One', 'Two', 'All three'];
+
 function left({ calls }: Shift): string {
-  const open = calls.filter(({ run }) => run).length;
-  if (open === 0) return 'All three are closed. What’s left is to look back at how it went.';
-  return open === 1
-    ? 'One of the three calls is still open.'
-    : `${open === 2 ? 'Two' : 'All three'} calls are still open.`;
+  const unwritten = calls.filter(({ run }) => run?.closed).length;
+  const open = calls.filter(({ run }) => run && !run.closed).length;
+  if (open + unwritten === 0)
+    return 'All three are closed. What’s left is to look back at how it went.';
+  const toWrite =
+    unwritten === 1
+      ? 'One call still needs writing up.'
+      : `${numbers[unwritten]} calls still need writing up.`;
+  if (open === 0) return toWrite;
+  const toClose = open === 1 ? 'One call is still open.' : `${numbers[open]} calls are still open.`;
+  return unwritten > 0 ? `${toClose} ${toWrite}` : toClose;
 }
 
 function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
@@ -125,7 +134,7 @@ function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
 /** Three calls at once. It's there from the first finished ticket on, so it's something to work towards. */
 function Mixed() {
   const { saved } = useProgress();
-  const open = opens(cards, saved);
+  const missing = opener(cards, saved);
   return (
     <section aria-labelledby="mixed" className={parts.others}>
       <h2 id="mixed">Three at once</h2>
@@ -133,9 +142,9 @@ function Mixed() {
         <li>
           <a href="#shift">A mixed shift</a>
           <span className={parts.quiet}>
-            {open
+            {missing.length === 0
               ? 'Three calls come in together, from tickets you’ve met. You decide who comes first. About 40 minutes, and you can stop in between.'
-              : 'It opens when you’ve finished a round of three tickets, from three different callers.'}
+              : `Three calls at once, from three people. ${sayOpener(missing)}`}
           </span>
         </li>
       </ul>

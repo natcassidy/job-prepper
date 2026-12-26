@@ -1,10 +1,13 @@
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { Ticket } from '../../engine/contract';
 import {
+  dueBy,
   type Judged,
   judge,
   minute,
   type Shift,
   type Span,
+  stuckOf,
   type Weighed,
 } from '../../engine/shift';
 import { finishShift, keepShift } from '../../progress/store';
@@ -22,10 +25,13 @@ import styles from './Shift.module.css';
  */
 export function Over({ shift, calls }: { shift: Shift; calls: Known[] }) {
   const find = (id: string) => calls.find(({ ticket }) => ticket.id === id)?.ticket as Ticket;
-  const judged = judge(shift, ({ ticket, cause }) => {
-    const found = find(ticket).causes.find(({ id }) => id === cause);
-    return found?.stuck ?? { says: '', many: 'one', by: 0 };
-  });
+  const judged = judge(shift, (call) => stuckOf(find(call.ticket), call));
+  const ours = useRef<HTMLHeadingElement>(null);
+  const [asked, setAsked] = useState(false);
+  // Only when they've just asked for it, and not when they come back to the page.
+  useEffect(() => {
+    if (asked) ours.current?.focus();
+  }, [asked]);
   const save = (more: Partial<Shift>) => store.update(keepShift({ ...shift, ...more }));
 
   return (
@@ -40,6 +46,7 @@ export function Over({ shift, calls }: { shift: Shift; calls: Known[] }) {
         onSubmit={(event) => {
           event.preventDefault();
           save({ compared: true });
+          setAsked(true);
         }}
       >
         <div className={form.field}>
@@ -64,7 +71,7 @@ export function Over({ shift, calls }: { shift: Shift; calls: Known[] }) {
 
       {shift.compared && (
         <>
-          <OurView judged={judged} find={find} />
+          <OurView judged={judged} find={find} heading={ours} />
           <button
             type="button"
             className={parts.mainButton}
@@ -84,6 +91,8 @@ export function Over({ shift, calls }: { shift: Shift; calls: Known[] }) {
 
 type Find = (id: string) => Ticket;
 
+const listed = (names: string[]) => new Intl.ListFormat('en-GB').format(names);
+
 /** One row for each call, in the order they were taken. Each says in words what its bar shows. */
 function Timeline({ shift, order, find }: { shift: Shift; order: Weighed[]; find: Find }) {
   const all = Math.max(1, minute(shift));
@@ -96,7 +105,9 @@ function Timeline({ shift, order, find }: { shift: Shift; order: Weighed[]; find
   return (
     <figure className={styles.timeline}>
       <ol>
-        {order.map(({ call }) => {
+        {order.map((each) => {
+          const { call } = each;
+          const due = dueBy(each.stuck);
           const ticket = find(call.ticket);
           const spans = shift.spans.filter((span) => span.ticket === call.ticket);
           return (
@@ -104,7 +115,7 @@ function Timeline({ shift, order, find }: { shift: Shift; order: Weighed[]; find
               <h2>
                 {ticket.caller.name}: {ticket.title}
               </h2>
-              <p>{story(call)}</p>
+              <p>{story(each)}</p>
               <div className={styles.track} aria-hidden="true">
                 {call.going !== undefined && call.going < all && (
                   <span className={styles.works} style={bar({ from: call.going, to: all })} />
@@ -112,6 +123,9 @@ function Timeline({ shift, order, find }: { shift: Shift; order: Weighed[]; find
                 {spans.map((span) => (
                   <span key={span.from} className={styles.on} style={bar(span)} />
                 ))}
+                {due !== undefined && due <= all && (
+                  <span className={styles.due} style={{ insetInlineStart: at(due) }} />
+                )}
               </div>
             </li>
           );
@@ -131,16 +145,25 @@ function Timeline({ shift, order, find }: { shift: Shift; order: Weighed[]; find
         <span className={styles.key}>
           <span className={styles.works} /> People could work
         </span>
+        {order.some(({ stuck }) => (dueBy(stuck) ?? all + 1) <= all) && (
+          <span className={styles.key}>
+            <span className={styles.due} /> When they needed it
+          </span>
+        )}
       </figcaption>
     </figure>
   );
 }
 
-function story({ began, going, left }: Weighed['call']): string {
+function story({ call: { began, going, left }, stuck }: Weighed): string {
   if (began === undefined || going === undefined) return 'You left this one out.';
   const turned =
     began === 0 ? 'You took this one first.' : `You turned to this one after ${long(began)}.`;
-  if (left === undefined) return `${turned} People could work again after ${long(going)}.`;
+  if (left === undefined) {
+    const spare = (dueBy(stuck) ?? going) - going;
+    const late = spare < 0 ? `, ${long(-spare)} after it was needed` : spare > 0 ? ', in time' : '';
+    return `${turned} People could work again after ${long(going)}${late}.`;
+  }
   const start =
     left < 0
       ? `The class started ${long(-left)} late.`
@@ -149,21 +172,32 @@ function story({ began, going, left }: Weighed['call']): string {
 }
 
 /** The same three calls, by how many people were stuck and how soon that mattered. */
-function OurView({ judged, find }: { judged: Judged; find: Find }) {
-  const { order, ours, waited, either } = judged;
+function OurView(props: {
+  judged: Judged;
+  find: Find;
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
+  const { judged, find, heading } = props;
+  const { order, ours, waited, late, either } = judged;
   const name = ({ call }: Weighed) => find(call.ticket).caller.name;
   const same = ours.every((each, i) => each.call === order[i]?.call);
+  // The same minutes can have kept two callers waiting. That's one thing to say, not two.
+  const alike = (one: Judged['waited'][number]) =>
+    waited.filter(({ than, minutes }) => than === one.than && minutes === one.minutes);
+  const stretches = waited.map(alike).filter(([first], i) => first === waited[i]);
 
   return (
     <section aria-labelledby="ours" className={styles.ours}>
-      <h2 id="ours">How it looks to us</h2>
+      <h2 id="ours" ref={heading} tabIndex={-1}>
+        How it looks to us
+      </h2>
       <p>By how many people were stuck, and how soon that mattered:</p>
       <ol>
         {ours.map((each) => (
           <li key={each.call.ticket}>
             <b>{name(each)}.</b> {each.stuck.says}
             {find(each.call.ticket).clock &&
-              ' Getting the class going takes a minute or so. The cause can wait until after.'}
+              ' Getting a class going takes a few minutes. The cause can wait until after.'}
           </li>
         ))}
       </ol>
@@ -172,26 +206,36 @@ function OurView({ judged, find }: { judged: Judged; find: Find }) {
           {name(a)} and {name(b)} could go either way.
         </p>
       ))}
-      {ours.map((sooner) => {
-        const before = waited.filter((each) => each.sooner === sooner);
-        if (before.length === 0) return null;
-        const { shift, questions } = find(sooner.call.ticket);
-        const ask = questions.find(({ id }) => id === shift.asks)?.text;
-        const spent = before.map(({ than, minutes }) => `${long(minutes)} on ${name(than)}’s call`);
+      {stretches.map((stretch) => {
+        const [first] = stretch;
+        if (!first) return null;
+        const asks = stretch.flatMap(({ sooner }) => {
+          const { shift, questions } = find(sooner.call.ticket);
+          return questions.filter(({ id }) => id === shift.asks);
+        });
         return (
-          <p key={sooner.call.ticket}>
-            Before you turned to {name(sooner)}, you spent {spent.join(' and ')}. That
-            {before.length > 1 ? ' was all' : ' was'} less pressing.
-            {ask && ` You can find that out early, by asking “${ask}”`}
+          <p key={first.than.call.ticket + first.minutes}>
+            While people were still waiting for {listed(stretch.map(({ sooner }) => name(sooner)))},
+            you spent {long(first.minutes)} on {name(first.than)}’s call. That was less pressing.
+            {asks[0] && ` You can find that out early, by asking “${asks[0].text}”`}
           </p>
         );
       })}
-      {waited.length === 0 && (
+      {late.length > 0 ? (
         <p>
-          {same
-            ? 'That’s the order you took them in.'
-            : 'You took them in another order, and nobody lost much by it.'}
+          {late
+            .map(({ each, minutes }) => `${name(each)} needed it ${long(minutes)} sooner. `)
+            .join('')}
+          {waited.length === 0 && 'The order wasn’t the trouble. '}
+          You can leave a call half done when another one’s time gets short, and come back to it.
         </p>
+      ) : (
+        waited.length === 0 && (
+          <p>
+            {same ? 'That’s the order you took them in' : 'You took them in another order'}, and
+            nobody ran out of time.
+          </p>
+        )
       )}
       <p className={parts.quiet}>
         There isn’t always one right order. If you had a reason we haven’t thought of, it may be the

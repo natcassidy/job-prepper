@@ -39,7 +39,9 @@ export function ClassClock() {
         <p>
           <b>{words(left, began)}</b>{' '}
           {began
-            ? 'The clock has stopped.'
+            ? inShift
+              ? 'This clock has stopped. The shift’s hasn’t.'
+              : 'The clock has stopped.'
             : inShift
               ? 'The clock moves whenever you do something, on any of your calls.'
               : 'The clock only moves when you do something.'}
@@ -60,7 +62,7 @@ export function ClassClock() {
           <p>
             {caller.name}: “{clock.started}”
             {!run.named &&
-              ' They can use that while you look for the cause. The room you see is still the way you found it.'}
+              ' They can use that while you look for the cause. The room you see is the way you found it.'}
           </p>
         )}
         {!began && left < 0 && (
@@ -97,7 +99,7 @@ export function Took({ entry }: { entry: Entry }) {
   const now = time(ticket, run);
   const minutes = spent(entry);
   const at = run.log.indexOf(entry);
-  if (inShift && !ticket.clock) {
+  if (inShift && (!ticket.clock || (now?.began && at !== run.began))) {
     const each = took(ticket, entry);
     return each > 0 && <p className={parts.quiet}>That took {long(each)}.</p>;
   }

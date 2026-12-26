@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Ticket } from '../../engine/contract';
-import { opening, start } from '../../engine/run';
-import { begin, chasing, minute, over, type Shift as ShiftData } from '../../engine/shift';
-import { draw } from '../../progress/draw';
+import { fact } from '../../engine/learn';
+import { asked, causeOf, opening, start } from '../../engine/run';
+import { begin, minute, over, ring, type Shift as ShiftData } from '../../engine/shift';
+import { draw, opener } from '../../progress/draw';
 import { keepShift } from '../../progress/store';
 import { cards } from '../../tickets';
 import { Page } from '../parts/Page';
@@ -15,7 +16,7 @@ import { useTicket, useTickets } from '../tickets';
 import { Over } from './Over';
 import styles from './Shift.module.css';
 import { Strip, sayMinute } from './Strip';
-import { sayGo, sayState } from './words';
+import { ago, sayGo, sayOpener, sayState } from './words';
 
 /** The shift's own page: the way in, then the queue, then the look back. */
 export function Shift() {
@@ -76,9 +77,8 @@ function Before({ tickets }: { tickets: Ticket[] }) {
         </button>
       ) : (
         <p className={parts.reading}>
-          <b>Not yet.</b> A shift needs three tickets you’ve finished a round of, from three
-          different callers and about three different things. <a href="#today">Today</a> says which
-          comes next.
+          <b>Not yet.</b> {sayOpener(opener(cards, saved))} Two calls from one person, one room or
+          one site would be too much like one call. <a href="#today">Today</a> has the list.
         </p>
       )}
     </Page>
@@ -101,27 +101,46 @@ function Queue({ shift, calls }: { shift: ShiftData; calls: Known[] }) {
           : 'Who comes first? A question to each of them costs nothing.'}
       </p>
       <ul className={styles.queue}>
-        {calls.map(({ call, ticket }) => (
-          <li key={ticket.id} className={parts.card}>
-            <h2>
-              {ticket.caller.name}, {ticket.caller.role.toLowerCase()}
-            </h2>
-            <p>“{opening(ticket, call.run ?? start(ticket, call.cause, 'solo', true))}”</p>
-            {chasing(shift, call) && (
-              <p>
-                <span className={parts.quiet}>Just now: </span>“{ticket.shift.chases}”
-              </p>
-            )}
-            <p className={parts.quiet}>{sayState(ticket, call)}</p>
-            {call.run && (
-              <a className={parts.button} href={`#shift/${ticket.id}`}>
-                {sayGo(ticket, call)}
-              </a>
-            )}
-          </li>
+        {calls.map((known) => (
+          <Caller key={known.ticket.id} shift={shift} {...known} />
         ))}
       </ul>
     </Page>
+  );
+}
+
+function Caller({ shift, call, ticket }: Known & { shift: ShiftData }) {
+  const now = minute(shift);
+  const rang = ring(ticket, shift, call);
+  const { asks = '' } = ticket.shift;
+  // What they said about who's stuck, so the three can be compared without opening each one.
+  const told =
+    call.run && asked(call.run).includes(asks)
+      ? (causeOf(ticket, call.cause).answers[asks]?.facts ?? [])
+      : [];
+
+  return (
+    <li className={parts.card}>
+      <h2>
+        {ticket.caller.name}, {ticket.caller.role.toLowerCase()}
+      </h2>
+      <p>
+        {now > 0 && <span className={parts.quiet}>At the start: </span>}“
+        {opening(ticket, call.run ?? start(ticket, call.cause, 'solo', true))}”
+      </p>
+      {rang && (
+        <p>
+          <span className={parts.quiet}>{ago(now - rang.at)}: </span>“{rang.says}”
+        </p>
+      )}
+      {told.length > 0 && <p>{told.map((id) => `${fact(ticket, id).note}.`).join(' ')}</p>}
+      <p className={parts.quiet}>{sayState(ticket, call)}</p>
+      {call.run && (
+        <a className={parts.button} href={`#shift/${ticket.id}`}>
+          {sayGo(ticket, call)}
+        </a>
+      )}
+    </li>
   );
 }
 

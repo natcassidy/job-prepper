@@ -33,7 +33,7 @@ Briefs are in `docs/sessions/`. To plan more, add one there and a line here. `/n
 - A ticket needs `again`, the caller's words for a review, `skills` from the list in `src/engine/skills.ts`, and `shift`. Each cause needs `stuck`. A mixed shift uses both (D62).
 - A shift is `src/engine/shift.ts`, `src/progress/draw.ts` and `src/ui/shift/`. The Ticket screen doesn't know whether its run is in one: see `src/ui/ticket/place.ts`.
 - The Notebook's “Not covered yet” gets shorter by itself as tickets are added.
-- What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51, D52, D55, D59 and D61 have what later tickets changed for every ticket.
+- What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51, D52, D55, D59, D61 and D64 have what later sessions changed for every ticket.
 - Changing a ticket's world is safe for unfinished runs: they're played again on the new one (D45). Renaming an id still means starting that ticket over.
 - Tickets are fetched when they're opened (D57). **Run `npm run cards` after adding one, or after changing a title, caller, round, skill or lab title.** Screens get a ticket with `useTicket` from `src/ui/tickets.ts`, and tests import from `src/tickets/shared/all.ts`. The first page weighs about 165 kB of the 300 it may.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.

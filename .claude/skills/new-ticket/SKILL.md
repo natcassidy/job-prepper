@@ -39,7 +39,7 @@ Write this down before any code. It's quicker to fix here.
 - New commands go in `src/world/commands/`, new things to look at in `src/world/things/`. They're picked up by themselves. Say what each command's output is based on in its `source`, and take its name out of `src/world/real.ts`.
 - An observation counts only if the learner could see it. Give the columns it's in, and the text itself if a table might cut it off.
 - Write the facts before the checks. Explanations belong to facts, so a typed command teaches the same as a button.
-- Fill in `shift` for the ticket and `stuck` for each cause: what it's about, what the caller says if nobody gets back to them, and how many people are stuck. A mixed shift draws from every ticket.
+- Fill in `shift` for the ticket and `stuck` for each cause: what it's about, what the caller says if nobody gets back to them, what they say once the time they needed it by has passed, and how many people are stuck. A mixed shift draws from every ticket.
 - Put new words in `src/terms/`, two sentences each, in terms a developer knows.
 - Run `npm run cards` once the ticket has a title, a caller and its rounds. Today lists tickets from what that writes.
 

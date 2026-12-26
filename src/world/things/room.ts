@@ -94,7 +94,7 @@ const changes: Record<string, Change> = {
     now: (room) => `${room.panel.input} is lit`,
     already: (room) => ({
       rows: `${room.panel.input} was already lit`,
-      observed: [{ topic: 'room.panel', input: room.panel.input }],
+      observed: [panel(room)],
     }),
   },
   'cable in use': {
@@ -162,6 +162,12 @@ function projectorReady({ projector }: VideoRoom): Observation {
     topic: 'room.projector',
     ready: projector.power === 'on' && projector.source === 'HDMI' && !projector.muted,
   };
+}
+
+/** Which button is lit, and what's plugged into the socket under it. */
+function panel({ panel, laptop }: VideoRoom): Observation {
+  const from = panel.input === laptop.pluggedInto ? 'laptop' : panel.input === '2' ? 'room PC' : '';
+  return { topic: 'room.panel', input: panel.input, from };
 }
 
 /** What the wall shows. `ok` when there's anything there for a class to look at. */
@@ -270,7 +276,7 @@ const looks: Record<string, (room: VideoRoom) => Look> = {
         ['Socket 2', room.laptop.pluggedInto === '2' ? 'The laptop' : 'The room’s own PC'],
       ],
     },
-    observed: [{ topic: 'room.panel', input: room.panel.input }],
+    observed: [panel(room)],
   }),
 
   pc: (room) => {
@@ -285,7 +291,7 @@ const looks: Record<string, (room: VideoRoom) => Look> = {
         rows: [
           ['What you did', 'Woke it, signed in and pressed 2 on the wall panel'],
           ['On the big screen', onScreen(during, room.owner)],
-          ['Afterwards', 'You set the panel back the way you found it'],
+          ['Afterwards', 'It can all go back the way you found it'],
         ],
         room: during,
       },

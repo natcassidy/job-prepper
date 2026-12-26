@@ -128,6 +128,16 @@
   background: var(--good-tint);
 }
 
+/* A line that stands taller than the bars, so it can be told from their edges. */
+.track > .due {
+  inset-block: -2px;
+  border-inline-start: 2px solid var(--ink);
+}
+
+.track > .due::before {
+  content: none;
+}
+
 .scale {
   display: flex;
   justify-content: space-between;
@@ -160,6 +170,16 @@
   position: absolute;
   inset: 0;
   border-radius: 3px;
+}
+
+.key > .due {
+  width: 0;
+  height: 16px;
+  border-inline-start: 2px solid var(--ink);
+}
+
+.key > .due::before {
+  content: none;
 }
 
 .key > .wait {

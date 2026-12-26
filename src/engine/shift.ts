@@ -1,5 +1,16 @@
-import type { Stuck, Ticket } from './contract';
-import { type Entry, type Event, play, proven, type Run, spent, start, time, worked } from './run';
+import type { Action, Stuck, Ticket } from './contract';
+import {
+  type Entry,
+  type Event,
+  passes,
+  play,
+  proven,
+  type Run,
+  spent,
+  start,
+  time,
+  worked,
+} from './run';
 
 /**
  * A mixed shift: three calls at once, worked in any order. Each call is an ordinary run. What's added
@@ -19,7 +30,8 @@ export interface Call {
   run: Run | null; // null once it's been written up
   touched?: number; // the minute the learner last did anything about it
   began?: number; // the minute of the first check. Asking isn't beginning
-  going?: number; // the minute people could work again
+  mended?: number; // the minute it began to work, whether or not anyone has looked
+  going?: number; // the minute people could work again, once that's been seen
   left?: number; // what was left on the class clock then. Below zero, the class was late
 }
 
@@ -61,12 +73,16 @@ export function callOf(shift: Shift, ticket: string): Call | undefined {
 
 /**
  * Story minutes one thing takes. A classroom has its own. On a server a look takes a minute and a
- * change takes two. Asking, reading, thinking and typing something wrong are free.
+ * change takes two. Asking, reading, thinking, typing something wrong and the console's own help are free.
  */
 export function took(ticket: Ticket, entry: Entry): number {
   if (ticket.clock) return spent(entry);
-  if (!entry.shown.some(worked)) return 0;
+  if (!entry.shown.some((one) => worked(one) && !asksForHelp(one.action))) return 0;
   return entry.reply.is === 'fixed' ? 2 : 1;
+}
+
+function asksForHelp(action: Action): boolean {
+  return action.do === 'run' && /^\s*(help|get-help|man|get-command|gcm)\b/i.test(action.command);
 }
 
 /** The next shift, after something is done about one of its calls. */
@@ -83,19 +99,31 @@ export function work(ticket: Ticket, shift: Shift, event: Event): Shift {
   const checked = !!entry && entry.shown.some(worked);
   const works = ticket.clock ? run.began !== undefined : proven(ticket, run);
   const clock = works && time(ticket, run);
+  // Looking again to be sure takes time too, but nobody is waiting for that.
+  const changed = !ticket.clock && run.world !== call.run.world;
+  const mended = !changed
+    ? call.mended
+    : passes(ticket, run.world)
+      ? (call.mended ?? now)
+      : undefined;
 
   return {
     ...shift,
     spans: minutes ? onto(shift.spans, { ticket: ticket.id, from: before, to: now }) : shift.spans,
     calls: shift.calls.map((each) => {
       if (each === call) {
+        const { mended: _, ...rest } = call;
         return {
-          ...call,
+          ...rest,
           run,
+          ...(mended !== undefined && { mended }),
           ...(entry && { touched: now }),
           ...(checked && call.began === undefined && { began: before }),
           ...(works &&
-            call.going === undefined && { going: now, ...(clock && { left: clock.left }) }),
+            call.going === undefined && {
+              going: mended ?? now,
+              ...(clock && { left: clock.left }),
+            }),
         };
       }
       // Everyone else has waited that long. A class that has started isn't waiting any more.
@@ -132,12 +160,36 @@ export function stateOf(ticket: Ticket, { run, began, going }: Call): State {
   return { is: began === undefined ? 'heard' : 'begun', ...(clock && { left: clock.left }) };
 }
 
-/** Minutes without a word, after which a caller tries again. */
-const patience = 8;
+/** Minutes without a word, after which each of the three tries again. Not all at the same moment. */
+const patience = [7, 9, 11];
 
-/** True when a caller has heard nothing for a while and still can't work. */
-export function chasing(shift: Shift, call: Call): boolean {
-  return call.going === undefined && minute(shift) - (call.touched ?? 0) >= patience;
+export interface Ring {
+  says: string;
+  at: number; // the minute they said it
+}
+
+/**
+ * What a caller has said since anyone last did something for them, if they still can't work. They try
+ * again after a while, and once more when the thing they needed it for begins.
+ */
+export function ring(ticket: Ticket, shift: Shift, call: Call): Ring | null {
+  if (!call.run || (call.going ?? call.mended) !== undefined) return null;
+  const now = minute(shift);
+  const heard = call.touched ?? 0;
+  const again = heard + (patience[shift.calls.indexOf(call)] ?? 9);
+  const due = dueBy(stuckOf(ticket, call)) ?? Infinity;
+  const says = (due <= now && (ticket.clock?.late ?? ticket.shift.late)) || ticket.shift.chases;
+  const at = due <= now && due > heard ? due : again;
+  return at <= now ? { says, at } : null;
+}
+
+export function stuckOf(ticket: Ticket, { cause }: Pick<Call, 'cause'>): Stuck {
+  return ticket.causes.find(({ id }) => id === cause)?.stuck ?? { says: '', many: 'one', by: 0 };
+}
+
+/** The minute somebody needs it by, if that's within a shift. */
+export function dueBy({ by }: Stuck): number | undefined {
+  return by > 0 && by <= 180 ? by : undefined;
 }
 
 export function over(shift: Shift): boolean {
@@ -146,18 +198,23 @@ export function over(shift: Shift): boolean {
 
 /**
  * How hard a call pulls. It weighs how many people are stuck against how soon it matters. Only the
- * review uses it, only to compare two calls, and the learner never sees a number.
+ * review uses it, only to compare two calls, and the learner never sees a number. A class about to start
+ * comes just above everything else, because getting it going is quick.
  */
 export function pull({ many, by }: Stuck): number {
-  const when = by <= 15 ? 0 : by <= 180 ? 1 : 2;
-  return { everyone: [9, 7, 4], some: [8, 5, 2], one: [3, 2, 1] }[many][when] ?? 0;
+  const when = by === 0 ? 0 : by <= 15 ? 1 : by <= 60 ? 2 : by <= 180 ? 3 : 4;
+  const weights = { everyone: [9, 10, 6, 6, 4], some: [6, 10, 5, 4, 2], one: [3, 7, 4, 2, 1] };
+  return weights[many][when] ?? 0;
 }
 
 /** Less than this between two calls, and either one can go first. */
 const clear = 3;
 
-/** This many minutes on one call before turning to a more pressing one is worth a word. */
+/** This many minutes on one call while a more pressing one waits is worth a word. */
 const noticeable = 3;
+
+/** This close to when somebody needs it, turning to them is right whoever else is waiting. */
+const short = 15;
 
 export interface Weighed {
   call: Call;
@@ -169,6 +226,7 @@ export interface Judged {
   order: Weighed[]; // as the learner took them
   ours: Weighed[]; // the most pressing first
   waited: { sooner: Weighed; than: Weighed; minutes: number }[]; // what we'd have turned round
+  late: { each: Weighed; minutes: number }[]; // needed before it worked
   either: [Weighed, Weighed][]; // neighbours in ours that could go either way
 }
 
@@ -183,17 +241,24 @@ export function judge(shift: Shift, stuckIn: (call: Call) => Stuck): Judged {
 
   const waited = order.flatMap((than) =>
     order.flatMap((sooner) => {
-      if (sooner.place <= than.place || pull(sooner.stuck) - pull(than.stuck) < clear) return [];
-      const until = sooner.call.began ?? minute(shift);
+      if (pull(sooner.stuck) - pull(than.stuck) < clear) return [];
+      const until = Math.min(
+        sooner.call.going ?? minute(shift),
+        (dueBy(than.stuck) ?? Infinity) - short,
+      );
       const minutes = shift.spans
         .filter(({ ticket }) => ticket === than.call.ticket)
         .reduce((sum, { from, to }) => sum + Math.max(0, Math.min(to, until) - from), 0);
       return minutes >= noticeable ? [{ sooner, than, minutes }] : [];
     }),
   );
+  const late = order.flatMap((each) => {
+    const minutes = (each.call.going ?? minute(shift)) - (dueBy(each.stuck) ?? Infinity);
+    return minutes > 0 ? [{ each, minutes }] : [];
+  });
   const either = ours.flatMap((each, i): [Weighed, Weighed][] => {
     const next = ours[i + 1];
     return next && pull(each.stuck) - pull(next.stuck) < clear ? [[each, next]] : [];
   });
-  return { order, ours, waited, either };
+  return { order, ours, waited, late, either };
 }

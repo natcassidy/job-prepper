@@ -1,4 +1,4 @@
-import { chasing, minute } from '../../engine/shift';
+import { minute, ring } from '../../engine/shift';
 import parts from '../parts/parts.module.css';
 import { useProgress } from '../progress';
 import { long } from '../ticket/minutes';
@@ -15,7 +15,10 @@ export function Strip({ here }: { here: string }) {
     const ticket = tickets.find(({ id }) => id === call.ticket);
     return ticket && call.ticket !== here ? [{ call, ticket }] : [];
   });
-  const calling = others.filter(({ call }) => chasing(shift, call));
+  const calling = others.flatMap(({ call, ticket }) => {
+    const rang = ring(ticket, shift, call);
+    return rang ? [{ ticket, says: rang.says }] : [];
+  });
 
   return (
     <section className={styles.strip} aria-label="Your other calls">
@@ -35,9 +38,9 @@ export function Strip({ here }: { here: string }) {
         ))}
       </ul>
       <div role="status">
-        {calling.map(({ ticket }) => (
+        {calling.map(({ ticket, says }) => (
           <p key={ticket.id}>
-            {ticket.caller.name}: “{ticket.shift.chases}”
+            {ticket.caller.name} tried again: “{says}”
           </p>
         ))}
       </div>

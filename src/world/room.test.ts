@@ -87,7 +87,7 @@ describe('working the room', () => {
   it('says what was already set, and changes nothing', () => {
     const { changed, observed, show } = set(room(), 'panel', 'input', '1');
     expect(changed).toBe(false);
-    expect(observed).toEqual([{ topic: 'room.panel', input: '1' }]);
+    expect(observed).toEqual([{ topic: 'room.panel', input: '1', from: 'laptop' }]);
     expect(JSON.stringify(show)).toContain('1 was already lit');
   });
 

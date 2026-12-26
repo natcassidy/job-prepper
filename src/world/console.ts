@@ -146,9 +146,12 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
   const layout: (string | Column)[] = columns ?? objects.layout ?? [];
   const asList = shape === 'list' || (!shape && (columns ? columns.length > 4 : !objects.layout));
   const listed = columns ?? objects.list ?? Object.keys(items[0] ?? {});
+  // A column can show a shorter form of its property. Either name says what's on screen.
   const visible = asList
     ? listed
-    : layout.map((column) => (typeof column === 'string' ? column : (column.from ?? column.head)));
+    : layout.flatMap((column) =>
+        typeof column === 'string' ? [column] : [column.head, column.from ?? column.head],
+      );
   const drawn = (some: Item[]) =>
     some.length === 0 ? '' : asList ? list(some, listed) : table(some, layout);
   const by = columns || shape ? undefined : objects.groupBy;

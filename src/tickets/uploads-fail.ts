@@ -770,7 +770,7 @@ export const ticket: Ticket = {
     place: 'learning site',
     asks: 'who',
     chases:
-      'Dana again. I’ve told my students they won’t lose marks for it. They keep asking, though.',
+      'Dana again. They all write to me when it fails, so I’d love to have something to tell them.',
   },
 
   goal: [

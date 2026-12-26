@@ -632,6 +632,7 @@ export const ticket: Ticket = {
     asks: 'who',
     chases:
       'Dana again, about that PC. The student one beside it lets me in, so I could start on that if I have to.',
+    late: 'Dana again. They’re all here, so I’ve started on the student PC. I still need the other one.',
   },
 
   goal: [

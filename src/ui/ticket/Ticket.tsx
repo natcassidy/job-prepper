@@ -48,7 +48,7 @@ const stages: { stage: Stage; label: string }[] = [
 /** The Ticket screen: one run, from the first question to the write-up. */
 export function Ticket({ id }: { id: string }) {
   const ticket = useTicket(id);
-  const { current, runs } = useProgress().saved;
+  const { current, runs, shift } = useProgress().saved;
   const saved = current[ticket.id];
   // A new run is only saved once something has happened in it.
   const [fresh] = useState(() => {
@@ -58,7 +58,22 @@ export function Ticket({ id }: { id: string }) {
   // One left before the ticket was rewritten is brought up to date, if it can be.
   const run = useCaughtUp(ticket, saved, alone);
   if (run === null) return <Rewritten ticket={ticket} place={alone} />;
-  return <Playthrough ticket={ticket} run={run ?? fresh} place={alone} />;
+  const waits = shift?.calls.some((call) => call.ticket === ticket.id && call.run);
+  return (
+    <Playthrough
+      ticket={ticket}
+      run={run ?? fresh}
+      place={alone}
+      above={
+        waits && (
+          <p>
+            This is a round by itself. {ticket.caller.name}’s call from your shift is kept apart, as
+            you left it. <a href={`#shift/${ticket.id}`}>Go to that one</a>
+          </p>
+        )
+      }
+    />
+  );
 }
 
 /** The saved run, or null when the ticket has changed too much for it. */
@@ -91,7 +106,7 @@ export function Playthrough(props: {
   ticket: TicketData;
   run: Run;
   place: Place;
-  above?: ReactNode; // what else is going on, in a shift
+  above?: ReactNode; // about the shift, if there is one
 }) {
   const { ticket, run, place, above } = props;
   const narrow = useMedia('(max-width: 699px)');

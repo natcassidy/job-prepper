@@ -313,6 +313,7 @@ export interface InShift {
   place: Place;
   asks?: string; // the question whose answer says how many people it is, or how soon it matters
   chases: string; // the caller, when nobody has been back to them for a while. It fits all the causes
+  late?: string; // the caller, once `by` has passed. A class clock has its own words for that
 }
 
 /** What a call is about. Two about the same thing never come in together, or they'd contradict. */

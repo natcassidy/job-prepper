@@ -74,7 +74,7 @@ Two ideas carry the design:
 A shift is three ordinary runs and one clock. `engine/shift.ts` passes each event to the run it's for, works out how many story minutes it took, and adds them to the time the other two have waited. Nothing in a run knows about the others. It only has `elsewhere`, the minutes that went on other calls, which the class clock takes off.
 
 - `progress/draw.ts` picks the calls. It's a pure function of the finished runs and the moment the shift begins.
-- Every ticket has a `shift`: what it's about, so that two calls don't collide, the words of a caller who tries again, and the question that shows how many are stuck. Every cause has `stuck`: who couldn't work, how many, and how soon it mattered.
+- Every ticket has a `shift`: what it's about, so that two calls don't collide, the words of a caller who tries again, their words when time has run out (`late`, for tickets with a deadline and no class clock), and the question that shows how many are stuck. Every cause has `stuck`: who couldn't work, how many, and how soon it mattered.
 - `judge` weighs those for the look back. It compares two calls only when the difference is clear.
 - The Ticket screen doesn't know where its run is kept. `ui/ticket/place.ts` has the two places: by itself, or in the shift.
 

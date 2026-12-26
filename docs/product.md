@@ -80,8 +80,8 @@ Choosing a ticket tells the learner roughly what kind of problem it is. Real wor
 - **Three calls,** from three callers, about three different things, in the callers' own words. The queue says nothing about what kind of problem each one is.
 - **Only causes they've met,** and the one seen longest ago. A new one would use up a round that's still to come. It's On your own for a ticket that has been through its rounds, and With hints for one that hasn't.
 - **One clock.** A minute on one call is a minute the others wait. On a server a check takes a minute and a change takes two. In a classroom each thing has its own cost. Asking, reading and thinking are free, so finding out who's worst off costs nothing.
-- **Any order,** and they can change their mind at any time. A caller who has heard nothing for eight minutes tries again, in their own words.
-- **The look back** shows who waited and for how long. The learner says why they chose that order, and only then sees ours. Ours weighs how many people were stuck and how soon that mattered. It says when two could go either way, and it never says that an order was wrong.
+- **Any order,** and they can change their mind at any time. A caller who has heard nothing for a while tries again, in their own words, and once more when their time runs out.
+- **The look back** shows who waited and for how long. The learner says why they chose that order, and only then sees ours. Ours weighs how many people were stuck and how soon that mattered. It says who needed it sooner, and when two could go either way. It never says that an order was wrong.
 
 It isn't a score. No number is kept, and nothing is unlocked by it. The learner's words go in the Notebook, with the order they took.
 

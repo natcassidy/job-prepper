@@ -506,8 +506,8 @@ Session 13.
 - It draws only causes the learner has met. A new one would use up a round that's still to come, and that round is worth more by itself.
 - With hints for a ticket that hasn't been through its rounds, On your own for one that has. Only the second kind counts as a review. The next round of a ticket never moves.
 - Waiting costs minutes, and nothing else. A check takes one and a change takes two, and a class clock runs while you're elsewhere. Asking is free, because finding out who's worst off is what we want people to do first.
-- A caller who has heard nothing for eight minutes tries again. They say how it's going, never what's wrong.
-- Our order is a view, and comes after the learner has written theirs. It weighs how many people were stuck and how soon that mattered. It only speaks up when the difference is clear and at least three minutes went on something less pressing.
+- A caller who has heard nothing for a while tries again, and once more when their time runs out. They say how it's going, never what's wrong.
+- Our order is a view, and comes after the learner has written theirs. It weighs how many people were stuck and how soon that mattered. It only speaks up when the difference is clear and at least three minutes went on something less pressing, or when it came too late for somebody.
 - Each call is on a day of its own. Moving them all to one date would have meant changing what's on every machine.
 **Because:** triage is the skill here. A clock with a penalty would teach hurry, and a mark would teach guessing what we think.
 **Instead of:** a score for the order, a countdown, new causes, or a fourth round for every ticket.
@@ -518,3 +518,23 @@ Session 13.
 **Decided:** `shift` and `shifts` are optional parts, and the version stays at 2. A saved sample from session 13 is in the tests with the older ones.
 **Because:** there's nothing to migrate: older data has no shifts, and reads as before. But a version number that goes up makes an older copy of the app refuse the file, and someone with a hosted copy and a local one could meet that.
 **To undo:** not needed. The next change that older data can't do without still bumps the version.
+
+## D64. What the shift's playtest changed
+Session 13. The playtester worked two shifts to the end without hints and could defend the order. Most of what went wrong was in the look back.
+**Changed in the shift:**
+- The look back approved of a shift in which a class started late and somebody missed their time. Now it says who needed it sooner, and marks that moment in the timeline. When the order was fine, it says so and points to leaving a call half done.
+- It counts minutes spent elsewhere until the pressing call works, not until it was first opened. The last 15 minutes before somebody needs it never count against turning to them.
+- A class about to start comes first in our order, just above something everyone is stuck on. Getting it going takes a few minutes. The two can still go either way.
+- “People could work again” counts from the change that did it, not from the last time the learner made sure.
+- Callers try again after 7, 9 and 11 minutes and not all at eight, and once more when their time runs out. The queue says how long ago that was. Their words also appear under the result the learner is reading, because the box above the chain can be out of sight.
+- The queue shows what a caller said about who's stuck.
+- A shift that isn't open yet names the tickets that would open it. Asking the console for help takes no time. The same ticket opened by itself says that the shift's call is kept apart.
+**Changed for every ticket:**
+- One command's usual table showed what the learner needed and put nothing in the notes. A column that shows a shorter form of its property now counts as seen. Every command in every ticket was compared with its full list, and this was the only one.
+- One note in the projector ticket is enough proof by itself, where it took two that said the same thing.
+- The steps of a chain line up when one name takes two lines.
+**Left alone:**
+- The Notebook keeps no minutes and compares no shifts. That would be a score.
+- With the keyboard, another call is 10 to 12 presses of Tab away from the console, and `Your other calls` is a region a screen reader can jump to.
+- Two calls that both finish in time say nothing about which was better. There may be nothing to say.
+**Open for the owner:** the weights in `pull` are our opinion of whose problem comes first at a training centre. Someone who works there may see it differently.

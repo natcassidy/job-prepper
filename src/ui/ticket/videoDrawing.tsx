@@ -29,7 +29,7 @@ export function videoDrawing(run: Run, now: VideoRoom, during?: VideoRoom): Draw
     caption:
       during &&
       (run.began !== undefined && picture(during).screen === 'a picture'
-        ? 'This is how it looked while you tried it, and what the class has now.'
+        ? 'This is how it looked while you tried it, and the class can have it for now.'
         : 'This is how it looked while you tried it. Everything is back the way it was.'),
   };
 }

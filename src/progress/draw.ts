@@ -37,8 +37,7 @@ export function draw(
 
   let best: TicketCard[] | null = null;
   for (const set of threes(met)) {
-    if (new Set(set.map(({ caller }) => caller.name)).size < size) continue;
-    if (new Set(set.map(({ shift }) => shift.place)).size < size) continue;
+    if (!apart(set)) continue;
     if (!best || compare(worth(set), worth(best)) > 0) best = set;
   }
   return (
@@ -47,9 +46,21 @@ export function draw(
   );
 }
 
-/** True once there are three tickets that can come in together. */
-export function opens(tickets: TicketCard[], saved: Parameters<typeof draw>[1]): boolean {
-  return draw(tickets, saved, new Date(0).toISOString()) !== null;
+/** Three people, about three different things. */
+function apart(set: TicketCard[]): boolean {
+  const all = (of: (ticket: TicketCard) => string) => new Set(set.map(of)).size === size;
+  return all(({ caller }) => caller.name) && all(({ shift }) => shift.place);
+}
+
+/** What to finish before a shift can open: as few tickets as possible. None once it's open. */
+export function opener(tickets: TicketCard[], saved: { runs: Finished[] }): TicketCard[] {
+  const isMet = ({ id }: TicketCard) => saved.runs.some((run) => run.ticket === id);
+  let fewest: TicketCard[] = tickets;
+  for (const set of threes(tickets)) {
+    const missing = set.filter((ticket) => !isMet(ticket));
+    if (missing.length < fewest.length && apart(set)) fewest = missing;
+  }
+  return fewest;
 }
 
 /**

@@ -657,6 +657,7 @@ export const ticket: Ticket = {
     asks: 'who',
     chases:
       'It’s only Elena. I’m sorry to chase. If it’s going to be a while, I’ll phone my students and tell them.',
+    late: 'It’s Elena. My class has started without me. I’ve told them I’ll be there as soon as I can.',
   },
 
   goal: [

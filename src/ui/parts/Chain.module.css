@@ -184,6 +184,22 @@
   }
 }
 
+/* Every step shares the same three rows, so a name on two lines doesn't push its own term out of line. */
+@media (min-width: 700px) {
+  .chain {
+    grid-template-rows: repeat(3, auto);
+  }
+
+  .chain > li,
+  .step,
+  .still {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    height: auto;
+  }
+}
+
 @media (max-width: 699px) {
   .chain {
     display: block;

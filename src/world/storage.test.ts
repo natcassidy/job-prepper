@@ -46,6 +46,15 @@ describe('running out of room', () => {
     expect(text(world, 'lms01', 'Get-Volume')).toContain(`${left} GB`);
   });
 
+  it('says how full a drive is in its usual table, and not when the column is left out', () => {
+    const world = broken(uploads, 'old-logs');
+    const reads = (command: string) => typed(world, 'lms01', command).observed;
+    const full = [{ topic: 'drive.read', on: 'lms01', letter: 'C', room: 'none' }];
+    expect(reads('Get-Volume')).toEqual(full);
+    expect(reads('Get-Volume | Select-Object DriveLetter, SizeRemaining')).toEqual(full);
+    expect(reads('Get-Volume | Select-Object DriveLetter, Size')).toEqual([]);
+  });
+
   it('splits a run of daily files by age, and loses none of them', () => {
     const files = [
       { name: 'u_ex{date}.log', gb: 100, count: 1000, oldest: '2024-01-01', changed: '2026-09-26' },

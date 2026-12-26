@@ -712,6 +712,7 @@ export const ticket: Ticket = {
     place: 'attendance',
     asks: 'who',
     chases: 'Marcus here. We’re writing it down on paper, and that’ll do for an hour or so.',
+    late: 'It’s Marcus. Paper won’t do any more. The next groups are here, and I can’t see who’s missing.',
   },
 
   goal: [

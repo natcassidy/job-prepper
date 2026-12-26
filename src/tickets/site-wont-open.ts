@@ -501,8 +501,8 @@ export const ticket: Ticket = {
   shift: {
     place: 'learning site',
     asks: 'who',
-    chases:
-      'Dana again. I’ve got a quiz on that site in about half an hour, so I’d love to have it by then.',
+    chases: 'Dana again. I’ve got a quiz on that site this morning, so I’d love to have it soon.',
+    late: 'Dana again. That was the time for my quiz, so I’ve moved it to the end of the class.',
   },
 
   goal: [

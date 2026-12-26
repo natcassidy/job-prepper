@@ -120,9 +120,9 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The queue.** Three cards side by side, or stacked when narrow. Each has the caller, their words, where the call stands and one button. No icons or colours that would say what kind of problem it is, or which is worst.
 
-**The other calls.** While one is worked on, a quiet box above the chain says how far into the shift it is and how the other two stand. When a caller tries again, their words appear there and are read out.
+**The other calls.** While one is worked on, a quiet box above the chain says how far into the shift it is and how the other two stand. When a caller tries again, their words appear there and are read out. They also appear once under the result the learner is reading.
 
-**The shift's timeline.** One row for each call. A dashed line is waiting, a filled bar is time spent on it, and an outlined green one is when people could work again. The two bars differ in shape as well as colour. Each row says the same in a sentence, so the drawing is an extra.
+**The shift's timeline.** One row for each call. A dashed line is waiting, a filled bar is time spent on it, and an outlined green one is when people could work again. The two bars differ in shape as well as colour. An upright line is when somebody needed it, if that fell within the shift. Each row says the same in a sentence, so the drawing is an extra.
 
 **Write-up.** Three fields with real questions as labels. After saving, theirs and the model sit side by side, or stacked when narrow.
 

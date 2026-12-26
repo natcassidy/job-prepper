@@ -33,6 +33,8 @@ async function name(page: Page, press: Press, ...labels: string[]) {
 
 test('a whole shift: three calls, in an order of your own', async ({ page }) => {
   test.setTimeout(90_000);
+  // The second it begins settles the order of the calls, and with it who tries again first.
+  await page.clock.setFixedTime(new Date('2026-03-09T09:00:00'));
   await after(page, met);
   await page.goto('./');
   const press = withMouse(page);
@@ -96,12 +98,14 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   );
   await press(/Point the DNS record at the new server$/);
   await press('Do it: Point the DNS record at the new server');
-  // Eight minutes after they last heard anything, a caller tries again.
-  await expect(calls(page).getByRole('status')).toContainText('Elena:');
-  await look(page, 'chased');
+  // Some minutes after they last heard anything, a caller tries again.
   await press(/Clear this PC’s saved DNS answers$/);
   await press('Do it: Clear this PC’s saved DNS answers');
+  await expect(calls(page).getByRole('status')).toContainText('Elena tried again:');
+  await expect(page.getByRole('region', { name: 'Result' })).toContainText('Meanwhile, Elena:');
+  await look(page, 'chased');
   await press('Open the site where it failed');
+  await expect(page.getByRole('region', { name: 'Result' })).not.toContainText('Meanwhile');
   await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
@@ -109,6 +113,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
 
   await expect(title(page)).toHaveText('Your three calls');
   await expect(card(page, 'Dana')).toContainText('Closed and written up.');
+  await expect(card(page, 'Elena')).toContainText(/minutes? ago: “|Just now: “/);
   await look(page, 'queue-later');
   await page.getByRole('link', { name: 'Go back to Priya' }).click();
   await look(page, 'class-later');
@@ -156,8 +161,9 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await press('Save and compare');
   const ours = page.getByRole('region', { name: 'How it looks to us' });
   await expect(ours).toContainText(
-    'Before you turned to Dana, you spent 4 minutes on Elena’s call',
+    'While people were still waiting for Priya and Dana, you spent 4 minutes on Elena’s call.',
   );
+  await expect(ours.getByRole('heading')).toBeFocused();
   await look(page, 'compared');
   await press('Finish the shift');
 
@@ -191,6 +197,7 @@ test('a shift can be left and picked up again, from Today', async ({ page }) => 
   // The ticket by itself is somewhere else, with a round of its own.
   await page.goto('./#ticket/blank-projector');
   await expect(calls(page)).toBeHidden();
+  await expect(page.getByText('Priya’s call from your shift is kept apart')).toBeVisible();
   await page.goto('./#shift/blank-projector');
   await expect(calls(page)).toBeVisible();
   await page.goto('./#shift/echo');
@@ -225,7 +232,7 @@ test('a shift with the keyboard only', async ({ page }) => {
 test('a shift waits until there are three tickets for it', async ({ page }) => {
   await after(page, { 'site-wont-open': ['old-record'] });
   await page.goto('./');
-  await expect(page.getByText('It opens when you’ve finished a round of three')).toBeVisible();
+  await expect(page.getByText('It opens after a round of two more tickets.')).toBeVisible();
   await page.getByRole('link', { name: 'A mixed shift' }).click();
   await expect(page.getByText('Not yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the shift' })).toBeHidden();

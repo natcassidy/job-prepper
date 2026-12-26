@@ -196,7 +196,7 @@ export const ticket: Ticket = {
 
     {
       id: 'restart-idea',
-      note: 'Nobody has turned the projector off and on yet',
+      note: 'Priya hasn’t tried turning the projector off and on',
       means:
         'Leave it for now. It takes four minutes, and it only helps if the projector is stuck. Look at the quick things first.',
     },
@@ -315,9 +315,11 @@ export const ticket: Ticket = {
     {
       id: 'panel-on-2',
       note: 'The wall panel is on 2, the room’s own PC',
-      means: 'It passes on whatever is plugged into socket 2, and the room’s own PC is asleep.',
+      means:
+        'The panel passes on one socket at a time, and this one belongs to the room’s own PC, which is asleep.',
       highlight: '2 is lit',
-      when: [{ topic: 'room.panel', input: '2' }],
+      when: [{ topic: 'room.panel', input: '2', from: 'room PC' }],
+      shows: { step: 'pass', state: 'broken' },
     },
     {
       id: 'right-input',
@@ -442,11 +444,8 @@ export const ticket: Ticket = {
         { check: 'panel' },
         { mark: 'pass', as: 'broken' },
       ],
-      provenBy: [['panel-on-2', 'plug-in-1']],
-      doubts: {
-        'panel-on-2': 'Which of the two computers is the panel passing on?',
-        'plug-in-1': 'How do you know the panel isn’t already on the laptop?',
-      },
+      provenBy: [['panel-on-2']],
+      doubts: { 'panel-on-2': 'Which of the two computers is the panel passing on?' },
       notThese: {
         'pc-screen-only': {
           says: 'The laptop is set to Duplicate, so it is sending its picture.',
