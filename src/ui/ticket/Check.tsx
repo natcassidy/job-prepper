@@ -1,4 +1,4 @@
-import type { StepState } from '../../engine/contract';
+import type { Step, StepState } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
 import { partOf } from '../../world/room';
@@ -111,7 +111,7 @@ export function Check() {
           </div>
         </fieldset>
       )}
-      <Judge step={step.id} />
+      <Judge step={step} />
       {leaving && <GuideLine />}
       {!found && !next && !run.named && run.marks[step.id] === 'working' && after && (
         <div>
@@ -146,8 +146,9 @@ function during(entry: Entry | undefined) {
 }
 
 /** Marks the step. Without evidence, says what would settle it. */
-function Judge({ step }: { step: string }) {
+function Judge({ step: at }: { step: Step }) {
   const { ticket, run, send, next } = usePlaying();
+  const step = at.id;
   const marked = run.marks[step];
   const last = run.log.at(-1);
   const refused =
@@ -190,7 +191,9 @@ function Judge({ step }: { step: string }) {
               ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
               : settles
                 ? `Nothing in your notes shows it yet. ${next ? 'Next:' : 'Try'} “${checkOf(ticket, settles).label}”.`
-                : 'Nothing in your notes shows it. The answer is in another step.'}
+                : at.checks.every(({ action }) => ran(run, action))
+                  ? 'Nothing in your notes shows it. These checks can’t settle this step by themselves, so follow what they told you to another one.'
+                  : 'Nothing in your notes shows it. The answer is in another step.'}
           </>
         )}
       </p>

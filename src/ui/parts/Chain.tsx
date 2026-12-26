@@ -10,6 +10,8 @@ export type ChainStep = {
   /** The technical word, shown smaller under the plain one. */
   term: string;
   status: StepStatus;
+  /** Something was checked here, and it didn't settle the step. */
+  looked?: boolean;
 };
 
 const words: Record<StepStatus, string> = {
@@ -65,7 +67,11 @@ export function Chain(props: {
               <span className={styles.term}>{step.term}</span>
               <span className={styles.status}>
                 <Icon name={icon} />
-                {isOpen && step.status === 'unknown' ? 'Checking' : words[step.status]}
+                {isOpen && step.status === 'unknown'
+                  ? 'Checking'
+                  : step.looked && step.status === 'unknown'
+                    ? 'Looked at'
+                    : words[step.status]}
               </span>
             </>
           );

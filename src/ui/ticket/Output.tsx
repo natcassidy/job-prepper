@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { CertificateView, Show, World } from '../../engine/contract';
+import type { CertificateView, LoggedEvent, Show, World } from '../../engine/contract';
 import type { Shown } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { Command } from './Command';
@@ -18,6 +18,7 @@ export function Output({ shown, world, marks }: { shown: Shown; world: World; ma
       )}
       {show.as === 'browser' && <Browser machine={machine ?? ''} show={show} marks={marks} />}
       {show.as === 'document' && <Document show={show} marks={marks} />}
+      {show.as === 'log' && <Log show={show} marks={marks} />}
       {show.as === 'certificate' && (
         <Certificate machine={machine ?? ''} show={show} marks={marks} />
       )}
@@ -53,12 +54,14 @@ function Terminal(props: { machine: string; command: string; text: string; marks
       <code className={styles.typed}>
         PS&gt; <Command>{command}</Command>
       </code>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways, so it has to take focus */}
-      <pre ref={box} tabIndex={0}>
-        <span className={styles.out}>
-          <Printed text={text.replace(/\s+$/, '')} marks={marks} />
-        </span>
-      </pre>
+      {text.trim() && (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways, so it has to take focus
+        <pre ref={box} tabIndex={0}>
+          <span className={styles.out}>
+            <Printed text={text.replace(/\s+$/, '')} marks={marks} />
+          </span>
+        </pre>
+      )}
     </div>
   );
 }
@@ -107,6 +110,43 @@ function Document({ show, marks }: { show: Extract<Show, { as: 'document' }>; ma
     </div>
   );
 }
+
+/** A few lines of an event log. Finding the one that matters is the exercise, so none stands out. */
+function Log({ show, marks }: { show: Extract<Show, { as: 'log' }>; marks: string[] }) {
+  // A name can be in several lines. The newest one is what happened last.
+  const first = show.events.findIndex((each) => marks.some((mark) => written(each).includes(mark)));
+  return (
+    <div className={styles.log}>
+      <p className={styles.where}>{show.title}</p>
+      {show.events.length === 0 && <p className={styles.sheet}>Nothing in it from this week.</p>}
+      <ol>
+        {show.events.map((each, i) => {
+          const here = i === first ? marks : [];
+          return (
+            <li key={`${each.at} ${each.id}`}>
+              <p className={styles.when}>
+                <span>{each.at}</span> <span>Event {each.id}</span> <span>{each.from}</span>
+              </p>
+              <p>
+                <Marked text={each.says} marks={here} />
+              </p>
+              <div className={styles.rows}>
+                {each.rows.map(([label, value]) => (
+                  <p key={label + value}>
+                    {label && <span className={parts.quiet}>{label}: </span>}
+                    <Marked text={value} marks={here} />
+                  </p>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+const written = ({ says, rows }: LoggedEvent) => [says, ...rows.flat()].join(' ');
 
 /**
  * The certificate on one side, in the words of Windows' own window, and this computer on the other.

@@ -395,3 +395,39 @@ Session 9. One blind playtest of all three rounds. All three were finished.
 **Because:** the tester lost count of checks to paths they were guessing at, and nothing on screen said which ones exist.
 **Not changed:** each result still replaces the last one on the page, and reloading forgets what was picked under “Name the cause” until it's sent.
 **To undo:** each is a few lines.
+
+## D53. Ticket 6's third round and its chain changed
+Session 10.
+**Decided:** the third round has a different cause from the one in the first brief, and the step that went with the old one is gone from the chain. The ticket's brief says which, and why. That's a spoiler.
+**Because:** checked against Microsoft's documentation, the fault would have gone away by itself.
+**To undo:** a day's work, and it would teach something that isn't true.
+
+## D54. A ticket's steps can be places instead of a sequence
+Session 10. For ticket 5.
+**Decided:** a ticket with `places: true` has steps that can be looked at in any order. The line above the chain says so, and the Guided round goes where the last note points.
+**Because:** some faults have no first link. The guidance used to say “the steps before it have to work first”, which wasn't true there.
+**Instead of:** forcing an order on it, or a second kind of screen. The chain is still the interface.
+**To undo:** easy. It only changes wording.
+
+## D55. What the checks of tickets 5 and 6 changed everywhere
+Session 10. One fact-check and one blind playtest each. Both testers finished all three rounds and named every cause.
+**Decided:**
+- The chain doesn't turn green while a change that can't stay is in place, or when something seen since the last change shows a step broken.
+- A step that was checked, without that settling it, says “Looked at” instead of “Not checked”.
+- “Put it right” shows no result until something has been changed. An old one read as if it had just come in.
+- A change that did nothing, such as a command that failed, says so instead of “In place”.
+- Typing the first half of a two-part fix gets an answer: the hint and the review say what's still to do. Typed fixes that fall short are explained in the review like the others.
+- Notes found since the *last* change are listed apart. It used to be the first change, so two that disagree could end up side by side.
+- Long sentences in a console wrap. On a phone, an error used to open on an empty black box.
+- `/` goes from the computer menu to the console.
+**Left, and why:**
+- The list of causes gives away something about the next round. That's D48 again.
+- The Hint button counts as help without asking first. It says so beside it.
+- Each result still replaces the last one.
+**To undo:** easy, one at a time.
+
+## D56. Sessions 10 to 13 are built in one go
+2026-12-26. The owner asked for the rest, and for the pull requests to be merged.
+**Decided:** one pull request for each session, merged once its checks are green. Everything else in the hand-off stays the same.
+**Instead of:** stopping after each session, and leaving the merging to the owner.
+**To undo:** nothing to undo. The next session goes back to the usual way.

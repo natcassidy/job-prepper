@@ -13,6 +13,7 @@
 }
 
 .console pre {
+  container-type: inline-size;
   position: relative; /* so a mark's offset is measured from here */
   overflow-x: auto;
   padding: 0 14px 14px;
@@ -52,7 +53,8 @@
 
 .browser,
 .certificate,
-.document {
+.document,
+.log {
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: var(--round-panel);
@@ -61,7 +63,8 @@
 
 .browser mark,
 .certificate mark,
-.document mark {
+.document mark,
+.log mark {
   margin: 0 -3px;
   padding: 1px 3px;
   border-radius: 3px;
@@ -76,8 +79,35 @@
   font-size: var(--text-tiny);
 }
 
-.certificate .where {
+.certificate .where,
+.log .where {
   padding-bottom: 8px;
+}
+
+.log ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.when,
+.rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-3);
+}
+
+.when {
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
 .address {

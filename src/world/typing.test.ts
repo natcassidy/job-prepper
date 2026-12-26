@@ -111,7 +111,7 @@ it('says when PowerShell needs a space', () => {
 });
 
 it('calls a real command real when it isn’t one of ours', () => {
-  const { text, note, known } = type(world, 'caller', 'gpupdate /force');
+  const { text, note, known } = type(world, 'caller', 'gpresult /r');
   expect({ text, known }).toEqual({ text: '', known: false });
-  expect(note).toContain('gpupdate is a real command');
+  expect(note).toContain('gpresult is a real command');
 });

@@ -7,6 +7,7 @@ import {
   checkOf,
   type Entry,
   goals,
+  idle,
   mostProof,
   ran,
   same,
@@ -235,7 +236,8 @@ function RepairReply() {
   const { ticket, run } = usePlaying();
   const reply = run.log.at(-1)?.reply.is;
   const states = goals(ticket, run);
-  const left = states.includes('passing') && ticket.goal.find((_, i) => states[i] !== 'passing');
+  const left = ticket.goal.filter((_, i) => states[i] !== 'passing');
+  const nearly = states.includes('passing') && !states.includes('failing');
   if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
   return (
     <div className={styles.message} tabIndex={-1} data-focus="reply">
@@ -247,13 +249,13 @@ function RepairReply() {
             : 'Everything is back as it was.'}
         </p>
       )}
-      {reply === 'not-proven' && left && (
+      {reply === 'not-proven' && nearly && (
         <p>
-          <b>Nearly.</b> It works where it failed. {left.why} There’s one more to see: “{left.label}
-          ”.
+          <b>Nearly.</b> What you’ve tried works. Still to see:{' '}
+          {left.map(({ label }) => `“${label}”`).join(' and ')}. {left[0]?.why}
         </p>
       )}
-      {reply === 'not-proven' && !left && (
+      {reply === 'not-proven' && !nearly && (
         <p>
           <b>Not yet.</b> Check what failed at the start, and see it work, before you close the
           ticket.
@@ -276,6 +278,8 @@ function RepairReply() {
 /** What the last change or the last re-run check showed. */
 function Proof() {
   const { ticket, run, typing, cause } = usePlaying();
+  // Until something changes, an old result here would read as if it had just come in.
+  if (run.changedAt === 0) return null;
   const isGoal = (entry: Entry) =>
     entry.shown.some((shown) => ticket.goal.some((goal) => same(goal.action, shown.action)));
   const latest = run.log.slice(run.changedAt).findLast(isGoal);
@@ -383,7 +387,11 @@ function Card({ fix }: { fix: FixCard }) {
         <button type="button" aria-expanded={shown} onClick={() => setOpen(!shown)}>
           <span className={styles.toggle}>{shown ? '–' : '+'}</span>
           {fix.label}
-          {placed && <span className={styles.placed}>In place</span>}
+          {placed && (
+            <span className={styles.placed}>
+              {idle(run, placed) ? 'Done, and it changed nothing' : 'In place'}
+            </span>
+          )}
         </button>
       </h4>
       {shown && (

@@ -1,4 +1,5 @@
-import type { Observation, World } from '../engine/contract';
+import type { Machine, Noted, Observation, Row, World } from '../engine/contract';
+import { sidOf } from './signin';
 import { decimal, failures } from './vpn';
 
 /** One line in a computer's event logs. */
@@ -11,6 +12,7 @@ export interface Logged {
   message: string;
   seen?: Observation; // what reading it proves
   text?: string; // the part of the message that says so
+  rows?: Row[]; // the parts worth reading, for a window. All of the message, if it's left out
 }
 
 /**
@@ -18,10 +20,114 @@ export interface Logged {
  * never disagree with the fault it's about.
  */
 export function eventsOn(world: World, on: string): Logged[] {
-  return [...vpnFailures(world, on), ...database(world, on)].sort((a, b) =>
+  return [...vpnFailures(world, on), ...database(world, on), ...noted(world, on)].sort((a, b) =>
     b.at.localeCompare(a.at),
   );
 }
+
+/** The things Windows itself writes down, by their numbers. */
+function noted(world: World, on: string): Logged[] {
+  const machine = world.machines?.[on];
+  return (machine?.noted ?? []).flatMap((each) => {
+    const written = known[each.id]?.(each, machine as Machine);
+    if (!written) return [];
+    const { seen, ...rest } = written;
+    // They stay in the log after the fault is gone.
+    return [
+      { at: each.at, id: each.id, ...rest, ...(seen && { seen: { ...seen, on, past: true } }) },
+    ];
+  });
+}
+
+// Get-WinEvent leaves the numbers as they are. Event Viewer turns them into names.
+const person = (heading: string, who = '') => [
+  '',
+  `${heading}:`,
+  `    Security ID:    ${sidOf(who)}`,
+  `    Account Name:   ${who}`,
+];
+
+/** What a domain controller writes when something happens to someone's account. */
+function aboutAccount(does: string, target: string) {
+  return ({ who = '', by = who }: Noted): Omit<Logged, 'at' | 'id'> => ({
+    log: 'Security',
+    from: 'Microsoft-Windows-Security-Auditing',
+    level: 'Information',
+    message: [
+      does,
+      ...person('Subject', by),
+      '    Account Domain: CENTRE',
+      '    Logon ID:       0x5D2C17',
+      ...person(target, who),
+      '    Account Domain: CENTRE',
+    ].join('\n'),
+    rows: [
+      ['Whose account', who],
+      ['Done by', by],
+    ],
+  });
+}
+
+const fromNetlogon = { log: 'System', from: 'NETLOGON', level: 'Error' } as const;
+
+/**
+ * The first line, and the names of the fields, are Windows' own.
+ * https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740
+ * https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor
+ * https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/broken-trust-relationship-domain-joined-device-its-domain-secure-channel-issues
+ * https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/netlogon-event-id-5719-or-group-policy-event-1129
+ */
+const known: Record<number, (note: Noted, machine: Machine) => Omit<Logged, 'at' | 'id'>> = {
+  4723: aboutAccount("An attempt was made to change an account's password.", 'Target Account'),
+  4724: aboutAccount("An attempt was made to reset an account's password.", 'Target Account'),
+  4767: aboutAccount('A user account was unlocked.', 'Target Account'),
+  4740: ({ who = '', from = '' }, machine) => ({
+    log: 'Security',
+    from: 'Microsoft-Windows-Security-Auditing',
+    level: 'Information',
+    message: [
+      'A user account was locked out.',
+      '',
+      'Subject:',
+      '    Security ID:    S-1-5-18',
+      `    Account Name:   ${machine.host}$`,
+      '    Account Domain: CENTRE',
+      '    Logon ID:       0x3E7',
+      ...person('Account That Was Locked Out', who),
+      '',
+      'Additional Information:',
+      `    Caller Computer Name:   ${from}`,
+    ].join('\n'),
+    rows: [
+      ['Account That Was Locked Out', who],
+      ['Caller Computer Name', from],
+    ],
+    seen: { topic: 'lockout.logged', who, from },
+    text: from,
+  }),
+  3210: () => ({
+    ...fromNetlogon,
+    message:
+      'This computer could not authenticate with \\\\DC01.centre.test, a Windows domain controller for domain CENTRE, and therefore this computer might deny logon requests. This inability to authenticate might be caused by another computer on the same network using the same name or the password for this computer account is not recognized. If this message appears again, contact your system administrator.',
+    seen: { topic: 'domain.logged', why: 'not recognized' },
+    text: 'recognized.',
+  }),
+  1129: () => ({
+    log: 'System',
+    from: 'Microsoft-Windows-GroupPolicy',
+    level: 'Error',
+    message:
+      'The processing of Group Policy failed because of lack of network connectivity to a domain controller. This may be a transient condition. A success message would be generated once the machine gets connected to the domain controller and Group Policy has successfully processed. If you do not see a success message for several hours, then contact your administrator.',
+    seen: { topic: 'domain.logged', why: 'no domain' },
+    text: 'lack of network connectivity',
+  }),
+  6005: () => ({
+    log: 'System',
+    from: 'EventLog',
+    level: 'Information',
+    message: 'The Event log service was started.',
+  }),
+};
 
 function vpnFailures(world: World, on: string): Logged[] {
   const machine = world.machines?.[on];

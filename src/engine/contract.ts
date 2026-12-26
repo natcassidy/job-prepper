@@ -32,7 +32,17 @@ export type Show =
   // `room` is how the classroom looked while something was being tried, for the drawing.
   | { as: 'document'; title: string; rows: Row[]; room?: VideoRoom }
   | { as: 'browser'; address: string; title: string; lines: string[]; code?: string }
+  | { as: 'log'; title: string; events: LoggedEvent[] }
   | CertificateView;
+
+/** One line of an event log, newest first, with the parts of its message worth reading. */
+export interface LoggedEvent {
+  at: string;
+  id: number;
+  from: string; // the program that wrote it
+  says: string;
+  rows: Row[];
+}
 
 /** A server's certificate beside what this computer would compare it with. */
 export interface CertificateView {
@@ -61,6 +71,8 @@ export interface World {
   listeners?: Listener[]; // what answers on the network
   links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
+  sockets?: Record<string, { live: boolean }>; // network sockets in the walls, by the number on them
+  units?: Record<string, { signIn: string[] }>; // where the domain files its computers, and who may sign in on the ones there
   room?: VideoRoom;
 }
 
@@ -88,7 +100,49 @@ export interface Machine {
   vpn?: { name: string; server: string }; // its connection to the centre
   failures?: { at: string; code: number }[]; // failed VPN connections in its Application log
   vpnService?: { chosen: string; using: string }; // certificates, by thumbprint. A restart picks up a new choice
-  accounts?: Record<string, { name: string; enabled: boolean; locked: boolean }>; // a domain controller's
+  accounts?: Record<string, Account>; // a domain controller's
+  lockout?: { threshold: number; minutes: number }; // its rule: this many wrong passwords in this long. 0 never locks
+  noted?: Noted[]; // what Windows wrote in its own logs
+  socket?: string; // where its network cable goes. It's connected, if this is left out
+  untrusted?: boolean; // the domain doesn't recognize this computer's own password any more
+  remembers?: string[]; // people who have signed in there before
+  unit?: string; // where the domain files it
+  rules?: string; // the unit whose rules it has. It picks them up as it starts
+  admins?: string[]; // people added to its own Administrators group
+  sessions?: Session[]; // who's signed in to it now
+  saved?: Saved[]; // passwords kept in Credential Manager
+  phones?: { who: string; phone: string; since: string }[]; // on a mail server: when each phone was last given a password
+}
+
+/** Someone's account in the domain. */
+export interface Account {
+  name: string;
+  enabled: boolean;
+  locked: boolean;
+  passwords?: string[]; // when each password was set, newest first
+}
+
+/** A line in one of Windows' own logs, by its number. `world/events.ts` has the words. */
+export interface Noted {
+  at: string;
+  id: number;
+  who?: string;
+  by?: string; // who did it
+  from?: string; // the computer it came from
+}
+
+/** Someone who's signed in. They stay signed in when somebody else takes over the screen. */
+export interface Session {
+  id: number;
+  who: string;
+  since: string;
+  left?: string; // when someone else took over
+}
+
+export interface Saved {
+  for: string; // the server it's sent to
+  who: string;
+  since: string;
 }
 
 export interface Certificate {
@@ -154,6 +208,7 @@ export interface Ticket {
   caller: { name: string; role: string };
   again: string; // the caller's opening words once every round is done. They fit all the causes
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
+  places?: boolean; // the steps are places to look, so none has to come before another
   steps: Step[];
   questions: { id: string; text: string; why: string }[]; // `why` is what asking it tells you
   facts: Fact[];
@@ -220,6 +275,7 @@ export interface Fix {
   actions: Action[]; // shown to the learner before they confirm
   risk: string; // what else this could affect
   undo: string; // how to back out
+  half?: string; // what's still wrong when only the first of its commands have been typed
   harm?: string; // set when a careful analyst wouldn't do this, and says why
 }
 

@@ -1,5 +1,6 @@
 import type { Machine, Show, World } from '../../engine/contract';
 import { clean } from '../names';
+import { plugged } from '../signin';
 import type { Thing } from '../thing';
 import { shownBy, tests, timeOn } from '../trust';
 import { answering, resolve } from '../vpn';
@@ -17,6 +18,12 @@ export const thing: Thing = {
     const machine = world.machines?.[on];
     if (!machine) return undefined;
 
+    if (what === 'any-other-site' && !plugged(world, machine)) {
+      return {
+        show: offline('https://www.example.com'),
+        observed: [{ topic: 'site.opened', on, site: what, ok: false }],
+      };
+    }
     if (what === 'any-other-site') {
       return {
         show: {
@@ -66,7 +73,21 @@ export const thing: Thing = {
   },
 };
 
+/** What a browser says when the computer has no network at all. */
+function offline(address: string): Show {
+  return {
+    as: 'browser',
+    address,
+    title: 'No internet',
+    lines: ['Try:', 'Checking the network cables, modem, and router', 'Reconnecting to Wi-Fi'],
+    code: 'ERR_INTERNET_DISCONNECTED',
+  };
+}
+
 function open(world: World, machine: Machine, host: string) {
+  if (!plugged(world, machine)) {
+    return { show: offline(`https://${host}`), ok: false, error: 'offline' };
+  }
   const { addresses } = resolve(world, machine, host);
   const address = `https://${host}`;
   const ip = addresses.find((each) => answering(world, machine, each, 443)?.site === clean(host));

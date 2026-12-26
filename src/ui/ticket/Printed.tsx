@@ -3,8 +3,9 @@ import { lines } from './lines';
 import styles from './Printed.module.css';
 
 /** What a console printed. A long value in a list wraps under where it starts; a table never wraps. */
-export function Printed({ text, marks = [] }: { text: string; marks?: string[] }) {
-  const all = lines(text);
+export function Printed(props: { text: string; marks?: string[]; help?: boolean }) {
+  const { text, marks = [], help = false } = props;
+  const all = lines(text, help);
   const last = marks.map((mark) => all.findLastIndex((each) => each.text.includes(mark)));
   return all.map((each, i) => {
     const here = marks.filter((_, at) => last[at] === i);

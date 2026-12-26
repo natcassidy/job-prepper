@@ -25,7 +25,7 @@ export function table(items: Item[], columns: (string | Column)[]): string {
       from = head,
       width = 0,
     }: Column = typeof column === 'string' ? { head: column } : column;
-    const values = items.map((item) => property(item, from) ?? '');
+    const values = items.map((item) => firstLine(property(item, from) ?? ''));
     return { head, values, wide: Math.max(width, head.length, ...values.map((v) => v.length)) };
   });
   const row = (pick: (cell: (typeof cells)[number]) => string) =>
@@ -65,15 +65,25 @@ export function groups(items: Item[], by: string): Item[][] {
   return found;
 }
 
+/** A table has room for one line of a value, and shows that there was more. */
+function firstLine(value: string): string {
+  const [first = '', ...more] = value.split('\n');
+  return more.length > 0 ? `${first}...` : first;
+}
+
 /** Breaks between words, and lines the rest up under the start of the value. */
 function wrap(value: string, indent: number): string {
-  const lines = [''];
-  for (const word of value.split(' ')) {
-    const line = lines.at(-1) ?? '';
-    if (line && indent + line.length + 1 + word.length > LIST) lines.push(word);
-    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
-  }
-  return lines.join(`\n${' '.repeat(indent)}`);
+  const lines = value.split('\n').flatMap((whole) => {
+    const start = /^ */.exec(whole)?.[0] ?? '';
+    const broken = [''];
+    for (const word of whole.slice(start.length).split(' ')) {
+      const line = broken.at(-1) ?? '';
+      if (line && indent + start.length + line.length + 1 + word.length > LIST) broken.push(word);
+      else broken[broken.length - 1] = line ? `${line} ${word}` : word;
+    }
+    return broken.map((line) => start + line);
+  });
+  return lines.join(`\n${' '.repeat(indent)}`).replace(/ +$/gm, '');
 }
 
 /** Property names ignore case, like everything else in PowerShell. */

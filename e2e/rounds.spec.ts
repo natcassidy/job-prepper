@@ -132,10 +132,13 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await press('Run it now');
   await press('Open the site where it failed');
   await press('Close the ticket');
-  await expect(page.getByText('It works where it failed.')).toBeVisible();
+  await expect(page.getByText('What you’ve tried works.')).toBeVisible();
   await page.getByLabel('Computer').selectOption('Room 12 student PC');
   await page.reload();
   await expect(page.getByLabel('Computer')).toHaveValue('other');
+  await page.getByLabel('Computer').focus();
+  await page.keyboard.press('/');
+  await expect(console(page)).toBeFocused();
   await type(page, change);
   await press('Open the site where it failed');
   await press('Open the site on a second computer');

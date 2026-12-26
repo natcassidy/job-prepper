@@ -7,6 +7,12 @@ import styles from './ticket.module.css';
 const windows: Record<string, string> = {
   firewall: 'Windows Defender Firewall',
   'site log': 'The site’s own log',
+  'security log': 'Event Viewer, the Security log',
+  'system log': 'Event Viewer, the System log',
+  'saved passwords': 'Credential Manager',
+  'mail log': 'The mail server’s own log',
+  'sign-in rules': 'Local Security Policy',
+  'network socket': 'Its network cable',
 };
 
 /**
@@ -32,6 +38,8 @@ export function Places() {
     browser: (site) => (site === 'any-other-site' ? 'A different site' : `https://${site}`),
     link: (link) => `${run.world.links?.[link]?.label}’s link`,
     'sign-in': (site) => `Sign in to https://${site}`,
+    // Only on a computer that people sit down at, in a ticket about signing in to one.
+    'sign in as': (who) => machine?.remembers && `See ${called(who)} try to sign in`,
     certificate: (site) =>
       run.world.links?.[site]
         ? 'The certificate the site shows'
@@ -40,13 +48,13 @@ export function Places() {
 
   return (
     <fieldset className={styles.group}>
-      <legend>Or open something on {machine?.label}</legend>
+      <legend>Or open something ({machine?.label})</legend>
       <div className={parts.row}>
         {onAny('browser').map((site) =>
           open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
         )}
         {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {['link', 'certificate', 'sign-in'].flatMap((kind) =>
+        {['link', 'certificate', 'sign-in', 'sign in as'].flatMap((kind) =>
           onAny(kind).flatMap((site) => {
             const label = labels[kind]?.(site);
             return label ? [open(`${on}/${kind}/${site}`, label)] : [];
@@ -58,6 +66,9 @@ export function Places() {
     </fieldset>
   );
 }
+
+/** People sign in with their first name: 'dana' is Dana. */
+const called = (who: string) => who.charAt(0).toUpperCase() + who.slice(1);
 
 function places(ticket: Ticket) {
   const looks = [...ticket.steps.flatMap((step) => step.checks), ...ticket.goal].flatMap(

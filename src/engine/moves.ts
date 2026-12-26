@@ -2,6 +2,7 @@ import type { StepState, Ticket } from './contract';
 import { amounts, fact } from './learn';
 import {
   asked,
+  begun,
   causeOf,
   checked,
   checkOf,
@@ -149,6 +150,9 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
     }
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === move.fix);
+      const half = begun(ticket, run)?.half;
+      if (half)
+        return ['You’re on the way. There’s a second part to it.', half, `Choose “${fix?.label}”.`];
       const soFar = cause.notYet?.find(({ after }) => run.fixes.some((each) => each.fix === after));
       return [
         soFar
@@ -172,7 +176,7 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
       const some = goals(ticket, run).includes('passing');
       return [
         some
-          ? 'That works. There’s one more thing to see.'
+          ? 'That works. There’s more to see before you close it.'
           : 'A fix isn’t finished until you’ve seen it work.',
         some ? (goal?.why ?? '') : 'Run the check that failed at the start again.',
         goal ? exactly(goal.label, goal.action) : '',
