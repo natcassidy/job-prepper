@@ -5,7 +5,7 @@ import parts from '../parts/parts.module.css';
 import { Cost } from './Cost';
 import { usePlaying } from './context';
 import styles from './Room.module.css';
-import { stepWith } from './roomSteps';
+import { partsOf, stepWith } from './roomSteps';
 import { soundDrawing } from './soundDrawing';
 import shared from './ticket.module.css';
 import { videoDrawing } from './videoDrawing';
@@ -44,7 +44,7 @@ function Scene<P extends Part>(props: {
   const { ticket, run, send, typing, part: chosen, setPart } = usePlaying();
   const { parts: all, names, state, art, wires, lit, about, caption } = drawing;
   const isOn = (part: Part) =>
-    typing ? part === chosen : stepWith(ticket, part)?.id === run.step && !still;
+    typing ? part === chosen : !still && partsOf(ticket, run.step).includes(part);
 
   return (
     <figure className={styles.room} data-kind={kind} data-picture={lit}>

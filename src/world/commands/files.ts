@@ -261,13 +261,26 @@ interface Entry {
   FullName: string;
 }
 
+/** What a name with a space in it does without quotes. It's the slip that everybody makes. */
+const spaced = (typed: string) =>
+  `The space ended the name there, so it looked for “${typed}”. A name with a space in it needs quotes around it.`;
+
 function listFolder({ world, on, line, get, has }: Call, typed: string): Output {
   const place = follow(world, on, typed);
+  // A second word goes to -Filter, so half a name lands there.
+  const cut = !/['"]/.test(line) && !/-fi/i.test(line) && !!get('Filter');
   if (place === 'no server') {
-    return { ...notThere('Get-ChildItem', typed, line), note: 'That server didn’t answer.' };
+    const note = cut
+      ? spaced(typed)
+      : typed.startsWith('\\\\')
+        ? 'That server didn’t answer.'
+        : 'Say where it is from the start, such as D:\\Courses.';
+    return { ...notThere('Get-ChildItem', typed, line), note };
   }
   const found = place && inside(world, place);
-  if (!place || !found) return notThere('Get-ChildItem', typed, line);
+  if (!place || !found) {
+    return { ...notThere('Get-ChildItem', typed, line), ...(cut && { note: spaced(typed) }) };
+  }
   const filter = get('Filter');
   const wanted = wildcard(filter ?? '*');
   const shown = typed.replace(/\\+$/, '');
@@ -398,12 +411,16 @@ function oneByOne({ name, gb, changed, oldest, count = 1 }: FileSet) {
 /** Robocopy takes a folder, where to put it, and options that start with a slash. */
 function copy({ world, on, words }: Call): Output {
   const options = words.filter((word) => /^\/[a-z]/i.test(word)).map((word) => word.toLowerCase());
-  const [source = '', target = ''] = words.filter((word) => !/^\/[a-z]/i.test(word));
+  const [source = '', target = '', ...rest] = words.filter((word) => !/^\/[a-z]/i.test(word));
   if (!source || !target) {
     return { text: '', note: 'It needs two folders: where to copy from, and where to copy to.' };
   }
   const from = follow(world, on, source);
   const to = follow(world, on, target);
+  const isFolder = (at: typeof from) => !!at && at !== 'no server' && !!inside(world, at);
+  if (rest.length > 0 && !isFolder(from)) {
+    return { text: '', note: `It stops with an error, and nothing was copied. ${spaced(source)}` };
+  }
   const silent = 'nothing was copied, and nothing was removed here';
   if (from === 'no server' || to === 'no server') {
     return {
@@ -445,7 +462,7 @@ function copy({ world, on, words }: Call): Output {
     text: '',
     note: moves
       ? `It prints a long report. ${many} copied, and each one removed from here once its copy was finished.`
-      : `It prints a long report. ${many} copied. The ones here are still here.`,
+      : `It prints a long report. ${many} copied. The ones it copied from are still where they were.`,
     change: (draft) => {
       const target = draft.machines?.[to.key];
       const source = draft.machines?.[from.key];

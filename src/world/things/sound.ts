@@ -195,6 +195,7 @@ function light({ mic }: SoundRoom): string {
 
 function students(room: SoundRoom): string {
   const loud = studentsInRoom(room);
+  if (room.studentsMuted) return 'They’re all muted, so the room hears nothing from them';
   if (loud === 0) return 'The remote students can’t be heard';
   return loud < 5 ? 'The remote students are quiet' : 'The remote students are easy to hear';
 }
@@ -269,6 +270,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
       show: {
         as: 'amounts',
         title: `Mixer, while ${owner} talks`,
+        about: 'The first row is a meter. The others are knobs, and show where they’re set.',
         rows: [
           {
             name: 'Clip-on mic, coming in',
@@ -322,8 +324,8 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
         [
           `${room.owner}’s voice`,
           speakers
-            ? 'It comes out of them. The back row hears it from both sides'
-            : 'It doesn’t come out of them. The back row hears it only across the room',
+            ? 'It comes out of them'
+            : 'It doesn’t come out of them. The back row hears it only through the air',
         ],
         ['The remote students', students(room)],
       ]),
@@ -364,7 +366,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
     show: document('People in the call', [
       [owner, 'Mic on'],
       ...(guest ? [[guest.whose, 'Mic off'] as [string, string]] : []),
-      ['Nine students', 'Mics on. All of them at home'],
+      ['Nine students', 'All of them at home'],
     ]),
     observed: [{ topic: 'sound.people', fromRoom: guest ? 2 : 1, muted: false }],
   }),
@@ -383,7 +385,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
     minutes: 0.5,
     show: document(`The call on the laptop’s own mic, with ${owner} right beside it`, [
       ['The students hear', `${owner}, clearly`],
-      ['When they walk away from it', 'The students lose most of it'],
+      [`When ${owner} steps away from it`, `They hardly hear ${owner} any more`],
       ['When a student talks', 'They hear themselves. This mic hears the room’s speakers too'],
     ]),
     observed: [tried('own mic', true)],

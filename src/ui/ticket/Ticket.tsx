@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ticket as TicketData } from '../../engine/contract';
+import { fact } from '../../engine/learn';
 import { next as nextMove } from '../../engine/moves';
 import {
   catchUp,
@@ -7,6 +8,7 @@ import {
   type Event,
   fits,
   isGuided,
+  known,
   play,
   proven,
   type Run,
@@ -194,7 +196,10 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
         name: label,
         term,
         status: stepState(ticket, run, id),
-        looked: checks.some(({ action }) => ran(run, action)),
+        // What was typed can have shown the same thing without being the same command.
+        looked:
+          checks.some(({ action }) => ran(run, action)) ||
+          known(run).some((each) => fact(ticket, each).shows?.step === id),
       }))}
       open={checking ? run.step : undefined}
       next={next && 'step' in next && !(checking && next.step === run.step) ? next.step : undefined}

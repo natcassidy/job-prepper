@@ -55,8 +55,7 @@ export const ticket: Ticket = {
     ],
     first: 'Find a way for the class to start with the echo still there',
     ways: ['hold'],
-    started:
-      'All right, everybody stays muted until it’s their turn. That’ll do for now. I’ve started.',
+    started: 'All right, I’ve started. Take your time with the rest.',
     late: 'I’m starting. They’ll type their questions until you’re done.',
   },
 
@@ -161,7 +160,7 @@ export const ticket: Ticket = {
           label: 'Mute the room’s mics, and have a student talk',
           action: { do: 'look', at: 'sound/mixer/muted' },
           hint: 'Take the mics out of it for a minute. What does the student hear then?',
-          why: 'One test, and three possible answers. If the echo stops, it came in through the mics. If it doesn’t, look at whether Dana went silent: if so, it never was in the air, and if not, the call has another mic.',
+          why: 'One test, and three possible answers. The echo stops: it came in through the mics. It goes on, and Dana falls silent: it was never in the air. It goes on, and they still hear Dana: the call has another mic.',
         },
       ],
     },
@@ -171,7 +170,7 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it all of them, or one or two?',
-      why: 'If one student’s computer sent the sound back, that student would be the only one *without* an echo. So who hears it says a lot about where it is.',
+      why: 'If one student’s computer sent the sound back, that student would be the one who doesn’t hear it. So who hears it says a lot about where it is.',
     },
     {
       id: 'you',
@@ -541,7 +540,7 @@ export const ticket: Ticket = {
         {
           after: 'speakers-down',
           undo: true,
-          says: 'The echo is as loud as it was, so it isn’t the room’s own speakers. And now the back row can’t follow the students. Turn them back up.',
+          says: 'It did nothing for the echo, so that isn’t the room’s own speakers. And now the back row can’t follow the students. Turn them back up.',
         },
       ],
       writeUp: {
@@ -585,7 +584,6 @@ export const ticket: Ticket = {
       path: [
         { ask: 'sound' },
         { ask: 'changed' },
-        { check: 'mics-muted' },
         { check: 'call-settings' },
         { mark: 'mic', as: 'broken' },
       ],
@@ -593,9 +591,15 @@ export const ticket: Ticket = {
       doubts: { 'call-laptop': 'Which microphone are the students hearing?' },
       notThese: {
         'second-laptop': nobodyElse,
-        'sent-back': sendsNothing('muted-far'),
+        'sent-back': {
+          says: 'The students don’t get the mixer’s sound at all. They hear the laptop’s own mic, which doesn’t go through it.',
+          facts: ['call-laptop', 'muted-far', 'return-zero'],
+        },
         'their-computers': notTheirs,
-        'cancel-off': cancels,
+        'cancel-off': {
+          says: 'Even if it were off, it isn’t in the way of this one. The call listens to the laptop’s own mic, which doesn’t go through the mixer.',
+          facts: ['call-laptop', 'muted-far', 'cancel-on'],
+        },
         'slow-internet': notSlow,
       },
       solvedBy: [['room-mic']],
@@ -603,7 +607,7 @@ export const ticket: Ticket = {
         {
           after: 'speakers-down',
           undo: true,
-          says: 'Less of it gets into the laptop’s mic, and that’s all. And now the back row can’t follow the students. Turn them back up.',
+          says: 'It only made the echo quieter. And now the back row can’t follow the students. Turn them back up.',
         },
       ],
       writeUp: {
@@ -665,7 +669,7 @@ export const ticket: Ticket = {
         {
           after: 'speakers-down',
           undo: true,
-          says: 'The echo is as loud as it was, so it doesn’t come from the speakers. And now the back row can’t follow the students. Turn them back up.',
+          says: 'It did nothing for the echo, so that doesn’t come from the speakers. And now the back row can’t follow the students. Turn them back up.',
         },
       ],
       writeUp: {

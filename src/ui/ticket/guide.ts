@@ -65,7 +65,9 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
           : ticket.places
             ? stage === 'ask'
               ? 'That’s enough to start with. Now find out where the trouble comes from.'
-              : 'Your last note says where to look next.'
+              : Object.keys(run.marks).length > 0
+                ? 'That’s one place settled. This is another that the trouble could come from.'
+                : 'It’s one of the places that the trouble could come from.'
             : stage === 'ask'
               ? 'That’s enough to start with. Now test the steps, beginning with the first.'
               : tested(next.step)
@@ -110,8 +112,8 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
         says: !run.fixes.length
           ? 'Change what you found, and nothing else.'
           : goals(ticket, run).includes('failing')
-            ? 'It still fails. That wasn’t it, or it wasn’t all of it.'
-            : `That was the first part. ${soFar ?? ''}`.trim(),
+            ? 'What you changed wasn’t it, or it wasn’t all of it.'
+            : `Your last change was only part of it. ${soFar ?? ''}`.trim(),
         ...toFix,
       };
     }

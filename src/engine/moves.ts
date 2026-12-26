@@ -11,6 +11,7 @@ import {
   known,
   type Level,
   type Run,
+  replaced,
   stepOf,
   stillNeeds,
   unwanted,
@@ -62,7 +63,9 @@ function afterNaming(ticket: Ticket, run: Run): Next {
   const states = goals(ticket, run);
   if (states.every((state) => state === 'passing')) return { move: 'close' };
 
-  const inPlace = run.fixes.filter((each) => !idle(run, each)).map((each) => each.fix);
+  const inPlace = run.fixes
+    .filter((each) => !idle(run, each) && !replaced(run, each))
+    .map((each) => each.fix);
   const follows = ticket.fixes.find(({ id }) => id === inPlace.at(-1))?.next;
   if (follows) return { move: 'fix', fix: follows };
 

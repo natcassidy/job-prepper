@@ -17,6 +17,13 @@ describe('terms', () => {
     ]);
   });
 
+  it('knows a program that listens on a port from someone who listens to a voice', () => {
+    const words = (text: string) =>
+      findTerms(text).flatMap((part) => (typeof part === 'string' ? [] : part.word));
+    expect(words('Nothing is listening on 443.')).toContain('listening');
+    expect(words('It’s listening to the laptop.')).toEqual([]);
+  });
+
   it('keeps every definition to two sentences', () => {
     for (const { name, means } of terms) {
       expect(means.match(/[.?!](\s|$)/g)?.length, name).toBeLessThanOrEqual(2);

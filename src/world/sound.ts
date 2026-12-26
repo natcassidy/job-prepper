@@ -39,7 +39,8 @@ export function voice(room: SoundRoom): Voice {
 }
 
 /** How loud the students are in the room, from 0 to 10. */
-export function studentsInRoom({ mixer, call }: SoundRoom): number {
+export function studentsInRoom({ mixer, call, studentsMuted }: SoundRoom): number {
+  if (studentsMuted) return 0;
   return call.speakers === 'Room 12' ? mixer.speakers.call : 0;
 }
 
@@ -78,6 +79,10 @@ export function deviceName(device: SoundDevice): string {
   ];
 }
 
+/** In the middle of a sentence, where it isn't a name on a screen. */
+const midway = (device: SoundDevice) =>
+  device === 'Laptop' ? 'the laptop’s own mic' : deviceName(device);
+
 export const parts = [
   'mic',
   'receiver',
@@ -94,7 +99,7 @@ export const partNames: Record<Part, string> = {
   receiver: 'Mic receiver',
   mixer: 'Mixer',
   speakers: 'Room speakers',
-  laptop: 'The call',
+  laptop: 'Laptop',
   students: 'Remote students',
   back: 'Back row',
 };
@@ -116,7 +121,7 @@ const set = (part: Part, label: string, control: string, to: string): SoundContr
 export const controls: SoundControl[] = [
   look('mic', 'Look at its light and its switch'),
   look('mic', 'Hold its power button', 'mic/power'),
-  look('mic', 'Hand over the spare mic, and take it back', 'mic/spare'),
+  look('mic', 'Have the spare mic tried instead', 'mic/spare'),
   set('mic', 'Put in fresh batteries', 'batteries', 'fresh'),
   set('mic', 'Slide its switch to mute', 'mute', 'on'),
   set('mic', 'Slide its switch away from mute', 'mute', 'off'),
@@ -136,10 +141,10 @@ export const controls: SoundControl[] = [
   look('laptop', 'Leave the call and join again', 'laptop/rejoin'),
   look('laptop', 'Use the laptop’s own mic for a moment', 'laptop/own-mic'),
   ...devices.map((device) =>
-    set('laptop', `Set the call’s microphone to ${deviceName(device)}`, 'microphone', device),
+    set('laptop', `Set the call’s microphone to ${midway(device)}`, 'microphone', device),
   ),
   set('laptop', 'Set the call’s speakers to Room 12 (USB)', 'speakers', 'Room 12'),
-  set('laptop', 'Set the call’s speakers to The laptop’s own', 'speakers', 'Laptop'),
+  set('laptop', 'Set the call’s speakers to the laptop’s own', 'speakers', 'Laptop'),
   look('students', 'Ask what they hear'),
   look('students', 'Ask one of them to put headphones on', 'students/headphones'),
   look('students', 'Ask them to stay muted unless they’re talking', 'students/hold'),

@@ -18,14 +18,17 @@ import styles from './Room.module.css';
 /** The voice's way from the front of the room to people in a call, and theirs back into the room. */
 export function soundDrawing(run: Run, room: SoundRoom): Drawing<Part> {
   const looked = seen(run);
+  const levels = !looked.has('laptop') && saw(run.log, 'sound.levels');
   return {
     parts,
     names: partNames,
-    state: (part) => state(part, room, looked.has(part)),
+    state: (part) =>
+      part === 'students' ? students(run, room) : state(part, room, looked.has(part), levels),
     art: (part) => <Art part={part} room={room} known={looked.has(part)} />,
     wires: <Wires />,
     about: `The room. ${room.owner} wears a clip-on mic, which reaches its receiver by radio. The receiver goes into the mixer. The mixer feeds the room’s speakers, and the laptop that has the call. The call’s own sound comes back from the laptop into the mixer.`,
-    caption: undefined,
+    caption:
+      'Between the mixer and the laptop there are two cables. One takes the room’s sound to the call, and the other brings the call’s sound back.',
   };
 }
 
@@ -49,11 +52,23 @@ function seen(run: Run): Set<Part> {
   return new Set<Part>([...looked, ...set]);
 }
 
-function state(part: Part, room: SoundRoom, known: boolean): string {
-  // What the students say is no secret. They put it in the chat.
-  if (part === 'students') return students(room);
-  if (!known) return 'Not looked at';
+const saw = (log: Run['log'], topic: string) =>
+  log.some(({ shown }) =>
+    shown.some(({ observed }) => observed.some((one) => one.topic === topic)),
+  );
+
+/** `levels` is true when the laptop's own meters are all that anyone has looked at there. */
+function state(
+  part: Exclude<Part, 'students'>,
+  room: SoundRoom,
+  known: boolean,
+  levels: boolean,
+): string {
   const at = voiceAt(room);
+  if (part === 'laptop' && levels) {
+    return `${deviceName('Room 12')} ${at.laptopGets ? 'moves' : 'stays still'}`;
+  }
+  if (!known) return 'Not looked at';
   switch (part) {
     case 'mic':
       if (!at.radio) return 'Its light is off';
@@ -64,6 +79,7 @@ function state(part: Part, room: SoundRoom, known: boolean): string {
       return `To laptop: mic ${room.mixer.laptop.mic}, call ${room.mixer.laptop.call}`;
     case 'speakers':
       if (!at.speakers) return `No voice from ${room.owner}`;
+      if (room.studentsMuted) return 'Nothing from the students';
       return studentsInRoom(room) < 5 ? 'The students are faint' : 'Everyone comes out of them';
     case 'laptop':
       return `Mic: ${deviceName(room.call.mic)}`;
@@ -73,10 +89,21 @@ function state(part: Part, room: SoundRoom, known: boolean): string {
   }
 }
 
-function students(room: SoundRoom): string {
+/**
+ * What the students said in the chat is no secret. But once something has been changed, only asking
+ * them again tells you: the drawing mustn't give the answer before the learner has looked.
+ */
+function students(run: Run, room: SoundRoom): string {
+  if (run.changedAt > 0 && !saw(run.log.slice(run.changedAt), 'sound.heard')) {
+    return 'Not asked since your change';
+  }
   if (room.studentsMuted) return 'All muted';
   if (voice(room) === 'nothing') return `They can’t hear ${room.owner}`;
-  if (echo(room) !== 'none') return 'They hear themselves';
+  if (echo(room) !== 'none') {
+    return voice(room) === 'far away'
+      ? `${room.owner} sounds far away, and they hear themselves`
+      : 'They hear themselves';
+  }
   if (voice(room) === 'twice') return `They hear ${room.owner} twice`;
   return voice(room) === 'clear' ? `They hear ${room.owner}` : `${room.owner} sounds far away`;
 }

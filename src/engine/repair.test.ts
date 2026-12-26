@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { ticket as app } from '../tickets/app-died-overnight';
+import { ticket as echo } from '../tickets/echo';
 import { ticket as folder } from '../tickets/missing-folder';
+import { ticket as mic } from '../tickets/silent-mic';
 import type { Ticket } from './contract';
 import { next } from './moves';
 import { review } from './review';
-import { causeOf, checkOf, type Event, play, type Reply, type Run, start } from './run';
+import {
+  causeOf,
+  checkOf,
+  type Event,
+  passedBefore,
+  play,
+  type Reply,
+  type Run,
+  replaced,
+  start,
+  unwanted,
+} from './run';
 
-// SPOILERS: this repairs the eighth and tenth tickets, well and badly.
+// SPOILERS: this repairs the eighth ticket and the last three, well and badly.
 
 const doing = (ticket: Ticket, run: Run, ...events: Event[]): Run =>
   events.reduce((each, event) => play(ticket, each, event), run);
@@ -42,6 +55,77 @@ describe('a step that fails because of another one', () => {
     });
     expect(reply(run)).toEqual({ is: 'no-evidence', result: 'closed-itself' });
     expect(run.marks.starts).toBeUndefined();
+  });
+});
+
+describe('what the chain shows once the cause is named', () => {
+  it('has one broken step, whatever was marked on the way', () => {
+    const cause = causeOf(echo, 'sent-back');
+    const marked = doing(
+      echo,
+      start(echo, 'sent-back', 'solo'),
+      check(echo, 'mixer'),
+      { do: 'mark', step: 'cancels', as: 'broken' }, // the notes say that it works
+      { do: 'mark', step: 'theirs', as: 'broken' }, // and nothing about this one
+    );
+    expect(marked.marks).toEqual({ cancels: 'broken', theirs: 'broken' });
+    const run = doing(echo, marked, { do: 'name', cause: cause.id, proof: ['return-up'] });
+    expect(run.marks).toEqual({ return: 'broken', cancels: 'working' });
+  });
+});
+
+describe('a change that replaces another', () => {
+  const wrong = doing(mic, named(mic, 'wrong-mic'), fix('stay-on-laptop'));
+  const right = doing(mic, wrong, fix('room-mic'));
+
+  it('leaves nothing of the first one, so there’s nothing to undo', () => {
+    const [first, second] = right.fixes;
+    expect([first, second].map((each) => each && replaced(right, each))).toEqual([true, false]);
+    expect(next(mic, right)).toMatchObject({ move: 'prove' });
+  });
+
+  it('can be replaced again', () => {
+    const back = doing(mic, right, fix('stay-on-laptop'));
+    expect(back.world.sound?.call.mic).toBe('Laptop');
+  });
+
+  it('isn’t held against anyone', () => {
+    const other = doing(mic, named(mic, 'flat-battery'), fix('stay-on-laptop'));
+    expect(unwanted(mic, other)).toMatchObject({ fix: 'stay-on-laptop' });
+    expect(unwanted(mic, doing(mic, other, fix('room-mic')))).toBeUndefined();
+  });
+});
+
+describe('undoing the first of two', () => {
+  it('says so when the second was made from it', () => {
+    const run = doing(
+      folder,
+      named(folder, 'deleted-today'),
+      fix('restore-snapshot'),
+      fix('put-in'),
+    );
+    const undone = doing(folder, run, { do: 'undo', entry: run.fixes[0]?.entry ?? -1 });
+    expect(reply(undone)).toEqual({ is: 'undone', lost: 'put-in' });
+  });
+
+  it('doesn’t when the second stands by itself', () => {
+    const run = doing(
+      folder,
+      named(folder, 'deleted-earlier'),
+      fix('restore-backup'),
+      fix('backup-on'),
+    );
+    const undone = doing(folder, run, { do: 'undo', entry: run.fixes[0]?.entry ?? -1 });
+    expect(reply(undone)).toEqual({ is: 'undone' });
+  });
+});
+
+describe('looking again', () => {
+  it('is only asked for when something had been seen to work', () => {
+    const run = doing(echo, named(echo, 'laptop-mic'), fix('room-mic'));
+    expect(passedBefore(echo, run)).toBe(false);
+    const again = doing(echo, run, ...prove(echo), fix('others-quiet'));
+    expect(passedBefore(echo, again)).toBe(true);
   });
 });
 

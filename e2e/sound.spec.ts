@@ -56,7 +56,7 @@ test('the silent mic, With hints: class first, cause after', async ({ page }) =>
 
   await press('Get the class going');
   await look('ways');
-  await press(/^Hand Marcus the spare mic, and take it back/);
+  await press(/^Lend Marcus the spare mic for now/);
   await expect(page.getByLabel('Class clock')).toContainText('The class can start');
   await look('going');
   await press(/^The mixer passes it on/);
@@ -70,7 +70,7 @@ test('the silent mic, With hints: class first, cause after', async ({ page }) =>
   await press(/Leave the call on the laptop’s own mic/);
   await press(/^Do it: Leave the call on the laptop’s own mic/);
   await press(micGoals[0] ?? '');
-  await expect(page.getByText('from the laptop’s own mic, across the room')).toBeVisible();
+  await expect(page.getByText('from the laptop’s own mic, on the lectern')).toBeVisible();
   await look('not-yet');
   await press(/Leave the call on the laptop’s own mic/);
   await press(/^Undo: /);
@@ -170,7 +170,7 @@ test('the echo, With hints: turning it down only makes it quieter', async ({ pag
   await press(/Turn the students down in the room’s speakers/);
   await press(/^Do it: Turn the students down/);
   await press(echoGoals[0] ?? '');
-  await expect(page.getByText('Less of it gets into the laptop’s mic, and that’s all.')).toBeVisible();
+  await expect(page.getByText('It only made the echo quieter.')).toBeVisible();
   await look('quieter');
   await press(/Turn the students down in the room’s speakers/);
   await press(/^Undo: /);

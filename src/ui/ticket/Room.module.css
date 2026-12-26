@@ -178,7 +178,15 @@ button.part:hover .name {
   color: inherit;
 }
 
-/* The sound goes along the top, from the front of the room to the call. */
+/*
+  The sound goes along the top, from the front of the room to the call. What's known about a part can
+  be a whole sentence here, so each one is as wide as its words, up to a point.
+*/
+.room[data-kind="sound"] .part {
+  width: max-content;
+  max-width: min(124px, 44%);
+}
+
 .room[data-kind="sound"] .part[data-part="mic"] {
   top: 28%;
   left: 12%;

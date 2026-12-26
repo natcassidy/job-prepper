@@ -73,7 +73,7 @@ export const ticket: Ticket = {
         },
         {
           id: 'spare-mic',
-          label: 'Hand Marcus the spare mic, and take it back',
+          label: 'Lend Marcus the spare mic for now',
           action: { do: 'look', at: 'sound/mic/spare' },
           why: 'The spare goes the same way as his: receiver, mixer, laptop, call. If it gets through, everything that the two share works.',
         },
@@ -225,7 +225,7 @@ export const ticket: Ticket = {
       id: 'room-hears',
       note: 'His voice comes out of the room’s speakers',
       means:
-        'So the mic, the receiver and the way into the mixer all work. The trouble comes after that, on the way to the call.',
+        'So the mic, the receiver and the way into the mixer all work. If the call has lost him, that’s further on.',
       highlight: 'It comes out of them',
       when: [{ topic: 'sound.speakers', voice: true }],
       shows: { step: 'radio', state: 'working' },
@@ -314,7 +314,7 @@ export const ticket: Ticket = {
       id: 'mixer-zero',
       note: 'The mixer gets his voice, and TO LAPTOP is at 0 for his mic',
       means:
-        'The room still hears him, because TO SPEAKERS is a separate knob. Nothing of him goes to the laptop.',
+        'The room still hears him, because TO SPEAKERS is a separate knob. Nothing of him goes to the laptop. The call’s own row is meant to be at 0 there: it keeps the students from hearing themselves.',
       highlight: 'Clip-on mic, TO LAPTOP',
       when: [{ topic: 'sound.mixer', arrives: true, sends: false }],
       shows: { step: 'mixer', state: 'broken' },
@@ -421,7 +421,7 @@ export const ticket: Ticket = {
       id: 'students-far',
       note: 'The students hear him, but he sounds far away',
       means:
-        'They’re hearing the laptop’s own mic, across the room from him. It hears the room’s speakers too, so the students get their own voices back.',
+        'They’re hearing the laptop’s own mic, on the lectern, and not the one on his collar. It hears the room’s speakers too, so the students get their own voices back.',
       highlight: 'far away',
       when: [{ topic: 'sound.heard', voice: 'far away' }],
     },
@@ -486,7 +486,7 @@ export const ticket: Ticket = {
   goal: [
     {
       label: 'Ask the students if they can hear Marcus',
-      why: 'They’re the ones who couldn’t. A level that moves isn’t the same as a person who can follow him.',
+      why: 'They’re the ones who couldn’t. If you gave him something to be going on with, take that away first, or that’s what you’d be testing.',
       action: { do: 'look', at: 'sound/students' },
       expect: { topic: 'sound.heard', voice: 'clear' },
     },
@@ -603,8 +603,8 @@ export const ticket: Ticket = {
         muted: notMuted,
         'muted-in-call': notMutedThere,
         'usb-cable': {
-          says: 'The laptop still lists Room 12 (USB), so the cable is in.',
-          facts: ['level-still', 'spare-heard'],
+          says: 'The mixer has nothing of him for that cable to carry. And the laptop still lists Room 12 (USB), so the cable is in.',
+          facts: ['mixer-zero', 'level-still', 'spare-heard'],
         },
         'their-end': theirEnd,
       },
@@ -613,7 +613,7 @@ export const ticket: Ticket = {
         {
           after: 'stay-on-laptop',
           undo: true,
-          says: 'They get something now, but from the laptop’s own mic, across the room. The one on his collar still doesn’t reach the laptop.',
+          says: 'They get something now, but from the laptop’s own mic, on the lectern. The one on his collar still doesn’t reach the laptop.',
         },
       ],
       writeUp: {
@@ -689,7 +689,7 @@ export const ticket: Ticket = {
         {
           after: 'stay-on-laptop',
           undo: true,
-          says: 'The students get something now, from across the room. His own mic is still silent, and the back row still hears him only through the air.',
+          says: 'The students get something now, from the laptop’s own mic. His own is still silent, and the back row still hears him only through the air.',
         },
       ],
       writeUp: {

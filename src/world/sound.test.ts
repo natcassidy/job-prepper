@@ -37,6 +37,16 @@ describe('the voice from the front of the room', () => {
     expect(voice(room(change))).toBe(is);
   });
 
+  it('comes twice when another laptop in the room plays the call as well', () => {
+    expect(voice(room((r) => (r.guest = { whose: 'Marcus', sound: true })))).toBe('twice');
+    expect(voice(room((r) => (r.guest = { whose: 'Marcus', sound: false })))).toBe('clear');
+  });
+
+  it('is all that the room hears while the students are muted', () => {
+    const muted = world((r) => (r.studentsMuted = true));
+    expect(seen(muted, 'speakers')).toMatchObject({ voice: true, students: false });
+  });
+
   it('comes out of the speakers without the laptop having it', () => {
     const at = voiceAt(room((r) => (r.mixer.laptop.mic = 0)));
     expect([at.speakers, at.laptopGets]).toEqual([true, false]);

@@ -266,7 +266,6 @@ export const ticket: Ticket = {
       id: 'share-opens',
       note: 'The shared drive opens, with the other courses on it',
       means: 'So the file server is up, and Priya’s laptop gets to it. It’s about this one folder.',
-      highlight: 'Fire Safety',
       when: [{ topic: 'share.opened', on: 'caller', ok: true }],
       shows: { step: 'share', state: 'working' },
     },
@@ -274,7 +273,7 @@ export const ticket: Ticket = {
       id: 'found-nowhere',
       note: 'The folder isn’t anywhere on the shared drive',
       means:
-        'The search went through every folder. So it was deleted, or moved off the drive. It wasn’t renamed either: Priya’s list has no folder with a new name. Next: who has a copy, and how old is it?',
+        'The search went through every folder. So it was deleted, or moved off the drive. It wasn’t renamed either: Priya’s list has no folder with a new name. What matters now is who has a copy, and how old it is.',
       when: [{ topic: 'folder.searched', on: 'files01', where: 'nowhere' }],
       shows: { step: 'search', state: 'broken' },
     },
@@ -381,8 +380,9 @@ export const ticket: Ticket = {
     },
     {
       id: 'backup-fresh',
-      note: 'A backup from the last two nights has it',
-      means: 'There’s a copy on another machine as well, made at one in the morning.',
+      note: 'One of the last nightly backups has it',
+      means:
+        'There’s a copy on another machine as well, made at one in the morning. Look at which night, if you need it.',
       when: [{ topic: 'backup.listed', on: 'files01', fresh: true }],
       shows: { step: 'copy', state: 'working' },
     },
@@ -397,9 +397,9 @@ export const ticket: Ticket = {
     },
     {
       id: 'surprised',
-      note: 'Priya’s own changes are missing from it, and nobody told her',
+      note: 'Priya missed her own last changes when she opened it',
       means:
-        'The copy is older than her last changes. She should hear that from you, and not find it out in front of a class.',
+        'The copy is older than those. She should hear that from you, and not find it out in front of a class.',
       highlight: 'an old Scenarios.docx',
       when: [{ topic: 'folder.opened', on: 'caller', surprised: true }],
     },
@@ -473,7 +473,7 @@ export const ticket: Ticket = {
           command: 'robocopy "D:\\Restored\\First Aid" "D:\\Courses\\First Aid" /E',
         },
       ],
-      risk: 'Little, if you know that nothing is there: robocopy writes over a file with the same name. Copy it in, don’t move it. A moved folder can keep the permissions of the place it came from.',
+      risk: 'Little, as long as the folder isn’t there now: robocopy writes over a file with the same name. Copy it in, don’t move it. A moved folder can keep the permissions of the place it came from.',
       undo: 'Remove it from Courses. The copy in D:\\Restored is still there.',
     },
     {
@@ -501,7 +501,7 @@ export const ticket: Ticket = {
       label: 'Put the whole shared drive back to the newest snapshot',
       actions: [{ do: 'set', thing: 'files01/copies', control: 'everything', to: 'D:\\Courses' }],
       risk: 'It’s every course, and not only this one.',
-      undo: 'Only from another copy, if there is one.',
+      undo: 'You can’t. What people saved since then is gone, unless some other copy has it.',
       forGood: true,
       harm: 'Every file that’s been changed since then goes back to its old version. You’d be fixing one person’s problem with other people’s work.',
     },
@@ -648,7 +648,7 @@ export const ticket: Ticket = {
   goal: [
     {
       label: 'Have Priya open the folder',
-      why: 'That’s what failed. A folder on a server isn’t the same as a folder she can use.',
+      why: 'That’s what failed. She’s also the one who can tell whether it has what she needs in it.',
       action: { do: 'look', at: 'caller/open folder' },
       expect: { topic: 'folder.opened', on: 'caller', ok: true, surprised: false },
     },
@@ -729,7 +729,7 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'The First Aid folder was deleted from the shared drive this morning, while old folders were being cleared out. What’s deleted from a network folder doesn’t normally go to a Recycle Bin, so it was simply gone.',
+          'The First Aid folder was deleted from the shared drive this morning, most likely when old folders were being cleared out. What’s deleted from a network folder doesn’t normally go to a Recycle Bin, so it was simply gone.',
         fix: 'Copied it from the seven o’clock snapshot into a separate folder, looked inside, and copied it to its place. Nothing had been saved in it since seven, so nothing is missing.',
         prevent:
           'When you clear out a shared drive, move the old folders to one called “To delete”, and empty that a month later.',
@@ -806,7 +806,7 @@ export const ticket: Ticket = {
         },
         {
           after: 'put-in',
-          says: 'There are two of it on the shared drive now, and people will save in both. Take this one out again, and look at where the first one went.',
+          says: 'There are two of it on the shared drive now, and people will save in both. Take the copy out again, and look at where the first one went.',
           undo: true,
         },
       ],
@@ -815,7 +815,7 @@ export const ticket: Ticket = {
           'The First Aid folder had been dropped into Fire Safety, the folder next to it, while that one was being sorted yesterday afternoon. Nothing was deleted.',
         fix: 'Moved it back to its place. Priya opened it, and a search finds only the one.',
         prevent:
-          'Let instructors change what’s inside a course folder, but not move or delete the folder itself. On each one, take Delete away for “This folder only”, and leave it on for what’s inside.',
+          'Let instructors change what’s inside a course folder, but not move or delete the folder itself. On each one, allow Delete for the files and folders inside it, and not for the folder itself.',
         mention: [
           'A search came before any restore',
           'Restoring it would have left two copies',
@@ -907,7 +907,7 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'The First Aid folder was deleted a week ago, on Friday 29 October. The snapshots only go back to Monday, and the nightly backup had been off since the 27th: it was switched off for a day’s work and never switched back on.',
+          'The First Aid folder was deleted some time after Priya used it on Thursday 28 October, most likely in Friday’s tidy-up. The snapshots only go back to Monday, and the nightly backup had been off since the 27th: it was switched off for a day’s work and never switched back on.',
         fix: 'Restored the folder from the backup of 27 October, by way of a separate folder. Told Priya that the scenarios rewritten on the 28th aren’t in it, and that Dana has them in an e-mail. Switched the backup on again.',
         prevent:
           'An alert when a night goes by without a backup. And a practice restore every term, because a backup that nobody has restored isn’t proven.',

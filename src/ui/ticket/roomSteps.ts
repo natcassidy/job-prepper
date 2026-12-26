@@ -6,8 +6,13 @@ export function stepWith(ticket: Ticket, part: Part): Step | undefined {
   return ticket.steps.find((step) => step.checks.some((check) => partOf(check.action) === part));
 }
 
+/** Every part that a step's checks are about. */
+export function partsOf(ticket: Ticket, step: string): Part[] {
+  const checks = ticket.steps.find((each) => each.id === step)?.checks ?? [];
+  return checks.flatMap((check) => partOf(check.action) ?? []);
+}
+
 /** The part to start with on a step: the one its first check is about. */
 export function firstPart(ticket: Ticket, step: string): Part | undefined {
-  const checks = ticket.steps.find((each) => each.id === step)?.checks ?? [];
-  return checks.flatMap((check) => partOf(check.action) ?? [])[0];
+  return partsOf(ticket, step)[0];
 }

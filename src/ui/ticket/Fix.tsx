@@ -9,8 +9,10 @@ import {
   goals,
   idle,
   mostProof,
+  passedBefore,
   type Run,
   ran,
+  replaced,
   same,
   settled,
   unwanted,
@@ -234,6 +236,8 @@ function Repair() {
   );
 }
 
+const list = (items: string[]) => new Intl.ListFormat('en-GB').format(items);
+
 function RepairReply() {
   const { ticket, run } = usePlaying();
   const last = run.log.at(-1)?.reply;
@@ -250,9 +254,11 @@ function RepairReply() {
           {last.forGood
             ? 'You’re back to before that. At work, there would be no way back. '
             : 'Undone. '}
-          {run.fixes.length > 0
-            ? 'What else you changed is still in place.'
-            : 'Everything is back as it was.'}
+          {last.lost
+            ? `“${ticket.fixes.find(({ id }) => id === last.lost)?.label}” was made from it, so that’s gone too. To have it again, do both again.`
+            : run.fixes.length > 0
+              ? 'What else you changed is still in place.'
+              : 'Everything is back as it was.'}
         </p>
       )}
       {last.is === 'half' && (
@@ -264,7 +270,7 @@ function RepairReply() {
       {reply === 'not-proven' && works && !failing && (
         <p>
           <b>Nearly.</b> What you’ve tried works. Still to see:{' '}
-          {left.map(({ label }) => `“${label}”`).join(' and ')}. {left.length === 1 && left[0]?.why}
+          {list(left.map(({ label }) => `“${label}”`))}. {left.length === 1 && left[0]?.why}
         </p>
       )}
       {reply === 'not-proven' && works && failing && (
@@ -274,8 +280,11 @@ function RepairReply() {
       )}
       {reply === 'not-proven' && !works && (
         <p>
-          <b>Not yet.</b> Check what failed at the start, and see it work, before you close the
-          ticket.
+          <b>Not yet.</b>{' '}
+          {passedBefore(ticket, run)
+            ? 'You’ve changed something since you last looked, so look again:'
+            : 'Before you close the ticket, see it work:'}{' '}
+          {list(ticket.goal.map(({ label }) => `“${label}”`))}.
         </p>
       )}
       {reply === 'harm' && (
@@ -407,9 +416,10 @@ function Card({ fix }: { fix: FixCard }) {
   const { ticket, run, send, next } = usePlaying();
   const placed = run.fixes.findLast((each) => each.fix === fix.id);
   const nothing = placed && idle(run, placed);
+  const gone = !!placed && !nothing && replaced(run, placed);
   // One that does harm says so at once. One that did none until now says so when it's in the way.
-  const refused = placed && !nothing && (fix.harm ?? refusal(ticket, run, placed));
-  const redo = placed && (fix.again || nothing);
+  const refused = placed && !nothing && !gone && (fix.harm ?? refusal(ticket, run, placed));
+  const redo = placed && (fix.again || nothing || gone);
   const undo = fix.forGood ? 'Go back to before this' : 'Undo';
   const isNext = next?.move === 'fix' && next.fix === fix.id;
   const mustGo = next?.move === 'undo' && next.entry === placed?.entry;
@@ -420,15 +430,17 @@ function Card({ fix }: { fix: FixCard }) {
     <li className={styles.card}>
       <h4>
         <button type="button" aria-expanded={shown} onClick={() => setOpen(!shown)}>
-          <span className={styles.toggle}>{shown ? '–' : '+'}</span>
+          <span className={styles.toggle} aria-hidden="true">
+            {shown ? '–' : '+'}
+          </span>
           {fix.label}
           {placed && (
             <span className={styles.placed}>
               {nothing
                 ? 'Done, and it changed nothing'
-                : !fix.again
-                  ? 'In place'
-                  : placed === run.fixes.at(-1)
+                : gone
+                  ? 'Replaced by a later change'
+                  : !fix.again || placed === run.fixes.at(-1)
                     ? 'Done'
                     : 'Done, before your last change'}
             </span>
@@ -472,7 +484,7 @@ function Card({ fix }: { fix: FixCard }) {
                 <Cost actions={fix.actions} />
               </button>
             )}
-            {placed && (
+            {placed && !gone && (
               <button
                 type="button"
                 className={mustGo ? parts.mainButton : parts.button}
