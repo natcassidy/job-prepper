@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { checkOf, type Entry, spent, time } from '../../engine/run';
+import { took } from '../../engine/shift';
 import { partOf } from '../../world/classroom';
 import parts from '../parts/parts.module.css';
 import { Cost } from './Cost';
@@ -9,7 +10,7 @@ import styles from './ticket.module.css';
 
 /** How long until the class starts, and the way to get it started before the cause is found. */
 export function ClassClock() {
-  const { ticket, run, send, setPart } = usePlaying();
+  const { ticket, run, inShift, send, setPart } = usePlaying();
   const [open, setOpen] = useState(false);
   const { clock, caller } = ticket;
   const now = time(ticket, run);
@@ -37,7 +38,11 @@ export function ClassClock() {
         </svg>
         <p>
           <b>{words(left, began)}</b>{' '}
-          {began ? 'The clock has stopped.' : 'The clock only moves when you do something.'}
+          {began
+            ? 'The clock has stopped.'
+            : inShift
+              ? 'The clock moves whenever you do something, on any of your calls.'
+              : 'The clock only moves when you do something.'}
         </p>
         {!began && (
           <button
@@ -88,10 +93,14 @@ export function ClassClock() {
 
 /** Under a result: what it took, and what's left. The clock itself may have scrolled away. */
 export function Took({ entry }: { entry: Entry }) {
-  const { ticket, run } = usePlaying();
+  const { ticket, run, inShift } = usePlaying();
   const now = time(ticket, run);
   const minutes = spent(entry);
   const at = run.log.indexOf(entry);
+  if (inShift && !ticket.clock) {
+    const each = took(ticket, entry);
+    return each > 0 && <p className={parts.quiet}>That took {long(each)}.</p>;
+  }
   if (!ticket.clock || !now || !minutes || at !== run.log.length - 1) return null;
   if (now.began && at !== run.began) return null;
   const { left, began } = now;
@@ -104,7 +113,7 @@ export function Took({ entry }: { entry: Entry }) {
   );
 }
 
-function words(left: number, began: boolean): string {
+export function words(left: number, began: boolean): string {
   if (began) {
     if (left > 0) return `The class can start, with ${long(left)} to spare.`;
     return left < 0 ? `The class can start, ${long(-left)} late.` : 'The class can start, on time.';

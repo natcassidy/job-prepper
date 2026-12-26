@@ -215,3 +215,7 @@
     min-height: 44px;
   }
 }
+
+.order {
+  padding-inline-start: 20px;
+}

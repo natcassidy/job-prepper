@@ -4,6 +4,7 @@ import { cardOf } from '../tickets';
 export type Route =
   | { page: 'today' }
   | { page: 'notebook' }
+  | { page: 'shift'; id?: string } // with an id, one of its calls
   | { page: 'ticket' | 'lab'; id: string }
   | { page: 'unknown' };
 
@@ -15,11 +16,12 @@ export function parseRoute(hash: string): Route {
     case 'today':
       return { page: 'today' };
     case 'notebook':
-      return { page: 'notebook' };
+    case 'shift':
+      return { page: path };
     default: {
-      const [, page, id = ''] = /^(ticket|lab)\/([a-z-]+)$/.exec(path) ?? [];
+      const [, page, id = ''] = /^(ticket|lab|shift)\/([a-z-]+)$/.exec(path) ?? [];
       const card = cardOf(id);
-      if (card && page === 'ticket') return { page, id };
+      if (card && (page === 'ticket' || page === 'shift')) return { page, id };
       return card?.lab ? { page: 'lab', id } : { page: 'unknown' };
     }
   }

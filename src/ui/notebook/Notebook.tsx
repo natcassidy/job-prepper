@@ -9,9 +9,10 @@ import { Command } from '../ticket/Command';
 import { useTickets } from '../tickets';
 import { Keeping } from './Keeping';
 import styles from './Notebook.module.css';
+import { Shifts } from './Shifts';
 import { WriteUps } from './WriteUps';
 
-const parted = ['Write-ups', 'Commands', 'Terms', 'Skills', 'Your progress'] as const;
+const parted = ['Write-ups', 'Shifts', 'Commands', 'Terms', 'Skills', 'Your progress'] as const;
 type Part = (typeof parted)[number];
 
 /** What the learner has collected. One part at a time, or everything that matches a search. */
@@ -111,6 +112,9 @@ function useFound(search: string): Found[] {
   const writeUps = saved.writeUps
     .filter(({ ticket, what, fix, prevent }) => finds(search, title(ticket), what, fix, prevent))
     .toReversed();
+  const shifts = (saved.shifts ?? [])
+    .filter(({ words, order }) => finds(search, words, ...order.map((each) => title(each.ticket))))
+    .toReversed();
   const commands = commandLines(tickets, saved).filter(({ command, used }) =>
     finds(search, command.name, command.summary, ...used.map(({ line }) => line)),
   );
@@ -128,6 +132,17 @@ function useFound(search: string): Found[] {
         <Empty>
           Nothing here yet. Each ticket you close adds your write-up, until this is a cheat sheet in
           your own words.
+        </Empty>
+      ),
+    },
+    {
+      part: 'Shifts',
+      count: shifts.length,
+      list: <Shifts shifts={shifts} />,
+      empty: (
+        <Empty>
+          Nothing here yet. After a mixed shift, this keeps the order you took the calls in, and
+          what you’d do differently.
         </Empty>
       ),
     },

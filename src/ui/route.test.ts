@@ -17,6 +17,11 @@ describe('parseRoute', () => {
     });
   });
 
+  it('opens a shift, and each of its calls', () => {
+    expect(parseRoute('#shift')).toEqual({ page: 'shift' });
+    expect(parseRoute('#shift/blank-projector')).toEqual({ page: 'shift', id: 'blank-projector' });
+  });
+
   it('opens a lab only where a ticket has one', () => {
     expect(parseRoute('#lab/site-wont-open')).toEqual({
       page: 'lab',
@@ -30,6 +35,7 @@ describe('parseRoute', () => {
     '#ticket',
     '#ticket/nope',
     '#lab/nope',
+    '#shift/nope',
     '#today/extra',
     '#%E0%A4%A',
     '#constructor',
