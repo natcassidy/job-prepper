@@ -681,6 +681,13 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'learning site',
+    asks: 'who',
+    chases:
+      'It’s Marcus. I’ve told people not to click past it, so they’re waiting for me to say when.',
+  },
+
   goal: [
     {
       label: 'Open the link on Marcus’s laptop',
@@ -704,6 +711,11 @@ export const ticket: Ticket = {
       breaks: 'name',
       says: 'The browser says the learning site isn’t safe. Should I just click through?',
       thanks: 'That opens straight away. I’ll send everyone the new link.',
+      stuck: {
+        many: 'some',
+        by: 0,
+        says: 'Anyone who used the link in the welcome email got the warning. People with a bookmark didn’t.',
+      },
       answers: {
         waited: { says: 'No, I stopped there and called you.', facts: ['stopped'] },
         who: {
@@ -772,6 +784,7 @@ export const ticket: Ticket = {
       breaks: 'date',
       says: 'Good morning. The learning site says it isn’t safe. Is it all right to click past that?',
       thanks: 'No warning any more. I’m glad I asked first.',
+      stuck: { many: 'everyone', by: 0, says: 'Everyone got the warning on the learning site.' },
       answers: {
         waited: {
           says: 'No. I got as far as Advanced, and then I thought I’d better ask.',
@@ -862,6 +875,11 @@ export const ticket: Ticket = {
       breaks: 'between',
       says: 'I’ve got that page saying the learning site isn’t safe. Can I ignore it, or not?',
       thanks: 'It’s gone. I’ll tell the others to try again.',
+      stuck: {
+        many: 'some',
+        by: 0,
+        says: 'Anyone on a computer of their own got the warning. The centre’s laptops didn’t.',
+      },
       answers: {
         waited: { says: 'Not yet. I wasn’t sure, so I’m asking.', facts: ['stopped'] },
         who: {

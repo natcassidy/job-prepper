@@ -38,7 +38,7 @@ export const ticket: Ticket = {
   group: 'reach',
   skills: ['VPN', 'Certificates', 'Windows servers'],
   caller: { name: 'Elena', role: 'Instructor, teaches from home' },
-  again: 'It’s the VPN, I’m afraid. It won’t connect, and I’m teaching at ten.',
+  again: 'It’s the VPN, I’m afraid. It won’t connect, and I’m teaching in forty minutes.',
   chainIntro: 'For Elena to work from home, each of these has to work',
 
   steps: [
@@ -652,6 +652,13 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'vpn',
+    asks: 'who',
+    chases:
+      'It’s only Elena. I’m sorry to chase. If it’s going to be a while, I’ll phone my students and tell them.',
+  },
+
   goal: [
     {
       label: 'Connect the VPN on Elena’s laptop',
@@ -681,6 +688,11 @@ export const ticket: Ticket = {
       breaks: 'certificate',
       says: 'I’m sorry to bother you. The VPN won’t connect, and I’ve got a class at ten.',
       thanks: 'I’m in, and Marcus says he is too. Thank you, I’ll go and set up.',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Nobody could connect from home, and Elena had a class in 40 minutes.',
+      },
       answers: {
         who: {
           says: 'Marcus, our coordinator, is working from home as well, and he can’t get on either. I thought it was my internet.',
@@ -760,6 +772,11 @@ export const ticket: Ticket = {
       breaks: 'certificate',
       says: 'Sorry, it’s me again. I can’t get the VPN to connect, and I’m teaching at ten.',
       thanks: 'It’s connected. I’ll bring the laptop in on Thursday, so you can finish it off.',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Elena couldn’t connect, and had a class in 40 minutes.',
+      },
       answers: {
         who: {
           says: 'Just me, I think. Marcus, our coordinator, is working from home too, and he got on first thing.',
@@ -865,6 +882,11 @@ export const ticket: Ticket = {
       breaks: 'certificate',
       says: 'I’m so sorry, it’s the VPN. It won’t connect, and my class is at ten.',
       thanks: 'That’s got it. I can see my course, and there’s time for a coffee.',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Nobody could connect from home, and Elena had a class in 40 minutes.',
+      },
       answers: {
         who: {
           says: 'Marcus, our coordinator, says his won’t connect either. It must be going around.',

@@ -1,5 +1,6 @@
 import type { Round } from '../engine/contract';
 import { commandsUsed, helped, type Run, type WriteUp } from '../engine/run';
+import { over, type Shift } from '../engine/shift';
 
 /**
  * Everything the app keeps, under one key in the learner's browser.
@@ -13,6 +14,8 @@ export interface Saved {
   runs: Finished[]; // oldest first
   writeUps: SavedWriteUp[];
   settings: { shortcuts?: false }; // single-key shortcuts can be turned off
+  shift?: Shift; // the one being worked. It keeps its own runs
+  shifts?: PastShift[]; // oldest first
 }
 
 /** A finished run is kept as its result. Only an unfinished one keeps its log. */
@@ -24,6 +27,14 @@ export interface Finished {
   helped: boolean; // used a hint
   wrong: number; // causes named that didn't fit
   commands?: string[]; // what was typed or run, for the Notebook. Version 1 didn't keep it
+  shift?: true; // done as part of a mixed shift
+}
+
+/** A shift that's over: who was seen to in what order, and what the learner made of it. */
+export interface PastShift {
+  at: string; // when it began
+  order: { ticket: string; cause: string }[];
+  words: string;
 }
 
 export interface SavedWriteUp extends Omit<WriteUp, 'cause'> {
@@ -61,7 +72,7 @@ export function read(text: string): Saved {
 }
 
 /** Enough of a check that no screen can trip over what's inside, whoever wrote the file. */
-function isWhole({ current, runs, writeUps, settings }: Saved): boolean {
+function isWhole({ current, runs, writeUps, settings, shift, shifts }: Saved): boolean {
   const isObject = (value: unknown) =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
   const texts = (each: object, ...fields: string[]) =>
@@ -70,6 +81,11 @@ function isWhole({ current, runs, writeUps, settings }: Saved): boolean {
     isObject(each) &&
     texts(each, 'ticket', 'round', 'at') &&
     !Number.isNaN(new Date(each.at).getTime());
+  const playable = (run: unknown) =>
+    isObject(run) &&
+    texts(run as Run, 'ticket', 'cause', 'round', 'stage', 'step') &&
+    [(run as Run).log, (run as Run).notes, (run as Run).fixes].every(Array.isArray) &&
+    [(run as Run).world, (run as Run).marks, (run as Run).writeUp].every(isObject);
   return (
     Array.isArray(runs) &&
     runs.every((run) => placed(run) && texts(run, 'cause')) &&
@@ -77,13 +93,17 @@ function isWhole({ current, runs, writeUps, settings }: Saved): boolean {
     writeUps.every((each) => placed(each) && texts(each, 'what', 'fix', 'prevent')) &&
     isObject(settings) &&
     isObject(current) &&
-    Object.values(current).every(
-      (run) =>
-        isObject(run) &&
-        texts(run, 'ticket', 'cause', 'round', 'stage', 'step') &&
-        [run.log, run.notes, run.fixes].every(Array.isArray) &&
-        [run.world, run.marks, run.writeUp].every(isObject),
-    )
+    Object.values(current).every(playable) &&
+    (shift === undefined ||
+      (isObject(shift) &&
+        texts(shift, 'at', 'words') &&
+        [shift.calls, shift.spans].every(Array.isArray) &&
+        shift.calls.every((call) => call.run === null || playable(call.run)))) &&
+    (shifts === undefined ||
+      (Array.isArray(shifts) &&
+        shifts.every(
+          (each) => isObject(each) && texts(each, 'at', 'words') && Array.isArray(each.order),
+        )))
   );
 }
 
@@ -214,6 +234,10 @@ export function discard(ticket: string) {
 
 /** Turns an unfinished run into its result and its write-up. */
 export function finish(run: Run, at: string) {
+  return (saved: Saved): Saved => discard(run.ticket)(record(run, at)(saved));
+}
+
+function record(run: Run, at: string, inShift = false) {
   return (saved: Saved): Saved => {
     const { ticket, cause, round, log, writeUp } = run;
     const { cause: what, ...rest } = writeUp;
@@ -225,12 +249,40 @@ export function finish(run: Run, at: string) {
       helped: helped(run),
       wrong: log.filter((entry) => entry.reply.is === 'wrong').length,
       commands: commandsUsed(run),
+      ...(inShift && { shift: true }),
     };
     return {
-      ...discard(ticket)(saved),
+      ...saved,
       runs: [...saved.runs, result],
       writeUps: [...saved.writeUps, { ticket, round, at, what, ...rest }],
     };
+  };
+}
+
+/** Puts a shift where it's kept, or takes it away. */
+export function keepShift(shift: Shift | undefined) {
+  return ({ shift: _, ...saved }: Saved): Saved => ({ ...saved, ...(shift && { shift }) });
+}
+
+/** One of a shift's calls has been written up. Its run goes with the others, and the shift goes on. */
+export function finishCall(run: Run, at: string) {
+  return (saved: Saved): Saved => {
+    const { shift } = saved;
+    if (!shift) return saved;
+    const calls = shift.calls.map((call) =>
+      call.ticket === run.ticket ? { ...call, run: null } : call,
+    );
+    return { ...record(run, at, true)(saved), shift: { ...shift, calls } };
+  };
+}
+
+/** Puts a finished shift with the others. */
+export function finishShift(order: PastShift['order']) {
+  return (saved: Saved): Saved => {
+    const { shift, shifts = [] } = saved;
+    if (!shift || !over(shift)) return saved;
+    const past: PastShift = { at: shift.at, order, words: shift.words };
+    return { ...keepShift(undefined)(saved), shifts: [...shifts, past] };
   };
 }
 

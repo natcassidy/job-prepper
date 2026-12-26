@@ -44,7 +44,8 @@ export const ticket: Ticket = {
   group: 'sign-in',
   skills: ['Accounts and Active Directory', 'Windows desktops', 'Networks'],
   caller: { name: 'Dana', role: 'Instructor' },
-  again: 'The teaching PC in Room 12 won’t let me in. I’ve tried twice.',
+  again:
+    'The teaching PC in Room 12 won’t let me in. I’ve tried twice, and I teach in there in forty minutes.',
   chainIntro: 'For Dana to sign in on the Room 12 teaching PC, each of these has to work',
 
   steps: [
@@ -626,6 +627,13 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'room 12',
+    asks: 'who',
+    chases:
+      'Dana again, about that PC. The student one beside it lets me in, so I could start on that if I have to.',
+  },
+
   goal: [
     {
       label: 'Dana signs in on the Room 12 teaching PC',
@@ -655,6 +663,11 @@ export const ticket: Ticket = {
       breaks: 'trust',
       says: 'The teaching PC in Room 12 won’t let me in. I’ve got a class at nine.',
       thanks: 'I’m in. Thank you! Just in time.',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Nobody could sign in on the teaching PC, and Dana had a class in 40 minutes.',
+      },
       answers: {
         message: {
           says: '“The trust relationship between this workstation and the primary domain failed.” I thought that was about me.',
@@ -739,6 +752,11 @@ export const ticket: Ticket = {
       breaks: 'network',
       says: 'The teaching PC in Room 12 won’t let me in. It’s only me, I think. Is it my account?',
       thanks: 'It let me in. So it wasn’t me at all!',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Dana couldn’t sign in on the teaching PC, and had a class in 40 minutes.',
+      },
       answers: {
         message: {
           says: 'It’s a long one. “We can’t sign you in with this credential because your domain isn’t available.” Then it says to check I’m connected to the organization’s network.',
@@ -830,6 +848,11 @@ export const ticket: Ticket = {
       breaks: 'rules',
       says: 'Hi. The teaching PC in Room 12 won’t let me in, and I’ve typed it very carefully.',
       thanks: 'That’s it, I’m in. I’ll tell Priya she can use it too.',
+      stuck: {
+        many: 'some',
+        by: 40,
+        says: 'Nobody could sign in on the teaching PC, and Dana had a class in 40 minutes.',
+      },
       answers: {
         message: {
           says: '“The sign-in method you’re trying to use isn’t allowed. For more info, contact your network administrator.” So here I am.',

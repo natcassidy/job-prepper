@@ -387,6 +387,11 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'room 12',
+    chases: 'Priya here. Everyone’s sitting down. Do I start without my slides?',
+  },
+
   goal: [
     {
       label: 'Look at the big screen with Priya',
@@ -404,6 +409,11 @@ export const ticket: Ticket = {
       breaks: 'pass',
       says: 'I’ve plugged my laptop in and there’s nothing on the projector. People are starting to arrive.',
       thanks: 'There they are. I’d never have looked at the wall.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'Yes, the class before mine. They used the PC that lives in the room, and it was fine when I came in.',
@@ -474,6 +484,11 @@ export const ticket: Ticket = {
       breaks: 'send',
       says: 'I can see my slides on the laptop, but there’s nothing on the projector. I start at one.',
       thanks: 'That’s it. So it was me all along.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'It was. The person before me had their own laptop on this same cable, and I watched them finish.',
@@ -538,6 +553,11 @@ export const ticket: Ticket = {
       breaks: 'carry',
       says: 'There’s nothing on the projector, and my slides are ready to go. The first few people are here.',
       thanks: 'Lovely, and it’s holding steady this time.',
+      stuck: {
+        many: 'some',
+        by: 10,
+        says: 'A room full of people had nothing to look at, and the class was due in 10 minutes.',
+      },
       answers: {
         earlier: {
           says: 'It was working for me. I had my first slide up a few minutes ago.',

@@ -645,6 +645,13 @@ export const ticket: Ticket = {
     ],
   },
 
+  shift: {
+    place: 'files',
+    asks: 'need',
+    chases:
+      'It’s Priya, about First Aid. I don’t need it this minute, but I’d like to know that somebody’s looking.',
+  },
+
   goal: [
     {
       label: 'Have Priya open the folder',
@@ -674,6 +681,11 @@ export const ticket: Ticket = {
       breaks: 'search',
       says: 'The First Aid folder has disappeared from the shared drive. The whole folder. I teach from it tomorrow.',
       thanks: 'All four files are there, and so is yesterday’s handout. Thank you.',
+      stuck: {
+        many: 'some',
+        by: 1355,
+        says: 'Two instructors were missing a folder that Priya needed the next morning.',
+      },
       answers: {
         seen: {
           says: 'This morning at eight. I printed the lesson plan from it.',
@@ -747,6 +759,11 @@ export const ticket: Ticket = {
       breaks: 'place',
       says: 'The First Aid folder isn’t on the shared drive. All of it has gone, and I have a class at one.',
       thanks: 'There it is, with everything in it. I’ll look next door first another time.',
+      stuck: {
+        many: 'some',
+        by: 265,
+        says: 'Two instructors were missing a folder that Priya needed that afternoon.',
+      },
       answers: {
         seen: { says: 'Yesterday, just after lunch.', facts: ['seen-yesterday'] },
         who: { says: 'Dana can’t see it either. I asked.', facts: ['gone-for-all'] },
@@ -831,6 +848,11 @@ export const ticket: Ticket = {
       says: 'Good morning. I can’t find the First Aid folder on the shared drive. I teach from it on Monday.',
       thanks:
         'Thank you for telling me what isn’t in it. I’ll get Thursday’s scenarios back from Dana’s e-mail.',
+      stuck: {
+        many: 'some',
+        by: 4345,
+        says: 'Two instructors were missing a folder that Priya needed on Monday.',
+      },
       answers: {
         seen: {
           says: 'Thursday last week. I’ve been teaching off site since.',

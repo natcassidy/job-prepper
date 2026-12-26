@@ -530,6 +530,11 @@ export const ticket: Ticket = {
     },
   },
 
+  shift: {
+    place: 'accounts',
+    chases: 'It’s Priya. I’m marking on paper in the meantime, so I can manage for a bit.',
+  },
+
   goal: [
     {
       label: 'See whether her account is still open, half an hour later',
@@ -553,6 +558,11 @@ export const ticket: Ticket = {
       breaks: 'others',
       says: 'You unlocked my account an hour ago, and it’s happened again. That’s twice this morning.',
       thanks: 'Half an hour, and it’s still open. I’d forgotten I was ever signed in there.',
+      stuck: {
+        many: 'one',
+        by: 0,
+        says: 'Priya couldn’t sign in, and had marking to do on paper.',
+      },
       answers: {
         changed: {
           says: 'Three times this week, I’m afraid. I changed it on Monday, because it was due. By Wednesday I’d forgotten it, so Sam gave me a new one, and I had to choose another right away.',
@@ -639,6 +649,11 @@ export const ticket: Ticket = {
       breaks: 'laptop',
       says: 'My account has locked again. You unlocked it just after one, and it lasted about an hour.',
       thanks: 'The folder just opens now, and I haven’t been locked out since. Thank you.',
+      stuck: {
+        many: 'one',
+        by: 0,
+        says: 'Priya couldn’t sign in, and had marking to do on paper.',
+      },
       answers: {
         changed: {
           says: 'Yes, yesterday morning. It was due. I’ve typed the new one a dozen times, so I’m sure of it.',
@@ -727,6 +742,11 @@ export const ticket: Ticket = {
       says: 'I’m locked out again. You opened it for me at ten, and I’d barely sat down.',
       thanks:
         'My old phone! It was in a drawer until Sunday. My son has it for games now. I’ll have a word with him.',
+      stuck: {
+        many: 'one',
+        by: 0,
+        says: 'Priya couldn’t sign in, and had marking to do on paper.',
+      },
       answers: {
         changed: {
           says: 'On Monday, yes. It was due.',

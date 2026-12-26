@@ -766,6 +766,13 @@ export const ticket: Ticket = {
     ],
   },
 
+  shift: {
+    place: 'learning site',
+    asks: 'who',
+    chases:
+      'Dana again. I’ve told my students they won’t lose marks for it. They keep asking, though.',
+  },
+
   goal: [
     {
       label: 'Have Dana hand in a test file for Welding',
@@ -795,6 +802,7 @@ export const ticket: Ticket = {
       breaks: 'drive',
       says: 'Morning! My students can’t hand in their assignments. The site says there isn’t enough space.',
       thanks: 'Theirs are going in now. Thanks, I’ve got twelve people waiting to do it.',
+      stuck: { many: 'everyone', by: 0, says: 'No student could hand in work, on any course.' },
       answers: {
         who: {
           says: 'All of them, I think. Priya’s students get the same thing.',
@@ -862,6 +870,7 @@ export const ticket: Ticket = {
       breaks: 'quota',
       says: 'Hi, it’s Dana. My students can’t hand in their work. It says there isn’t enough space.',
       thanks: 'That works. I’ll tell them to try again.',
+      stuck: { many: 'some', by: 0, says: 'One course’s students couldn’t hand in their work.' },
       answers: {
         who: {
           says: 'It’s my Welding group. I asked Priya, and hers got theirs in at lunch.',
@@ -940,6 +949,7 @@ export const ticket: Ticket = {
       breaks: 'drive',
       says: 'Morning. Students can’t hand anything in. It says there isn’t enough space.',
       thanks: 'It’s going through. So it won’t do this again tomorrow? Good.',
+      stuck: { many: 'everyone', by: 0, says: 'No student could hand in work, on any course.' },
       answers: {
         who: {
           says: 'Everybody’s. Marcus has had three people at his door about it.',

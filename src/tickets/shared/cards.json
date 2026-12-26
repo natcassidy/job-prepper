@@ -26,6 +26,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "learning site"
+    },
     "lab": {
       "title": "Leave a saved answer behind",
       "minutes": 30
@@ -59,6 +62,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "vpn"
+    },
     "lab": {
       "title": "Make a certificate fail each test",
       "minutes": 40
@@ -90,7 +96,10 @@
         "id": "bad-cable",
         "round": "solo"
       }
-    ]
+    ],
+    "shift": {
+      "place": "room 12"
+    }
   },
   {
     "id": "login-error",
@@ -120,6 +129,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "learning site"
+    },
     "lab": {
       "title": "One symptom, three causes",
       "minutes": 30
@@ -152,6 +164,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "accounts"
+    },
     "lab": {
       "title": "Lock an account, and find out who did it",
       "minutes": 60
@@ -185,6 +200,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "room 12"
+    },
     "lab": {
       "title": "A PC that its domain doesn’t recognize",
       "minutes": 60
@@ -217,6 +235,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "learning site"
+    },
     "lab": {
       "title": "Read the code, then find the certificate",
       "minutes": 30
@@ -250,6 +271,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "attendance"
+    },
     "lab": {
       "title": "What a server remembers about last night",
       "minutes": 25
@@ -283,6 +307,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "learning site"
+    },
     "lab": {
       "title": "Two ways to run out of space",
       "minutes": 25
@@ -315,6 +342,9 @@
         "round": "solo"
       }
     ],
+    "shift": {
+      "place": "files"
+    },
     "lab": {
       "title": "Get a folder back, and see what’s missing",
       "minutes": 20
@@ -345,7 +375,10 @@
         "id": "sent-back",
         "round": "solo"
       }
-    ]
+    ],
+    "shift": {
+      "place": "room 12"
+    }
   },
   {
     "id": "silent-mic",
@@ -372,6 +405,9 @@
         "id": "flat-battery",
         "round": "solo"
       }
-    ]
+    ],
+    "shift": {
+      "place": "room 12"
+    }
   }
 ]
