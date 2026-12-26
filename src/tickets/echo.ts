@@ -20,7 +20,7 @@ const cancels: RuledOut = {
 };
 const notSlow: RuledOut = {
   says: 'A slow connection makes a voice late, or breaks it up. It doesn’t send it back to the person who’s talking.',
-  facts: ['students-echo', 'dana-fine'],
+  facts: ['students-echo', 'all-students'],
 };
 const nobodyElse: RuledOut = {
   says: 'Nothing else in this room is in the call.',
@@ -73,7 +73,7 @@ export const ticket: Ticket = {
           label: 'Have the students stay muted unless they’re talking',
           action: { do: 'look', at: 'sound/students/hold' },
           hint: 'What if only one student’s mic were open at a time?',
-          why: 'It does two things. The class can start, because nobody hears an echo while Dana talks. And if it’s still there for the one student who isn’t muted, no other student’s mic is making it.',
+          why: 'It does two things. With one voice at a time, the class can start. And if the echo is still there for the one student who isn’t muted, no other student’s mic is making it.',
         },
         {
           id: 'headphones',
@@ -107,7 +107,7 @@ export const ticket: Ticket = {
           label: 'Walk to the back, and see which laptops have the call open',
           action: { do: 'look', at: 'sound/back' },
           hint: 'What else in this room could be playing the students’ voices?',
-          why: 'Two devices in one room is the most common way to get an echo. A muted mic doesn’t make a laptop harmless, because it’s the speakers that matter here.',
+          why: 'Two devices in one room is a very common way to get an echo. A muted mic doesn’t make a laptop harmless, because it’s the speakers that matter here.',
         },
       ],
     },
@@ -193,7 +193,7 @@ export const ticket: Ticket = {
   facts: [
     {
       id: 'all-students',
-      note: 'All nine students hear it, each only when they’re talking',
+      note: 'All nine hear it. Whoever talks hears themselves, and the rest hear that student twice',
       means:
         'If it came from one student’s computer, that student wouldn’t hear it. They all do, so look at what they share: this room.',
     },
@@ -202,6 +202,18 @@ export const ticket: Ticket = {
       note: 'Dana doesn’t hear an echo',
       means:
         'So nothing at the students’ end sends sound back. Their voices come into this room, and leave it again.',
+    },
+    {
+      id: 'dana-twice',
+      note: 'Dana hears a second Dana in the room, a beat behind',
+      means:
+        'A call never plays you your own voice. So something in this room is in the call as somebody else, and it plays everyone but its owner.',
+    },
+    {
+      id: 'sounds-twice',
+      note: 'The students hear Dana twice, the second time fainter',
+      means:
+        'The mic on Dana’s collar sends that voice once. So the mics pick it up again a moment later, from something else.',
     },
     {
       id: 'sounds-clear',
@@ -225,7 +237,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'recorded',
-      note: 'Yesterday’s class was recorded in here, and Marcus turned something up for it',
+      note: 'Yesterday’s class was recorded in here, and Marcus turned something up afterwards',
       means: 'So the mixer may not be how it usually is.',
     },
 
@@ -246,9 +258,8 @@ export const ticket: Ticket = {
     },
     {
       id: 'students-echo',
-      note: 'Their own voices come back about a second later',
-      means:
-        'It’s a whole voice, returned. A second is about how long it takes to go through the call twice.',
+      note: 'Their own voices come back a moment later',
+      means: 'It’s a whole voice, returned. It’s late because it has been through the call twice.',
       highlight: 'Comes back',
       when: [{ topic: 'sound.heard', echo: 'clear' }],
     },
@@ -293,7 +304,7 @@ export const ticket: Ticket = {
       id: 'other-laptop',
       note: 'Marcus’s laptop is in the call too, with its sound on',
       means:
-        'It plays the students’ voices into the room. The mics hear that, and the mixer can’t take it out, because it isn’t what the mixer played.',
+        'It plays the whole call into the room, Dana included. The mics hear that, and the mixer can’t be counted on to take it out, because it isn’t what the mixer played.',
       highlight: 'its sound is on',
       when: [{ topic: 'sound.back', guest: true, sound: true }],
       shows: { step: 'once', state: 'broken' },
@@ -327,7 +338,7 @@ export const ticket: Ticket = {
       id: 'call-laptop',
       note: 'The call listens to the laptop’s own mic, and plays through the room’s speakers',
       means:
-        'The laptop’s mic hears those speakers. The app leaves echo to the mixer, and the mixer can only clean up its own mics. This one never goes through it.',
+        'The laptop’s mic hears those speakers. This app’s own echo cancelling is off, because the mixer does it, and the mixer only cleans up its own mics.',
       highlight: 'The laptop’s own',
       when: [{ topic: 'sound.call', mic: 'Laptop', speakers: 'Room 12' }],
       shows: { step: 'mic', state: 'broken' },
@@ -369,7 +380,7 @@ export const ticket: Ticket = {
       id: 'muted-stops',
       note: 'With the room’s mics muted, the student hears no echo',
       means:
-        'The mixer adds nothing by itself. So an echo that’s there with the mics on comes in through them. Something in the room is playing the students, and the mixer doesn’t know about it.',
+        'The mixer adds nothing by itself. So the echo comes in through the mics. Either something else in the room is playing the students, or the mixer isn’t taking out its own speakers.',
       highlight: 'Doesn’t hear themselves',
       when: [{ topic: 'sound.muted', echo: false, meter: false }],
       shows: { step: 'return', state: 'working' },
@@ -483,13 +494,16 @@ export const ticket: Ticket = {
       thanks: 'All nine say it’s gone. And I hadn’t even noticed that laptop.',
       answers: {
         who: {
-          says: 'All nine. Each of them hears it only when they’re the one talking.',
+          says: 'All nine. Whoever’s talking hears themselves again, and the rest hear them twice.',
           facts: ['all-students'],
         },
-        you: { says: 'No. I hear each of them once, and that’s it.', facts: ['dana-fine'] },
+        you: {
+          says: 'Not over the call. But there’s a second me in here somewhere, a beat behind.',
+          facts: ['dana-twice'],
+        },
         sound: {
-          says: 'Clear, they say. It’s only their own voices that come back.',
-          facts: ['sounds-clear'],
+          says: 'They hear me, and then a fainter me right after. It’s the same with their own voices.',
+          facts: ['sounds-twice'],
         },
         changed: {
           says: 'Not that I know of. Marcus is sitting in at the back, but only to watch.',
@@ -532,10 +546,10 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'Marcus had joined the call from a laptop at the back, with its mic off and its sound on. The room’s mics heard the students from it, and sent them back to themselves. The mixer only takes out what its own speakers play.',
+          'Marcus had joined the call from a laptop at the back, with its mic off and its sound on. The room’s mics heard the call from it, Dana and the students both, and sent it all back. The mixer can only be counted on to take out what its own speakers play.',
         fix: 'Turned that laptop’s sound off, and left it in the call. Asked the students to talk, and the back row to listen.',
         prevent:
-          'Put a line on the lectern card, and say it when a class starts: one device in the room has its sound on.',
+          'Put a line on the lectern card, and say it when a class starts: one device in the room has its sound on, and anyone else joins without.',
         mention: [
           'The people who hear the echo aren’t the ones who cause it',
           'A muted mic wasn’t enough. It was the speakers',
@@ -551,7 +565,10 @@ export const ticket: Ticket = {
       says: 'My online students hear themselves, about a second after they talk. Could it be their computers? We start at one.',
       thanks: 'It’s gone, and they say I sound a lot closer too.',
       answers: {
-        who: { says: 'All nine, but only when they talk themselves.', facts: ['all-students'] },
+        who: {
+          says: 'All nine. Whoever talks hears themselves, and the others get them twice.',
+          facts: ['all-students'],
+        },
         you: { says: 'No, never. I only hear them.', facts: ['dana-fine'] },
         sound: {
           says: 'Far away, somebody said. As if I were in the next room.',
@@ -617,7 +634,7 @@ export const ticket: Ticket = {
         you: { says: 'No. It’s perfectly normal from here.', facts: ['dana-fine'] },
         sound: { says: 'Perfectly clear. I asked.', facts: ['sounds-clear'] },
         changed: {
-          says: 'We recorded yesterday’s class on this laptop. The online students weren’t on the first try, so Marcus turned something up until they were.',
+          says: 'We recorded yesterday’s class on this laptop, and the online students weren’t on it. Marcus turned something up afterwards, so that they will be next time.',
           facts: ['recorded'],
         },
       },
@@ -653,7 +670,7 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'In the mixer’s TO LAPTOP row, the call itself was turned up. Somebody did that for yesterday’s recording, to get the online students on it. So the call was sent its own sound, and each student got their voice back.',
+          'In the mixer’s TO LAPTOP row, the call itself was turned up. Marcus did that after yesterday’s recording, to get the online students on the next one. So the call was sent its own sound, and each student got their voice back.',
         fix: 'Turned the call down to 0 in the TO LAPTOP row. With every mic muted, the meter had still moved when a student talked, and now it stays still.',
         prevent:
           'Put tape over that knob, marked “0 during calls”. And record with the call app’s own button, which has everybody on it already.',
@@ -671,23 +688,33 @@ export const ticket: Ticket = {
       title: 'How to fix echo and calibrate meeting room audio, Shure',
       url: 'https://www.shure.com/en-US/insights/how-to-fix-echo-and-calibrate-meeting-room-audio',
       checks:
-        'Echo is made at the other end from the people who hear it. A second laptop with its sound on, and echo cancelling without the right sound to compare with, both cause it',
+        'Echo is made at the other end from the people who hear it. Echo cancelling without the right sound to compare with is one cause',
     },
     {
-      title: 'Acoustic echo cancellation troubleshooting, Q-SYS',
-      url: 'https://help.qsys.com/Content/Application_Integration/AEC/AEC_Troubleshooting.htm',
-      checks:
-        'Mute the room’s mics: if the far end still hears itself, its sound is being sent back by the wiring and not through the air',
+      title: 'Echo in a room with several devices, a guide for remote assessments (PDF), AISC',
+      url: 'https://www.aisc.org/globalassets/certification/files/remote-assessments/zoom-av-guide---echo.pdf',
+      checks: 'Muting a second laptop’s mic isn’t enough. Its speakers have to be off too',
     },
     {
-      title: 'Designing mix-minus systems, Biamp',
-      url: 'https://support.biamp.com/General/Audio/Designing_mix-minus_systems',
-      checks: 'Mix-minus: each place gets everything except its own sound',
-    },
-    {
-      title: 'Reducing echo in a room with several devices, UW–Madison',
+      title: 'Webex: troubleshooting guide when hearing an echo, UW–Madison',
       url: 'https://kb.wisc.edu/page.php?id=89584',
       checks: 'Use the mic and speakers of one device in a room, and mute the rest',
+    },
+    {
+      title: 'AEC and conferencing, part 4, Q-SYS training',
+      url: 'https://training.qsc.com/mod/book/view.php?id=1624',
+      checks:
+        'Mute the room’s mics: if the far end still hears itself, its sound is being looped back and doesn’t come through the air',
+    },
+    {
+      title: 'AEC troubleshooting, Q-SYS',
+      url: 'https://help.qsys.com/Content/Application_Integration/AEC/AEC_Troubleshooting.htm',
+      checks: 'What comes from the far end mustn’t be sent back to it. One echo canceller, not two',
+    },
+    {
+      title: 'Mix-minus, Sound On Sound',
+      url: 'https://www.soundonsound.com/glossary/mix-minus',
+      checks: 'What the word means, and what happens when a caller is sent their own voice',
     },
   ],
 };

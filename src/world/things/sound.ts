@@ -77,13 +77,14 @@ const document = (title: string, rows: [string, string][]): Show => ({
 
 const heard: Record<Voice, string> = {
   clear: 'Clear',
+  twice: 'It comes twice, the second one fainter and a beat late',
   'far away': 'It’s there, but it sounds far away',
   nothing: 'Nothing at all',
 };
 const back: Record<Echo, string> = {
   none: 'Doesn’t come back',
   quieter: 'Still comes back, only quieter',
-  clear: 'Comes back about a second later',
+  clear: 'Comes back a moment later',
 };
 
 interface Change {
@@ -224,7 +225,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
         [
           'Its light',
           starts
-            ? `It goes dark, and then comes back ${light(room).toLowerCase()}`
+            ? `It goes dark. You hold it again, and it comes back ${light(room).toLowerCase()}`
             : 'It blinks red, and goes dark again',
         ],
       ]),
@@ -346,8 +347,8 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
       minutes: 0.5,
       show: {
         as: 'amounts',
-        title: `Settings > System > Sound, while ${room.owner} talks`,
-        about: 'Each microphone that Windows knows about, and its level.',
+        title: `More sound settings, on the Recording tab, while ${room.owner} talks`,
+        about: 'It opens from Settings > System > Sound. Each microphone has a meter beside it.',
         rows: [
           { name: deviceName('Room 12'), says: moves(laptopGets), full: laptopGets ? 0.6 : 0 },
           { name: deviceName('Laptop'), says: 'Moves a little', full: 0.15 },
@@ -365,7 +366,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
       ...(guest ? [[guest.whose, 'Mic off'] as [string, string]] : []),
       ['Nine students', 'Mics on. All of them at home'],
     ]),
-    observed: [{ topic: 'sound.people', fromRoom: guest ? 2 : 1 }],
+    observed: [{ topic: 'sound.people', fromRoom: guest ? 2 : 1, muted: false }],
   }),
 
   'laptop/rejoin': (room) => ({
@@ -383,6 +384,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
     show: document(`The call on the laptop’s own mic, with ${owner} right beside it`, [
       ['The students hear', `${owner}, clearly`],
       ['When they walk away from it', 'The students lose most of it'],
+      ['When a student talks', 'They hear themselves. This mic hears the room’s speakers too'],
     ]),
     observed: [tried('own mic', true)],
   }),
@@ -415,10 +417,17 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
   'students/hold': (room) => ({
     minutes: 0.5,
     show: document('The students stay muted, and unmute to talk', [
-      [`While ${room.owner} talks`, 'Nobody hears an echo'],
+      [
+        `While ${room.owner} talks`,
+        voice(room) === 'twice'
+          ? `Their own voices are quiet. They still hear ${room.owner} twice`
+          : 'Nobody hears an echo',
+      ],
       [
         'While a student talks',
-        echo(room) === 'none' ? 'Nobody hears an echo' : 'That student still hears themselves',
+        echo(room) === 'none'
+          ? 'Nobody hears an echo'
+          : 'That student still hears themselves, and the others hear them twice',
       ],
     ]),
     observed: [tried('hold', true), { topic: 'sound.hold', echo: echo(room) !== 'none' }],
@@ -431,7 +440,7 @@ const looks: Record<string, (room: SoundRoom) => Look> = {
       [
         'Laptops in the call',
         guest
-          ? `${guest.whose}’s. Its mic is off, and its sound is ${guest.sound ? 'on' : 'off'}`
+          ? `${guest.whose}’s. Its mic is off, and its sound is ${guest.sound ? 'on, quite loud' : 'off'}`
           : 'None',
       ],
     ]),

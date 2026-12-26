@@ -25,12 +25,15 @@ export function voiceAt({ mic, mixer, call }: SoundRoom) {
   };
 }
 
-export type Voice = 'clear' | 'far away' | 'nothing';
+export type Voice = 'clear' | 'twice' | 'far away' | 'nothing';
 export type Echo = 'none' | 'quieter' | 'clear';
 
-/** How the owner sounds to people in the call. */
+/**
+ * How the owner sounds to people in the call. Another laptop in the room is somebody else's as far as
+ * the call knows, so it plays the owner too, a beat late. The mic hears that and sends it out again.
+ */
 export function voice(room: SoundRoom): Voice {
-  if (voiceAt(room).call) return 'clear';
+  if (voiceAt(room).call) return room.guest?.sound ? 'twice' : 'clear';
   // The laptop's own mic is on the lectern, and hears the whole room from there.
   return room.call.mic === 'Laptop' ? 'far away' : 'nothing';
 }

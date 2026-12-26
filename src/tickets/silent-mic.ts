@@ -14,8 +14,12 @@ const micSends: RuledOut = {
   facts: ['room-hears', 'mic-green', 'radio-good'],
 };
 const notMuted: RuledOut = {
-  says: 'A muted mic would be silent in the room as well. His voice comes out of the speakers.',
+  says: 'With the pack on mute, he’d be silent in the room as well. His voice comes out of the speakers.',
   facts: ['room-hears', 'mic-green', 'radio-good'],
+};
+const notMutedThere: RuledOut = {
+  says: 'The call’s own list of people shows his mic as on.',
+  facts: ['call-mic-on', 'own-mic-heard'],
 };
 const theirEnd: RuledOut = {
   says: 'All nine lost him at once. Nine computers don’t turn themselves down together.',
@@ -71,7 +75,7 @@ export const ticket: Ticket = {
           id: 'spare-mic',
           label: 'Hand Marcus the spare mic, and take it back',
           action: { do: 'look', at: 'sound/mic/spare' },
-          why: 'The spare goes the same way as his: receiver, mixer, laptop, call. If it gets through, all of those work.',
+          why: 'The spare goes the same way as his: receiver, mixer, laptop, call. If it gets through, everything that the two share works.',
         },
       ],
     },
@@ -87,7 +91,7 @@ export const ticket: Ticket = {
           label: 'Watch the receiver while Marcus talks',
           action: { do: 'look', at: 'sound/receiver' },
           hint: 'Which box in the lectern would know if the mic is sending anything?',
-          why: 'Bars with no sound means the mic is on and silent, so look for mute. No bars means it isn’t sending at all.',
+          why: 'Bars with no sound means the radio works and the voice is missing: look for mute, and then at the mic’s wire. No bars means nothing arrives: the mic is off, flat, or on another channel.',
         },
       ],
     },
@@ -145,6 +149,12 @@ export const ticket: Ticket = {
           why: 'It names the microphone that the students are hearing.',
         },
         {
+          id: 'people',
+          label: 'Open the list of people in the call',
+          action: { do: 'look', at: 'sound/laptop/people' },
+          why: 'A call has a mute button of its own, and the room would never notice. The list shows whose mic is off.',
+        },
+        {
           id: 'own-mic',
           label: 'Switch the call to the laptop’s own mic for now, with Marcus beside it',
           action: { do: 'look', at: 'sound/laptop/own-mic' },
@@ -198,7 +208,7 @@ export const ticket: Ticket = {
     {
       id: 'used-headset',
       note: 'Marcus used a headset with this laptop this morning',
-      means: 'A call app remembers what it used, and it may still be there.',
+      means: 'A call app can remember what it used, and it may still be there.',
     },
     {
       id: 'sound-person',
@@ -278,14 +288,15 @@ export const ticket: Ticket = {
     {
       id: 'radio-silent',
       note: 'The receiver has a signal, with no sound in it',
-      means: 'The mic is on and says nothing. That’s what mute looks like.',
+      means:
+        'The mic is on and says nothing. That’s what mute looks like, or a loose wire on the mic.',
       when: [{ topic: 'sound.receiver', radio: true, sound: false }],
     },
     {
       id: 'radio-none',
       note: 'The receiver gets no radio signal',
       means:
-        'A muted mic would still show bars. This one isn’t sending anything, so go back to the mic itself.',
+        'A muted mic would still show bars. Nothing arrives from this one, so go back to the mic itself.',
       highlight: 'No bars',
       when: [{ topic: 'sound.receiver', radio: false }],
       fails: 'radio',
@@ -347,7 +358,7 @@ export const ticket: Ticket = {
       id: 'call-headset',
       note: 'The call is listening to a headset',
       means:
-        'The headset is in his bag. The students get what that microphone hears, which is nothing.',
+        'The headset is in his bag, still switched on. The students get what that microphone hears, which is nothing.',
       highlight: 'Headset (Bluetooth)',
       when: [{ topic: 'sound.call', mic: 'Headset' }],
       shows: { step: 'call', state: 'broken' },
@@ -364,7 +375,7 @@ export const ticket: Ticket = {
       id: 'spare-heard',
       note: 'The students hear him through the spare mic',
       means:
-        'It goes the same way: receiver, mixer, laptop, call. So all of those work, and what’s different is his own mic, or its knobs.',
+        'It goes the same way: receiver, mixer, laptop, call. So everything the two share works, and what’s left is his own mic, or its knobs.',
       highlight: 'Marcus, clearly',
       when: [{ topic: 'sound.tried', what: 'spare', works: true }],
       shows: { step: 'call', state: 'working' },
@@ -385,6 +396,14 @@ export const ticket: Ticket = {
       when: [{ topic: 'sound.tried', what: 'own mic', works: true }],
     },
     {
+      id: 'call-mic-on',
+      note: 'The call shows his mic as on',
+      means:
+        'Nobody has pressed mute in the call. It doesn’t say whether any sound is arriving, or from which microphone.',
+      highlight: 'Mic on',
+      when: [{ topic: 'sound.people', muted: false }],
+    },
+    {
       id: 'rejoin-nothing',
       note: 'Joining the call again changed nothing',
       means: 'It came back with the settings it had.',
@@ -401,7 +420,8 @@ export const ticket: Ticket = {
     {
       id: 'students-far',
       note: 'The students hear him, but he sounds far away',
-      means: 'They’re hearing the laptop’s own mic, across the room from him.',
+      means:
+        'They’re hearing the laptop’s own mic, across the room from him. It hears the room’s speakers too, so the students get their own voices back.',
       highlight: 'far away',
       when: [{ topic: 'sound.heard', voice: 'far away' }],
     },
@@ -416,7 +436,8 @@ export const ticket: Ticket = {
   ],
 
   decoys: [
-    { id: 'muted', label: 'The mic is on mute' },
+    { id: 'muted', label: 'The clip-on mic is on mute' },
+    { id: 'muted-in-call', label: 'He’s muted in the call' },
     { id: 'usb-cable', label: 'The cable from the mixer to the laptop has come out' },
     { id: 'their-end', label: 'The students’ own computers are turned down' },
   ],
@@ -433,7 +454,7 @@ export const ticket: Ticket = {
       id: 'send-up',
       label: 'Turn his mic up in the mixer’s TO LAPTOP row',
       actions: [{ do: 'set', thing: 'sound/mixer', control: 'mic to laptop', to: '7' }],
-      risk: 'Too far up, and his voice crackles for the students. Bring it up slowly, and watch the laptop’s level as you do.',
+      risk: 'Too far up, and his voice distorts for the students. Bring it up slowly, and watch the laptop’s level as you do.',
       undo: 'Turn it back down.',
     },
     {
@@ -447,7 +468,7 @@ export const ticket: Ticket = {
       id: 'stay-on-laptop',
       label: 'Leave the call on the laptop’s own mic',
       actions: [{ do: 'set', thing: 'sound/laptop', control: 'microphone', to: 'Laptop' }],
-      risk: 'The students lose him every time he walks away from the lectern.',
+      risk: 'The students lose him every time he walks away from the lectern. And they hear themselves, because this mic also hears the room’s speakers.',
       undo: 'Choose the microphone it had.',
     },
   ],
@@ -493,7 +514,7 @@ export const ticket: Ticket = {
         who: { says: 'All nine of them. They’re pointing at their ears.', facts: ['all-students'] },
         when: { says: 'Last Thursday was fine. Same room, same laptop.' },
         changed: {
-          says: 'Not in here. I did take a call on this laptop first thing, at my desk, with my headset on. That’s in my bag now.',
+          says: 'Not in here. I did take a call on this laptop first thing, at my desk, with my headset on. That’s in my bag now, and I picked the room’s speakers again so I could hear them.',
           facts: ['used-headset'],
         },
       },
@@ -518,6 +539,7 @@ export const ticket: Ticket = {
         },
         'flat-battery': micSends,
         muted: notMuted,
+        'muted-in-call': notMutedThere,
         'usb-cable': {
           says: 'Room 12 (USB) moves on the laptop while he talks, so the cable is in.',
           facts: ['level-moves'],
@@ -528,7 +550,7 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'stay-on-laptop',
-          says: 'They get something now, but it’s the laptop’s own mic on the lectern. The one on his collar is still not the one the call uses.',
+          says: 'They get something now, and their own voices with it. It’s the laptop’s own mic, on the lectern. The one on his collar is still not the one the call uses.',
         },
       ],
       writeUp: {
@@ -579,6 +601,7 @@ export const ticket: Ticket = {
         },
         'flat-battery': micSends,
         muted: notMuted,
+        'muted-in-call': notMutedThere,
         'usb-cable': {
           says: 'The laptop still lists Room 12 (USB), so the cable is in.',
           facts: ['level-still', 'spare-heard'],
@@ -647,6 +670,10 @@ export const ticket: Ticket = {
           says: 'His voice never gets as far as the mixer, and the room’s speakers are silent too.',
           facts: ['mixer-quiet', 'room-silent', 'radio-none'],
         },
+        'muted-in-call': {
+          says: 'The call shows his mic as on. And a mute button there couldn’t silence the room’s own speakers.',
+          facts: ['call-mic-on', 'room-silent'],
+        },
         muted: {
           says: 'A muted mic has an amber light, and the receiver still gets its signal. This one has neither.',
           facts: ['mic-dark', 'radio-none', 'power-red'],
@@ -670,11 +697,11 @@ export const ticket: Ticket = {
           'The batteries in the clip-on mic were flat after a week of classes. The room’s speakers had lost Marcus too, and in a small room nobody noticed.',
         fix: 'Put in fresh batteries. The light went green, the receiver got its signal back, and the students and the back row both heard him.',
         prevent:
-          'Change the batteries every Monday, whether or not they’re flat, and keep a set in the lectern.',
+          'Look at the mic’s light before every class. Change the batteries on Mondays and Wednesdays, whether or not they’re flat, and keep a set in the lectern.',
         mention: [
           'The room had gone silent too',
           'The receiver had no signal, which isn’t what mute looks like',
-          'Batteries that are changed on a day, not when they run out',
+          'Batteries that are changed on set days, not when they run out',
         ],
       },
     },
@@ -682,15 +709,16 @@ export const ticket: Ticket = {
 
   sources: [
     {
-      title: 'Wireless microphone troubleshooting, Austin Peay State University',
+      title: 'Classroom troubleshooting tips, Austin Peay State University',
       url: 'https://govstech.apsu.edu/TDClient/2071/Portal/KB/PrintArticle?ID=169193',
       checks:
-        'The order to look in: battery and switch, the receiver’s bars, then the microphone chosen in the call app',
+        'Look at the mic’s battery and switch first, and then at the receiver’s bars while someone talks',
     },
     {
-      title: 'Common classroom issues, Penn State',
-      url: 'https://sites.psu.edu/wsithelp/common-classroom-issues',
-      checks: 'Batteries first, then mute, then the mixer',
+      title: 'Microphone, One Button Studio support, Penn State',
+      url: 'https://sites.psu.edu/onebuttonsupport/components/microphone/',
+      checks:
+        'A meter that stays still means a channel that’s turned down or a dead battery. Going round the room’s mic and mixer shows which side the fault is on',
     },
     {
       title: 'Troubleshooting wireless dropouts, Shure',
@@ -702,6 +730,17 @@ export const ticket: Ticket = {
       title: 'Wireless microphone quick guide, Evergreen State College',
       url: 'https://helpwiki.evergreen.edu/wiki/index.php/Shure_Wireless_Microphone_Quick_Guide',
       checks: 'Green is ready, amber is muted, red is low, and flashing red at the start is flat',
+    },
+    {
+      title: 'Audio: default device settings (Windows 11), UW–Madison',
+      url: 'https://kb.wisc.edu/smph/161968',
+      checks: 'On the Recording tab, the level beside a working microphone moves',
+    },
+    {
+      title: 'Microphone is not picking up audio in a VoIP session, Webex',
+      url: 'https://help.webex.com/en-us/article/WBX16596/Microphone-is-not-Picking-up-Audio-in-Voice-Over-Internet-Protocol-VoIP-Session',
+      checks:
+        'A call app keeps a microphone and a mute of its own, and its list of people shows who’s muted',
     },
   ],
 };

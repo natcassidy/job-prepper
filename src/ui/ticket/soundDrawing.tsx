@@ -77,6 +77,7 @@ function students(room: SoundRoom): string {
   if (room.studentsMuted) return 'All muted';
   if (voice(room) === 'nothing') return `They can’t hear ${room.owner}`;
   if (echo(room) !== 'none') return 'They hear themselves';
+  if (voice(room) === 'twice') return `They hear ${room.owner} twice`;
   return voice(room) === 'clear' ? `They hear ${room.owner}` : `${room.owner} sounds far away`;
 }
 
