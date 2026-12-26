@@ -1,37 +1,32 @@
 # 10. Our course folder is gone
 
-**Spoilers.** Id `missing-folder`. Session 11.
+**Spoilers.** Id `missing-folder`. Session 11. Built.
 
 **Teaches:** before restoring anything, ask how old the copy is and what will be missing from it. Then say so.
 
-**Caller:** Priya. "The whole course folder has disappeared from the shared drive. We teach from it tomorrow."
+**Caller:** Priya. "Good morning. I can't find the First Aid folder on the shared drive. I teach from it on Monday."
 
-**Chain:** It's really gone (Search) → A recent snapshot has it (Previous Versions) → A backup has it (Backup) → It's put back safely (Restore) → People can open it (Permissions)
+**Chain:** The shared drive opens (Shared folder) → The folder is somewhere on it (Search) → It's where it belongs (Path) → There's a copy to go back to (Snapshots and backup) → She's allowed to open it (Permissions)
 
 | Round | Cause | Deciding check |
 |---|---|---|
-| Guided | Deleted this morning | This morning's snapshot has it |
-| With hints | Not deleted. Someone dragged it into the folder next door | A search finds it |
-| On your own | Deleted last week. Snapshots have rolled over, and the backup has been failing for nine days | The backup list stops nine days ago |
+| Guided | Deleted this morning | A search finds nothing, and the snapshot from seven has it |
+| With hints | Not deleted. Someone dragged it into Fire Safety | A search finds it there |
+| On your own | Deleted last week. No snapshot goes back that far, and the backup of this server was switched off nine days ago | No snapshot has it, and the newest backup is nine days old |
 
-**Why it works:** the third round has no perfect answer. The skill is restoring what exists and telling Priya plainly what's missing.
+**Why it works:** the third round has no perfect answer. The skill is restoring what there is, and telling Priya plainly what's missing. She e-mailed the missing part to Dana, and says so if she's asked.
 
-**Tempting wrong answers:** restoring the whole drive over everyone's work from today. Restoring in the second round, which leaves two versions. Saying "it's all back" in the third.
+**Tempting wrong answers:** putting the whole drive back over everyone's work from today. Restoring in the second round, which leaves two versions. Saying "it's all back" in the third.
 
-**Fixes:** restore to a separate place, look inside, then move it in. Move the folder back. Restore the nine-day-old copy, list what changed since from email and laptops, and fix the backup job.
-
-**Prevention:** an alert when a backup fails. A practice restore every term, because a backup nobody has restored isn't proven.
-
-**Terms to introduce:** how much work you can afford to lose (RPO), and how long you can afford to be without it (RTO).
+**Terms introduced:** how much work you can afford to lose (RPO), and how long you can manage without it (RTO).
 
 ## Checked
 
-- Previous Versions needs snapshots turned on at the file server. They're read-only, and old ones are removed over time. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/orphan-topics/ws.10/dd145381(v=ws.10)?redirectedfrom=MSDN)
-- Files deleted from a network folder don't go to the Recycle Bin. [Atera](https://www.atera.com/blog/how-to-recover-deleted-files-windows-11/)
-- Windows Server Backup restores through its Recovery Wizard or `wbadmin start recovery`. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/dd364911(v=ws.10))
+- Windows takes a snapshot at 7:00 and at noon on weekdays unless it's told otherwise, keeps 64 at most, and removes the oldest first. [Volume Shadow Copy Service](https://learn.microsoft.com/en-us/windows-server/storage/file-server/volume-shadow-copy-service)
+- Searching with `Get-ChildItem -Recurse -Directory -Filter`, and what it prints
+- A file server can hide a folder from people who may not open it. [Access-based enumeration](https://learn.microsoft.com/en-us/windows-server/storage/dfs-namespaces/enable-access-based-enumeration-on-a-namespace)
 
-## Check before building
+## Not confirmed
 
-- `wbadmin get versions` output, and how to restore to a different folder
-- What happens to permissions when a folder is moved rather than copied
-- How a run of failed backups appears in the logs
+- That a file deleted over the network skips the Recycle Bin on the laptop. Several makers of recovery software say so, and one answer on Microsoft's forum disagrees. No page of Microsoft's that opened settles it, so no round depends on it
+- Nobody has run the lab on a real server
