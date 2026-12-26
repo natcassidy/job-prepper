@@ -14,14 +14,11 @@ const files = import.meta.glob<Ticket>(['./*.ts', '!./index.ts', '!./*.test.ts']
   import: 'ticket',
 });
 
-const here = new Map<string, Ticket>();
+const here = new Set<string>();
 const coming = new Map<string, Promise<Ticket>>();
 
 /** Says that a ticket couldn't be fetched, which is the connection's doing and not the app's. */
 export class NotLoaded extends Error {}
-
-/** A ticket that's already been fetched. */
-export const loaded = (id: string) => here.get(id);
 
 /** Fetches a ticket, once. */
 export function load(id: string): Promise<Ticket> {
@@ -29,7 +26,7 @@ export function load(id: string): Promise<Ticket> {
   if (already) return already;
   const fetching = (files[`./${id}.ts`]?.() ?? Promise.reject(new Error('no such file'))).then(
     (ticket) => {
-      here.set(id, ticket);
+      here.add(id);
       return ticket;
     },
     (error: unknown) => {
