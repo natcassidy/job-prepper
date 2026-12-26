@@ -3,6 +3,7 @@ import type { Command, Output } from '../command';
 import { psError } from '../powershell/errors';
 import { startService, startType } from '../service';
 import { controller, findsDomain } from '../signin';
+import { finish } from '../updates';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 const windows = 'https://learn.microsoft.com/windows-server/administration/windows-commands';
@@ -231,6 +232,7 @@ function readPolicy(draft: World, machine: Machine) {
 function restart(draft: World, on: string) {
   const machine = draft.machines?.[on] as Machine;
   if (machine.sessions) machine.sessions = [];
+  finish(machine, draft.now);
   readPolicy(draft, machine);
   for (const name of Object.keys(machine.services ?? {})) {
     if (startType(machine, name) === 'Automatic') startService(draft, on, name);

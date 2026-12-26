@@ -14,6 +14,7 @@ export interface Column {
   head: string;
   from?: string; // the property it shows, when the heading differs
   width?: number; // at least this wide
+  right?: boolean; // lined up on the right, as numbers are
 }
 
 const tooLong = new RegExp(`^(.{${WIDE - 3}}).{4,}$`);
@@ -24,13 +25,15 @@ export function table(items: Item[], columns: (string | Column)[]): string {
       head,
       from = head,
       width = 0,
+      right = false,
     }: Column = typeof column === 'string' ? { head: column } : column;
     const values = items.map((item) => firstLine(property(item, from) ?? ''));
-    return { head, values, wide: Math.max(width, head.length, ...values.map((v) => v.length)) };
+    const wide = Math.max(width, head.length, ...values.map((v) => v.length));
+    return { head, values, wide, right };
   });
   const row = (pick: (cell: (typeof cells)[number]) => string) =>
     cells
-      .map((cell) => pick(cell).padEnd(cell.wide))
+      .map((cell) => (cell.right ? pick(cell).padStart(cell.wide) : pick(cell).padEnd(cell.wide)))
       .join(' ')
       .trimEnd()
       .replace(tooLong, '$1...');

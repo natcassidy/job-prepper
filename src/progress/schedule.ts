@@ -1,4 +1,4 @@
-import type { Round, Ticket } from '../engine/contract';
+import type { Round, TicketCard } from '../engine/contract';
 import type { Run } from '../engine/run';
 import type { Finished } from './store';
 
@@ -39,7 +39,7 @@ export interface NextRun {
 
 /** Where one ticket stands. */
 export interface Standing {
-  ticket: Ticket;
+  ticket: TicketCard;
   status: Status;
   next: NextRun;
   due: number | null; // the day it comes back. Null until a round is finished
@@ -49,7 +49,7 @@ export interface Standing {
  * Which round of a ticket comes next, and with which cause. After the three rounds it's On your own
  * again, with the cause seen longest ago.
  */
-export function nextRun(ticket: Ticket, runs: Finished[]): NextRun {
+export function nextRun(ticket: TicketCard, runs: Finished[]): NextRun {
   const mine = runs.filter((run) => run.ticket === ticket.id);
   const has = (round: Round) => mine.some((run) => run.round === round);
   const round: Round = !has('guided') ? 'guided' : !has('hints') ? 'hints' : 'solo';
@@ -62,7 +62,7 @@ export function nextRun(ticket: Ticket, runs: Finished[]): NextRun {
   return { cause: oldest?.id ?? '', round, again: true };
 }
 
-export function standing(ticket: Ticket, runs: Finished[]): Standing {
+export function standing(ticket: TicketCard, runs: Finished[]): Standing {
   const mine = runs.filter((run) => run.ticket === ticket.id);
   const next = nextRun(ticket, runs);
   const lastSolo = mine.findLast((run) => run.round === 'solo');
@@ -120,7 +120,7 @@ export interface Plan {
 
 /** What Today recommends, and what else is waiting. The rules are in docs/product.md. */
 export function plan(
-  tickets: Ticket[],
+  tickets: TicketCard[],
   saved: { current: Record<string, Run>; runs: Finished[] },
   today: number,
 ): Plan {

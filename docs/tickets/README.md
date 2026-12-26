@@ -14,7 +14,7 @@
 | 6 | This classroom PC won't let me in | Can't get in | Read exactly what's refusing, and compare | 10 |
 | 7 | It says the site isn't safe | Can't get in | The error code names the test that failed | 9 |
 | 8 | Attendance died overnight | Broke overnight | What changed is a lead, not proof | 11 |
-| 9 | Nobody can upload anything | Broke overnight | "No space" can mean three different things | 11 |
+| 9 | My students can't hand in their work | Broke overnight | "No space" can mean three different things | 11 |
 | 10 | Our course folder is gone | Broke overnight | How old is the copy, and what's missing from it? | 11 |
 | 11 | Remote students hear themselves | Classroom | Whoever hears the echo isn't causing it | 12 |
 | 12 | Remote students can't hear me | Classroom | Split the chain in half with one question | 12 |
@@ -81,10 +81,10 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | `dc01` | 10.20.0.11 | Domain controller |
 | `lms01` | 10.20.4.32 | Learning site, `lms.centre.test`. Was 10.20.4.15 |
 | `db01` | 10.20.4.40 | Database for the learning site |
-| `files01` | 10.20.4.50 | Shared folders |
+| `files01` | 10.20.4.50 | Shared folders. Laptops know `\\files01\Courses` as `S:` |
 | `app01`, `app02` | 10.20.4.60, .61 | Attendance app: live and test |
 | `mail01` | 10.20.4.70 | Mail |
-| `nas01` | 10.20.6.10 | Backup storage |
+| `nas01` | 10.20.6.10 | Backup storage: `\\nas01\backups` and `\\nas01\archive`. Nothing can be typed on it |
 | `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test`. Known by both names on the internet |
 | Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
 | Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70. Elena's own is .93 when she brings it in |
@@ -95,5 +95,7 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 **The domain:** `centre.test`, `CENTRE\name` for short. Staff laptops and most servers are in it. `lms01` isn't, so nothing is put on it automatically. People sign in with their first name. You're `support`. The domain files its computers under Staff laptops, Teaching PCs, Student PCs, Exam PCs and Servers.
 
 **Its rules:** five wrong passwords in 30 minutes lock an account for eight hours. A password lasts 120 days.
+
+**Every night:** the updates go on the live servers on the second Tuesday, and on the test server two days later. A script copies `lms01` and `files01` to dated folders on `nas01` at one. Attendance restarts at four. `files01` keeps snapshots from seven and noon on weekdays.
 
 Each ticket has its own date and doesn't depend on the others.

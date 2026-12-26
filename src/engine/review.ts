@@ -1,9 +1,11 @@
 import { inWords } from '../world/perform';
-import type { Action, Fix, Ticket } from './contract';
+import type { Action, Fix, Ticket, World } from './contract';
 import { fact } from './learn';
 import {
   causeOf,
   type Entry,
+  failing,
+  passes,
   type Run,
   same,
   settled,
@@ -12,6 +14,7 @@ import {
   type Time,
   time,
   worked,
+  worlds,
 } from './run';
 
 /** One line of the end-of-run review: something the learner did, and what it was worth. */
@@ -38,6 +41,7 @@ export interface Review {
 /** What the learner did, which of it decided the matter, and where it went the long way round. */
 export function review(ticket: Ticket, run: Run): Review {
   const deciding = sources(ticket, run);
+  const states = worlds(ticket, run);
   const named = run.log.findIndex(({ reply }) => reply.is === 'named');
   const looks = run.log
     .slice(0, named < 0 ? undefined : named)
@@ -50,7 +54,7 @@ export function review(ticket: Ticket, run: Run): Review {
     );
   return {
     lines: run.log.flatMap((entry, i) => {
-      const line = describe(ticket, run, entry, i);
+      const line = describe(ticket, run, entry, i, states);
       const minutes = run.began === undefined || i <= run.began ? spent(entry) : 0;
       return line
         ? [{ ...line, entry: i, decided: deciding.has(i), ...(ticket.clock && { minutes }) }]
@@ -79,7 +83,13 @@ function sources(ticket: Ticket, run: Run): Set<number> {
 
 type Said = Pick<Line, 'did' | 'learned'> & Partial<Pick<Line, 'command' | 'aside'>>;
 
-function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | null {
+function describe(
+  ticket: Ticket,
+  run: Run,
+  entry: Entry,
+  at: number,
+  states: World[], // after each entry
+): Said | null {
   const { event, reply } = entry;
   const learned = 'fresh' in reply ? reply.fresh : [];
   switch (event.do) {
@@ -90,7 +100,7 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
       };
     case 'act': {
       if (isHelp(entry)) return null;
-      const aside = wasted(run, entry, at) ?? fellShort(ticket, run, at);
+      const aside = wasted(run, entry, at) ?? fellShort(ticket, run, at, states);
       const after = run.log.slice(0, at).some((each) => each.reply.is === 'named');
       return { ...named(ticket, run, event.action, after), learned, ...(aside && { aside }) };
     }
@@ -99,10 +109,23 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
       const label = stepOf(ticket, event.step)?.label;
       const said = { did: `Marked “${label}” as ${event.as}`, learned };
       if (reply.is === 'no-evidence') {
-        return { ...said, aside: 'Nothing in your notes showed that yet.' };
+        return {
+          ...said,
+          aside: reply.result
+            ? 'It did fail, but only because another step was broken.'
+            : 'Nothing in your notes showed that yet.',
+        };
       }
       const truth = event.step === causeOf(ticket, run.cause).breaks ? 'broken' : 'working';
-      if (event.as !== truth) return { ...said, aside: `That step was ${truth}.` };
+      if (event.as !== truth) {
+        const result = event.as === 'broken' && failing(ticket, run, event.step);
+        return {
+          ...said,
+          aside: result
+            ? 'It did fail, but only because another step was broken.'
+            : `That step was ${truth}.`,
+        };
+      }
       if (reply.is === 'marked' && !reply.backed) {
         return { ...said, aside: 'You were right, but nothing in your notes showed it yet.' };
       }
@@ -129,7 +152,7 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === event.fix);
       if (reply.is !== 'fixed') return null;
-      const aside = fix && shortOf(ticket, run, fix);
+      const aside = fix && shortOf(ticket, run, fix, at, states);
       return { did: `Changed: ${fix?.label}`, learned, ...(aside && { aside }) };
     }
     case 'undo':
@@ -149,19 +172,30 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
   }
 }
 
-/** Why one of the ticket's fixes wasn't the answer, if it wasn't. */
-function shortOf(ticket: Ticket, run: Run, fix: Fix): string | undefined {
-  const { notYet = [] } = causeOf(ticket, run.cause);
+/** Why one of the ticket's fixes wasn't the answer, if it wasn't, or not by itself. */
+function shortOf(
+  ticket: Ticket,
+  run: Run,
+  fix: Fix,
+  at: number,
+  states: World[],
+): string | undefined {
+  const { notYet = [], solvedBy } = causeOf(ticket, run.cause);
+  // The last piece of a solution needs no excuse, even if it did nothing by itself the first time.
+  const part = solvedBy.some((solution) => solution.includes(fix.id));
+  const now = states[at];
+  if (part && now && passes(ticket, now)) return undefined;
+  if (fix.harm && now && same(now, states[at - 1])) return 'There was nothing there to change.';
   return fix.harm ?? notYet.find(({ after }) => after === fix.id)?.says;
 }
 
 /** The same for one that was typed. Half of one only counts if they stopped there to test it. */
-function fellShort(ticket: Ticket, run: Run, at: number): string | undefined {
+function fellShort(ticket: Ticket, run: Run, at: number, states: World[]): string | undefined {
   const reply = run.log[at]?.reply;
   if (reply?.is !== 'fixed') return undefined;
   const find = (id: string | undefined) => ticket.fixes.find((each) => each.id === id);
   const whole = find(reply.as);
-  if (whole) return shortOf(ticket, run, whole);
+  if (whole) return shortOf(ticket, run, whole, at, states);
   return run.log[at + 1]?.reply.is === 'fixed' ? undefined : find(reply.half)?.half;
 }
 

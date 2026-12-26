@@ -7,6 +7,7 @@ export interface Param {
   aliases?: string[];
   position?: number; // can be given without its name, in this place
   isSwitch?: true; // on or off, with no value after it
+  values?: string[]; // what Tab offers after it
 }
 
 export type Bound = Map<string, string[]>;

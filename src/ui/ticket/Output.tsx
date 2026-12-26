@@ -19,6 +19,7 @@ export function Output({ shown, world, marks }: { shown: Shown; world: World; ma
       {show.as === 'browser' && <Browser machine={machine ?? ''} show={show} marks={marks} />}
       {show.as === 'document' && <Document show={show} marks={marks} />}
       {show.as === 'log' && <Log show={show} marks={marks} />}
+      {show.as === 'amounts' && <Amounts show={show} marks={marks} />}
       {show.as === 'certificate' && (
         <Certificate machine={machine ?? ''} show={show} marks={marks} />
       )}
@@ -142,6 +143,44 @@ function Log({ show, marks }: { show: Extract<Show, { as: 'log' }>; marks: strin
           );
         })}
       </ol>
+    </div>
+  );
+}
+
+/** A list where the size or the date is the point. The bar only repeats what the words say. */
+function Amounts({ show, marks }: { show: Extract<Show, { as: 'amounts' }>; marks: string[] }) {
+  return (
+    <div className={styles.amounts}>
+      <p className={styles.where}>{show.title}</p>
+      {show.about && (
+        <p className={styles.about}>
+          <Marked text={show.about} marks={marks} />
+        </p>
+      )}
+      <ul>
+        {show.rows.map(({ name, says, full, detail }) => (
+          <li key={name}>
+            <p>
+              <Marked text={name} marks={marks} />
+            </p>
+            {says && (
+              <p className={styles.says}>
+                <Marked text={says} marks={marks} />
+              </p>
+            )}
+            {full !== undefined && (
+              <span className={styles.bar} aria-hidden="true">
+                <span style={{ width: `${Math.min(100, full * 100)}%` }} />
+              </span>
+            )}
+            {detail && (
+              <p className={styles.detail}>
+                <Marked text={detail} marks={marks} />
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Round } from '../engine/contract';
 import { opening, play, start } from '../engine/run';
 import { notCovered, skills } from '../engine/skills';
-import { tickets } from '../tickets';
+import { tickets } from '../tickets/shared/all';
 import { ticket } from '../tickets/site-wont-open';
 import { commandLines, finds, skillLines, termsMet, withoutTicket } from './notebook';
 import type { Finished } from './store';

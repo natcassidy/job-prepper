@@ -26,12 +26,15 @@ src/
     console.ts     Finds and runs a typed command
     names.ts       How a name turns into an address
     vpn.ts         Whether a laptop outside can connect, and what it can reach once it does
+    storage.ts     Drives, folders, limits, and the copies kept of them
+    updates.ts     Updates, and what a restart finishes
     centre.ts      What every ticket knows about the centre, such as who issues its certificates
     room.ts        The classroom: what's on the big screen, and every control
     powershell/    Reading a line, matching parameters, laying out output and errors
     commands/      One file per command family: dns, network, certificates, ...
     things/        Browsers, documents, settings, classroom equipment
-  tickets/     One file per ticket. Spoilers.
+  tickets/     One file per ticket, fetched when it's needed. Spoilers.
+    shared/        Cards for Today, and what more than one ticket uses
   terms/       Plain-language definitions, one file per subject
   progress/    Saving, scheduling, status
   ui/          Screens and parts
@@ -42,6 +45,8 @@ docs/          Specs. Nothing here ships.
 Lint rules: `engine/`, `world/` and `tickets/` never import from `ui/` or React, and never use the page (`window`, `document`, `localStorage` and so on).
 
 **Nothing keeps a central list.** Files in `world/commands/`, `world/things/` and `tickets/` are found by folder. To add a command, a thing or a ticket, add a file.
+
+**A ticket is fetched when it's opened.** Today works from `tickets/shared/cards.json`, which holds each ticket's title, caller and rounds. `npm run cards` writes it from the tickets, and a unit test fails when it's out of date. The other tickets are fetched once the first screen is up, so the app still works if the connection goes. In the interface, `useTicket` waits for one and `useTickets` for all. Tests import them from `tickets/shared/all.ts`.
 
 **Nothing changes the world it's given.** A command or a thing that changes something returns a `change` function. `perform` runs that on a copy. That's what makes undo, and holding back a typed fix, simple.
 
@@ -80,11 +85,12 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
 | `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
-| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same |
+| `fix`, again | A fix marked `again`, such as a restart, can be done more than once |
+| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same. For a fix that's `forGood`, the reply says that work has no way back |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
 | `show` | Turns the rest of the run into a guided one. Counts as help |
 | `move` | Puts the console on another computer |
-| `close` | Needs every `goal` to pass in checks the learner ran after the last fix, and no fix with `harm` still in place |
+| `close` | Needs every `goal` to pass in checks the learner ran after the last fix, no change still in place that does harm, whatever the cause (`harm`) or this time (`undo` on a `notYet`), and no repair that's only half done |
 
 **The class clock.** Only classroom tickets have one. It adds up the story minutes of everything in the log until something shows on the big screen, and then it stops. Going below zero only means the class starts late. How long a thing takes is set in `world/things/`, never in a ticket.
 
@@ -161,6 +167,7 @@ Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A che
 | `npm run check` | Types, lint, unit tests, walkthrough check, build |
 | `npm run e2e` | Playwright: plays runs in a real browser, with accessibility checks |
 | `npm run walk` | The walkthrough check alone |
+| `npm run cards` | Writes the list that Today uses, after a ticket is added or its title, caller or rounds change |
 | `npm run format` | Fixes formatting, and the lint problems that have a safe fix |
 
 ## Hosting

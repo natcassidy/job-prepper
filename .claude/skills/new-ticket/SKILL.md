@@ -40,6 +40,7 @@ Write this down before any code. It's quicker to fix here.
 - An observation counts only if the learner could see it. Give the columns it's in, and the text itself if a table might cut it off.
 - Write the facts before the checks. Explanations belong to facts, so a typed command teaches the same as a button.
 - Put new words in `src/terms/`, two sentences each, in terms a developer knows.
+- Run `npm run cards` once the ticket has a title, a caller and its rounds. Today lists tickets from what that writes.
 
 Run `npm run walk` often. It says which rule a cause breaks, and it's right more often than you'd think.
 

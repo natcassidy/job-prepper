@@ -13,6 +13,7 @@
     "format": "biome check --write",
     "test": "vitest run --exclude src/tickets/walk.test.ts",
     "walk": "vitest run src/tickets/walk.test.ts --reporter=verbose",
+    "cards": "vitest run src/tickets/cards.test.ts --update",
     "build": "vite build",
     "check": "npm run types && npm run lint && npm run test && npm run walk && npm run build",
     "e2e": "playwright test"

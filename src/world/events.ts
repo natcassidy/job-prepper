@@ -1,5 +1,6 @@
 import type { Machine, Noted, Observation, Row, World } from '../engine/contract';
 import { sidOf } from './signin';
+import { inPlace } from './updates';
 import { decimal, failures } from './vpn';
 
 /** One line in a computer's event logs. */
@@ -20,9 +21,13 @@ export interface Logged {
  * never disagree with the fault it's about.
  */
 export function eventsOn(world: World, on: string): Logged[] {
-  return [...vpnFailures(world, on), ...database(world, on), ...noted(world, on)].sort((a, b) =>
-    b.at.localeCompare(a.at),
-  );
+  return [
+    ...vpnFailures(world, on),
+    ...database(world, on),
+    ...starts(world, on),
+    ...updates(world, on),
+    ...noted(world, on),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The things Windows itself writes down, by their numbers. */
@@ -128,6 +133,133 @@ const known: Record<number, (note: Noted, machine: Machine) => Omit<Logged, 'at'
     message: 'The Event log service was started.',
   }),
 };
+
+/** The words come after the program's name in each: a service, and whatever it signs in as. */
+const refusedBecause = {
+  expired: 'The password for this account has expired.',
+  'wrong password': 'The user name or password is incorrect.',
+};
+
+/**
+ * Each time a service of ours was started. Attendance is made up, and so is what it writes itself.
+ * The rest is Windows' own.
+ * https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc756341(v=ws.10)
+ * https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-application-service-crashing-behavior
+ */
+function starts(world: World, on: string): Logged[] {
+  const machine = world.machines?.[on];
+  const manager = { log: 'System', from: 'Service Control Manager', level: 'Error' } as const;
+  return (machine?.starts ?? []).flatMap(
+    ({ at, service, failed, with: update = '' }, i, all): Logged[] => {
+      // They stay in the log after the fault is gone.
+      const saw = (more: Record<string, string | boolean>) => ({
+        on,
+        name: service,
+        past: true,
+        ...more,
+      });
+      if (!failed) {
+        return [
+          {
+            at,
+            log: 'Application',
+            from: service,
+            id: 100,
+            level: 'Information',
+            message: `${service} 5.2 has started. Ready for connections on port 443.`,
+            seen: { topic: 'service.ran', ...saw({ with: update }) },
+            text: 'has started',
+          },
+        ];
+      }
+      const seen = { topic: 'service.failed', ...saw({ why: failed }) };
+      if (failed === 'waiting') {
+        return [
+          {
+            at,
+            log: 'Application',
+            from: service,
+            id: 214,
+            level: 'Error',
+            message: `${service} 5.2 start-up check 4 of 6 failed: RebootPending. ${service} is closing.`,
+            seen,
+            text: 'RebootPending',
+          },
+        ];
+      }
+      if (failed === 'crash') {
+        const booted = machine?.restarted ?? '';
+        const times = all.slice(i).filter((each) => each.failed === 'crash' && each.at >= booted);
+        const made = `${service}.exe, version: 5.2.0.0, time stamp: 0x6841f2c0`;
+        return [
+          {
+            ...{ ...manager, at, id: 7034, seen, text: 'terminated unexpectedly' },
+            message: `The ${service} service terminated unexpectedly. It has done this ${times.length} time(s).`,
+          },
+          {
+            at,
+            log: 'Application',
+            from: 'Application Error',
+            id: 1000,
+            level: 'Error',
+            message: [
+              `Faulting application name: ${made}`,
+              `Faulting module name: ${made}`,
+              'Exception code: 0xc0000005',
+              'Fault offset: 0x000000000001c7e4',
+              `Faulting application path: C:\\Program Files\\${service}\\${service}.exe`,
+            ].join('\n'),
+            seen,
+            text: 'Faulting application name',
+          },
+        ];
+      }
+      const who = machine?.runsAs?.[service]?.who;
+      return [
+        {
+          ...{ ...manager, at, id: 7000, seen, text: 'logon failure' },
+          message: `The ${service} service failed to start due to the following error:\nThe service did not start due to a logon failure.`,
+        },
+        {
+          ...{ ...manager, at, id: 7038, seen, text: refusedBecause[failed] },
+          message: `The ${service} service was unable to log on as CENTRE\\${who} with the currently configured password due to the following error:\n${refusedBecause[failed]}\n\nTo ensure that the service is configured properly, use the Services snap-in in Microsoft Management Console (MMC).`,
+        },
+      ];
+    },
+  );
+}
+
+/** The updates that are in, and the restart that put them there. */
+function updates(world: World, on: string): Logged[] {
+  const machine = world.machines?.[on];
+  if (!machine?.updates) return [];
+  return [
+    ...inPlace(machine).map(
+      ({ id, title, at }): Logged => ({
+        at,
+        log: 'System',
+        from: 'Microsoft-Windows-WindowsUpdateClient',
+        id: 19,
+        level: 'Information',
+        message: `Installation Successful: Windows successfully installed the following update: ${title} (${id})`,
+        seen: { topic: 'update.listed', on, id, past: true },
+        text: id,
+      }),
+    ),
+    ...(machine.restarted
+      ? [
+          {
+            at: machine.restarted,
+            log: 'System' as const,
+            from: 'EventLog',
+            id: 6005,
+            level: 'Information' as const,
+            message: 'The Event log service was started.',
+          },
+        ]
+      : []),
+  ];
+}
 
 function vpnFailures(world: World, on: string): Logged[] {
   const machine = world.machines?.[on];

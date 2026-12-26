@@ -1,0 +1,323 @@
+[
+  {
+    "id": "site-wont-open",
+    "number": 1,
+    "title": "The learning site won’t open",
+    "group": "reach",
+    "skills": [
+      "DNS",
+      "Networks"
+    ],
+    "caller": {
+      "name": "Dana",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "old-record",
+        "round": "guided"
+      },
+      {
+        "id": "stale-own-entry",
+        "round": "hints"
+      },
+      {
+        "id": "outside-dns",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Leave a saved answer behind",
+      "minutes": 30
+    }
+  },
+  {
+    "id": "cant-connect-from-home",
+    "number": 2,
+    "title": "I can’t connect from home",
+    "group": "reach",
+    "skills": [
+      "VPN",
+      "Certificates",
+      "Windows servers"
+    ],
+    "caller": {
+      "name": "Elena",
+      "role": "Instructor, teaches from home"
+    },
+    "causes": [
+      {
+        "id": "expired",
+        "round": "guided"
+      },
+      {
+        "id": "untrusted-issuer",
+        "round": "hints"
+      },
+      {
+        "id": "wrong-name",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Make a certificate fail each test",
+      "minutes": 40
+    }
+  },
+  {
+    "id": "blank-projector",
+    "number": 3,
+    "title": "Nothing on the projector",
+    "group": "classroom",
+    "skills": [
+      "Classroom video",
+      "Windows desktops"
+    ],
+    "caller": {
+      "name": "Priya",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "panel-input",
+        "round": "guided"
+      },
+      {
+        "id": "pc-screen-only",
+        "round": "hints"
+      },
+      {
+        "id": "bad-cable",
+        "round": "solo"
+      }
+    ]
+  },
+  {
+    "id": "login-error",
+    "number": 4,
+    "title": "I get an error when I log in",
+    "group": "reach",
+    "skills": [
+      "Networks",
+      "Firewalls",
+      "Windows servers"
+    ],
+    "caller": {
+      "name": "Marcus",
+      "role": "Course coordinator"
+    },
+    "causes": [
+      {
+        "id": "port-blocked",
+        "round": "guided"
+      },
+      {
+        "id": "service-off",
+        "round": "hints"
+      },
+      {
+        "id": "other-port",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "One symptom, three causes",
+      "minutes": 30
+    }
+  },
+  {
+    "id": "account-keeps-locking",
+    "number": 5,
+    "title": "My account keeps locking",
+    "group": "sign-in",
+    "skills": [
+      "Accounts and Active Directory",
+      "Windows desktops"
+    ],
+    "caller": {
+      "name": "Priya",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "left-signed-in",
+        "round": "guided"
+      },
+      {
+        "id": "saved-old",
+        "round": "hints"
+      },
+      {
+        "id": "old-phone",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Lock an account, and find out who did it",
+      "minutes": 60
+    }
+  },
+  {
+    "id": "pc-wont-let-me-in",
+    "number": 6,
+    "title": "This classroom PC won’t let me in",
+    "group": "sign-in",
+    "skills": [
+      "Accounts and Active Directory",
+      "Windows desktops",
+      "Networks"
+    ],
+    "caller": {
+      "name": "Dana",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "trust-lost",
+        "round": "guided"
+      },
+      {
+        "id": "dead-socket",
+        "round": "hints"
+      },
+      {
+        "id": "exam-rules",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "A PC that its domain doesn’t recognize",
+      "minutes": 60
+    }
+  },
+  {
+    "id": "site-not-safe",
+    "number": 7,
+    "title": "It says the site isn’t safe",
+    "group": "sign-in",
+    "skills": [
+      "Certificates",
+      "Windows servers"
+    ],
+    "caller": {
+      "name": "Marcus",
+      "role": "Course coordinator"
+    },
+    "causes": [
+      {
+        "id": "short-name",
+        "round": "guided"
+      },
+      {
+        "id": "old-certificate",
+        "round": "hints"
+      },
+      {
+        "id": "missing-between",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Read the code, then find the certificate",
+      "minutes": 30
+    }
+  },
+  {
+    "id": "app-died-overnight",
+    "number": 8,
+    "title": "Attendance has stopped working since last night",
+    "group": "overnight",
+    "skills": [
+      "Patching",
+      "Windows servers",
+      "Accounts and Active Directory"
+    ],
+    "caller": {
+      "name": "Marcus",
+      "role": "Course coordinator"
+    },
+    "causes": [
+      {
+        "id": "update-breaks-it",
+        "round": "guided"
+      },
+      {
+        "id": "half-updated",
+        "round": "hints"
+      },
+      {
+        "id": "account-expired",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "What a server remembers about last night",
+      "minutes": 25
+    }
+  },
+  {
+    "id": "uploads-fail",
+    "number": 9,
+    "title": "My students can’t hand in their work",
+    "group": "overnight",
+    "skills": [
+      "Storage",
+      "Windows servers",
+      "Backup and recovery"
+    ],
+    "caller": {
+      "name": "Dana",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "old-logs",
+        "round": "guided"
+      },
+      {
+        "id": "course-limit",
+        "round": "hints"
+      },
+      {
+        "id": "backup-here",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Two ways to run out of space",
+      "minutes": 25
+    }
+  },
+  {
+    "id": "missing-folder",
+    "number": 10,
+    "title": "Our course folder is gone",
+    "group": "overnight",
+    "skills": [
+      "Backup and recovery",
+      "Storage"
+    ],
+    "caller": {
+      "name": "Priya",
+      "role": "Instructor"
+    },
+    "causes": [
+      {
+        "id": "deleted-today",
+        "round": "guided"
+      },
+      {
+        "id": "moved",
+        "round": "hints"
+      },
+      {
+        "id": "deleted-earlier",
+        "round": "solo"
+      }
+    ],
+    "lab": {
+      "title": "Get a folder back, and see what’s missing",
+      "minutes": 20
+    }
+  }
+]

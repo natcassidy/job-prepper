@@ -187,7 +187,10 @@ describe('fixing and closing', () => {
   it('won’t close with a harmful fix in place, until it’s undone', () => {
     const risky = doing(named, { do: 'fix', fix: 'add-own-entry' }, ...prove);
     expect(goals(ticket, risky)[0]).toBe('passing');
-    expect(reply(doing(risky, { do: 'close' }))).toEqual({ is: 'harm', fix: 'add-own-entry' });
+    expect(reply(doing(risky, { do: 'close' }))).toEqual({
+      is: 'harm',
+      entry: risky.fixes[0]?.entry,
+    });
 
     const entry = risky.fixes[0]?.entry ?? -1;
     const undone = doing(risky, { do: 'undo', entry });

@@ -23,7 +23,8 @@ export const commands: Command[] = [
             text: '',
             note: `There’s no ${topic} on ${machine.label}. Type help for the list.`,
           };
-        const { paths = [] } = found;
+        // Only the places it always has. A computer's own folders are for the learner to look through.
+        const paths = Array.isArray(found.paths) ? found.paths : [];
         return {
           text: [
             ...['', found.name, `    ${found.summary}.`, '', `    ${found.example}`, ''],

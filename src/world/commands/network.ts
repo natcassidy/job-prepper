@@ -238,6 +238,9 @@ function reach(world: World, on: string, machine: Machine, target: string) {
 
 function awake(world: World, from: Machine, ip: string): boolean {
   if (ip.startsWith('10.') && !isInside(world, from)) return false;
+  if (Object.values(world.machines ?? {}).some((machine) => machine.ip === ip && machine.off)) {
+    return false;
+  }
   return (
     !!world.listeners?.some((entry) => entry.ip === ip) ||
     Object.values(world.machines ?? {}).some((machine) => machine.ip === ip)

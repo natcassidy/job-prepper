@@ -1,12 +1,12 @@
 import { type ReactNode, useId, useState } from 'react';
 import { notCovered } from '../../engine/skills';
 import { commandLines, finds, skillLines, termsMet, withoutTicket } from '../../progress/notebook';
-import { ticketById, tickets } from '../../tickets';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { Standing } from '../parts/Standing';
 import { useProgress } from '../progress';
 import { Command } from '../ticket/Command';
+import { useTickets } from '../tickets';
 import { Keeping } from './Keeping';
 import styles from './Notebook.module.css';
 import { WriteUps } from './WriteUps';
@@ -106,10 +106,10 @@ interface Found {
 /** Each part, narrowed to what matches. */
 function useFound(search: string): Found[] {
   const { saved } = useProgress();
+  const tickets = useTickets();
+  const title = (id: string) => tickets.find((ticket) => ticket.id === id)?.title;
   const writeUps = saved.writeUps
-    .filter(({ ticket, what, fix, prevent }) =>
-      finds(search, ticketById(ticket)?.title, what, fix, prevent),
-    )
+    .filter(({ ticket, what, fix, prevent }) => finds(search, title(ticket), what, fix, prevent))
     .toReversed();
   const commands = commandLines(tickets, saved).filter(({ command, used }) =>
     finds(search, command.name, command.summary, ...used.map(({ line }) => line)),

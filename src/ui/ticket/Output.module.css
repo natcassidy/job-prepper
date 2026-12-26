@@ -33,6 +33,10 @@
   overflow-wrap: anywhere;
 }
 
+.typed:last-child {
+  padding-bottom: 14px; /* it printed nothing */
+}
+
 .out {
   display: inline-block;
   padding-right: 14px; /* room after the last column once it's scrolled to */
@@ -51,6 +55,7 @@
   color: var(--term-ink);
 }
 
+.amounts,
 .browser,
 .certificate,
 .document,
@@ -61,6 +66,7 @@
   background: var(--panel);
 }
 
+.amounts mark,
 .browser mark,
 .certificate mark,
 .document mark,
@@ -79,6 +85,7 @@
   font-size: var(--text-tiny);
 }
 
+.amounts .where,
 .certificate .where,
 .log .where {
   padding-bottom: 8px;
@@ -96,6 +103,56 @@
   padding: 10px 14px;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+.about {
+  padding: 10px 14px 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.amounts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amounts li {
+  display: grid;
+  grid-template-columns: minmax(45%, 1fr) minmax(0, auto);
+  gap: 2px var(--gap-3);
+  align-items: baseline;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+
+.amounts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.says {
+  font-weight: 600;
+  text-align: right;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bench);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+}
+
+.detail {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-small);
 }
 
 .when,

@@ -1,5 +1,5 @@
 import type { Certificate, Machine, World } from '../../engine/contract';
-import type { Command, Seen } from '../command';
+import type { Call, Command, Output, Seen } from '../command';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
 
@@ -82,45 +82,34 @@ const known = Object.values(stores)
   .map(({ path, about }) => `Cert:\\${path} (${about})`)
   .join(', ');
 
-/** Certificate stores, which PowerShell shows as folders. */
-export const commands: Command[] = [
-  {
-    name: 'Get-ChildItem',
-    aliases: ['dir', 'ls', 'gci'],
-    summary: 'List the certificates in a store',
-    example: 'Get-ChildItem Cert:\\LocalMachine\\My | Format-List DnsNameList, Issuer, NotAfter',
-    source:
-      'https://learn.microsoft.com/powershell/module/microsoft.powershell.security/about/about_certificate_provider',
-    params: [
-      { name: 'Path', position: 0 },
-      { name: 'Recurse', isSwitch: true },
-    ],
-    paths: Object.values(stores).map(({ path }) => `Cert:\\${path}`),
-    errorId: 'Microsoft.PowerShell.Commands.GetChildItemCommand',
-    run: ({ world, on, machine, get }) => {
-      const store = named(get('Path') ?? '');
-      if (!store) return { text: '', note: `This console only lists certificates: ${known}.` };
-      const found = store.holds(machine);
-      return {
-        objects: {
-          before: heading(store),
-          items: found.map((each) => ({
-            Subject: each.subject,
-            DnsNameList: `{${each.names.join(', ')}}`,
-            Issuer: each.issuer,
-            Thumbprint: each.thumbprint,
-            ...(each.notBefore && { NotBefore: when(each.notBefore) }),
-            NotAfter: when(each.notAfter),
-          })),
-          layout: ['Thumbprint', 'Subject'],
-        },
-        observed: store.adds ? issuers(world, on, store, found) : ownNames(world, on, found),
-        ...(store.adds && {
-          note: 'A real computer lists many more. This console leaves them out.',
-        }),
-      };
+/** Certificate stores, which PowerShell shows as folders. `Get-ChildItem` lists them, in files.ts. */
+export const storePaths = Object.values(stores).map(({ path }) => `Cert:\\${path}`);
+
+export function listStore({ world, on, machine }: Call, path: string): Output {
+  const store = named(path);
+  if (!store) return { text: '', note: `The certificate stores this console knows: ${known}.` };
+  const found = store.holds(machine);
+  return {
+    objects: {
+      before: heading(store),
+      items: found.map((each) => ({
+        Subject: each.subject,
+        DnsNameList: `{${each.names.join(', ')}}`,
+        Issuer: each.issuer,
+        Thumbprint: each.thumbprint,
+        ...(each.notBefore && { NotBefore: when(each.notBefore) }),
+        NotAfter: when(each.notAfter),
+      })),
+      layout: ['Thumbprint', 'Subject'],
     },
-  },
+    observed: store.adds ? issuers(world, on, store, found) : ownNames(world, on, found),
+    ...(store.adds && {
+      note: 'A real computer lists many more. This console leaves them out.',
+    }),
+  };
+}
+
+export const commands: Command[] = [
   {
     name: 'Import-Certificate',
     summary: 'Add a certificate from a file to a store',

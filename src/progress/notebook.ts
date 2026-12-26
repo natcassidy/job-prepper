@@ -1,4 +1,4 @@
-import type { Ticket } from '../engine/contract';
+import type { Ticket, TicketCard } from '../engine/contract';
 import { causeOf, checkOf, commandsUsed, type Run } from '../engine/run';
 import { type Skill, skills } from '../engine/skills';
 import { findTerms, type Term, terms } from '../terms';
@@ -16,11 +16,11 @@ type Progress = { current: Record<string, Run>; runs: Finished[] };
 export interface SkillLine {
   skill: Skill;
   status: Status;
-  tickets: Ticket[]; // the ones they've done that practise it
+  tickets: TicketCard[]; // the ones they've done that practise it
 }
 
 /** Each skill some ticket practises. It's only as good as the weakest ticket they've started. */
-export function skillLines(tickets: Ticket[], runs: Finished[]): SkillLine[] {
+export function skillLines(tickets: TicketCard[], runs: Finished[]): SkillLine[] {
   const all = tickets.map((ticket) => standing(ticket, runs));
   return skills.flatMap((skill) => {
     const teaching = all.filter(({ ticket }) => ticket.skills.includes(skill));
@@ -37,7 +37,7 @@ export function skillLines(tickets: Ticket[], runs: Finished[]): SkillLine[] {
 }
 
 /** Skills on the list that no ticket practises yet. */
-export function withoutTicket(tickets: Ticket[]): Skill[] {
+export function withoutTicket(tickets: TicketCard[]): Skill[] {
   return skills.filter((skill) => !tickets.some((ticket) => ticket.skills.includes(skill)));
 }
 

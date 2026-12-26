@@ -13,6 +13,17 @@ const windows: Record<string, string> = {
   'mail log': 'The mail server’s own log',
   'sign-in rules': 'Local Security Policy',
   'network socket': 'Its network cable',
+  service: 'Services: the app’s own service',
+  'folder sizes': 'File Explorer: what’s using the space',
+  'folder limits': 'File Server Resource Manager',
+  'upload settings': 'IIS Manager: the site’s upload limit',
+  'folder permissions': 'Folder properties, Security',
+  'backup log': 'The backup job’s own log',
+  'shared drive': 'File Explorer: the shared drive',
+  'open folder': 'The folder, by its address',
+  'recycle bin': 'Recycle Bin',
+  'previous versions': 'Folder properties, Previous Versions',
+  'backup history': 'The backups that are kept',
 };
 
 /**
@@ -38,6 +49,7 @@ export function Places() {
     browser: (site) => (site === 'any-other-site' ? 'A different site' : `https://${site}`),
     link: (link) => `${run.world.links?.[link]?.label}’s link`,
     'sign-in': (site) => `Sign in to https://${site}`,
+    'hand in': (course) => machine?.user && `Hand in a file for ${course}`,
     // Only on a computer that people sit down at, in a ticket about signing in to one.
     'sign in as': (who) => machine?.remembers && `See ${called(who)} try to sign in`,
     certificate: (site) =>
@@ -54,7 +66,7 @@ export function Places() {
           open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
         )}
         {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {['link', 'certificate', 'sign-in', 'sign in as'].flatMap((kind) =>
+        {['link', 'certificate', 'sign-in', 'hand in', 'sign in as'].flatMap((kind) =>
           onAny(kind).flatMap((site) => {
             const label = labels[kind]?.(site);
             return label ? [open(`${on}/${kind}/${site}`, label)] : [];

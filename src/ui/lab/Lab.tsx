@@ -1,18 +1,22 @@
 import { type ReactNode, useState } from 'react';
-import type { Lab as LabContent, LabStep, Ticket } from '../../engine/contract';
+import type { LabStep } from '../../engine/contract';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { useProgress } from '../progress';
 import { Command } from '../ticket/Command';
+import { useTicket } from '../tickets';
 import styles from './Lab.module.css';
 
 /** An exercise for a real server, to follow in another window. Nothing here is checked or saved. */
-export function Lab({ ticket, lab }: { ticket: Ticket; lab: LabContent }) {
+export function Lab({ id }: { id: string }) {
+  const ticket = useTicket(id);
+  const { lab } = ticket;
   const { saved } = useProgress();
   const done = saved.runs.filter((run) => run.ticket === ticket.id).length;
   const [anyway, setAnyway] = useState(false);
 
+  if (!lab) return null; // an address like that says there's nothing at it
   if (done < ticket.causes.length && !anyway) {
     return (
       <Page key="early" title={lab.title}>

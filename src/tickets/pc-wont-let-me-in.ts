@@ -526,7 +526,14 @@ export const ticket: Ticket = {
     {
       id: 'new-password',
       label: 'Give Dana a new password',
-      actions: [{ do: 'run', on: 'dc01', command: 'Set-ADAccountPassword -Identity dana -Reset' }],
+      actions: [
+        {
+          do: 'run',
+          on: 'dc01',
+          command:
+            'Set-ADAccountPassword -Identity dana -Reset -NewPassword (Read-Host "New password" -AsSecureString)',
+        },
+      ],
       risk: 'Every place that has her old password stops working until she changes it there.',
       undo: 'There’s no way back to the old one. She’d have to choose another.',
     },

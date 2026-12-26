@@ -24,6 +24,7 @@ import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { useMedia } from '../parts/useMedia';
 import { store, useProgress } from '../progress';
+import { useTicket } from '../tickets';
 import { Aside } from './Aside';
 import { Ask } from './Ask';
 import { Check } from './Check';
@@ -44,7 +45,8 @@ const stages: { stage: Stage; label: string }[] = [
 ];
 
 /** The Ticket screen: one run, from the first question to the write-up. */
-export function Ticket({ ticket }: { ticket: TicketData }) {
+export function Ticket({ id }: { id: string }) {
+  const ticket = useTicket(id);
   const { current, runs } = useProgress().saved;
   const saved = current[ticket.id];
   // A new run is only saved once something has happened in it.

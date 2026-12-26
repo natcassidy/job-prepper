@@ -2,7 +2,7 @@ import type { Command, Output, Seen } from '../command';
 import { unlock } from '../lockout';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
-import { sidOf } from '../signin';
+import { expired, LONGEST, sidOf } from '../signin';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -10,13 +10,18 @@ const learn = 'https://learn.microsoft.com/powershell/module';
 export const commands: Command[] = [
   {
     name: 'Get-ADUser',
-    summary: 'See someone’s account: whether it’s on, and whether it’s locked',
-    example: 'Get-ADUser dana -Properties LockedOut | Format-List Name, Enabled, LockedOut',
+    summary: 'See an account: whether it’s on, or locked, or its password has expired',
+    example:
+      'Get-ADUser dana -Properties LockedOut, PasswordExpired | Format-List Enabled, LockedOut, PasswordExpired',
     source: `${learn}/activedirectory/get-aduser`,
     on: (machine) => !!machine.accounts,
     params: [
       { name: 'Identity', position: 0 },
-      { name: 'Properties', aliases: ['Property'] },
+      {
+        name: 'Properties',
+        aliases: ['Property'],
+        values: ['LockedOut', 'PasswordExpired', 'PasswordLastSet', 'PasswordNeverExpires'],
+      },
       { name: 'Filter' },
     ],
     errorId: 'Microsoft.ActiveDirectory.Management.Commands.GetADUser',
@@ -45,6 +50,13 @@ export const commands: Command[] = [
           in: ['PasswordLastSet'],
         });
       }
+      const old = expired(world, account);
+      if (wants('passwordexpired')) {
+        seen.push({
+          saw: { topic: 'password.expired', on, who, expired: old },
+          in: ['PasswordExpired'],
+        });
+      }
       return {
         objects: {
           items: [
@@ -56,7 +68,11 @@ export const commands: Command[] = [
               Name: account.name,
               ObjectClass: 'user',
               ObjectGUID: '4b7e0f52-9c1d-4d0e-8a36-2f5b71c08e94',
+              ...(wants('passwordexpired') && { PasswordExpired: bool(old) }),
               ...(dated && { PasswordLastSet: when(changed) }),
+              ...(wants('passwordneverexpires') && {
+                PasswordNeverExpires: bool(!!account.forever),
+              }),
               SamAccountName: who,
               SID: sidOf(who),
               Surname: '',
@@ -70,32 +86,46 @@ export const commands: Command[] = [
   },
   {
     name: 'Search-ADAccount',
-    summary: 'List the accounts that are locked right now',
+    summary: 'List the accounts that are locked, or whose password has expired',
     example: 'Search-ADAccount -LockedOut | Format-Table Name, LockedOut',
     source: `${learn}/activedirectory/search-adaccount`,
     on: (machine) => !!machine.accounts,
     params: [
       { name: 'LockedOut', isSwitch: true },
+      { name: 'PasswordExpired', isSwitch: true },
       { name: 'UsersOnly', isSwitch: true },
     ],
     errorId: 'Microsoft.ActiveDirectory.Management.Commands.SearchADAccount',
-    run: ({ on, machine, has }) => {
-      if (!has('LockedOut')) return { text: '', note: 'This console only looks for -LockedOut.' };
-      const found = Object.entries(machine.accounts ?? {}).filter(([, { locked }]) => locked);
+    run: ({ world, on, machine, has }) => {
+      const old = has('PasswordExpired');
+      if (!old && !has('LockedOut')) {
+        return { text: '', note: 'This console looks for -LockedOut or -PasswordExpired.' };
+      }
+      const found = Object.entries(machine.accounts ?? {}).filter(([, account]) =>
+        old ? expired(world, account) : account.locked,
+      );
       return {
         objects: {
           items: found.map(([who, account]) => ({
             DistinguishedName: `CN=${account.name},OU=Staff,DC=centre,DC=test`,
             Enabled: bool(account.enabled),
-            LockedOut: 'True',
+            LockedOut: bool(account.locked),
             Name: account.name,
             ObjectClass: 'user',
             SamAccountName: who,
             UserPrincipalName: `${who}@centre.test`,
           })),
         },
-        observed: found.map(([who]) => ({ topic: 'account.read', on, who, ok: false })),
-        ...(found.length === 0 && { note: 'No output means nobody is locked out.' }),
+        observed: found.map(([who]) =>
+          old
+            ? { topic: 'password.expired', on, who, expired: true }
+            : { topic: 'account.read', on, who, ok: false },
+        ),
+        ...(found.length === 0 && {
+          note: old
+            ? 'No output means nobody’s password has expired.'
+            : 'No output means nobody is locked out.',
+        }),
       };
     },
   },
@@ -119,7 +149,8 @@ export const commands: Command[] = [
   {
     name: 'Set-ADAccountPassword',
     summary: 'Give someone a new password. -Reset doesn’t ask for the old one',
-    example: 'Set-ADAccountPassword -Identity elena -Reset',
+    example:
+      'Set-ADAccountPassword -Identity elena -Reset -NewPassword (Read-Host "New password" -AsSecureString)',
     source: `${learn}/activedirectory/set-adaccountpassword`,
     on: (machine) => !!machine.accounts,
     params: [
@@ -133,9 +164,15 @@ export const commands: Command[] = [
       const who = named(get('Identity'));
       if (!machine.accounts?.[who]) return noObject('Set-ADAccountPassword', who, line);
       if (!has('Reset')) return { text: '', note: 'Without -Reset it needs the old password too.' };
+      if (!get('NewPassword')) {
+        return {
+          text: '',
+          note: 'With -Reset it needs the new one too: -NewPassword (Read-Host "New password" -AsSecureString). That asks for it, so it isn’t left behind in what you typed.',
+        };
+      }
       return {
         text: '',
-        note: 'It asked for the new password twice.',
+        note: 'It asked for the new password.',
         change: (draft) => {
           const domain = draft.machines?.[on];
           const account = domain?.accounts?.[who];
@@ -164,7 +201,7 @@ export const commands: Command[] = [
               LockoutDuration: '08:00:00',
               LockoutObservationWindow: `00:${String(minutes).padStart(2, '0')}:00`,
               LockoutThreshold: String(threshold),
-              MaxPasswordAge: '120.00:00:00',
+              MaxPasswordAge: `${LONGEST}.00:00:00`,
               MinPasswordAge: '1.00:00:00',
               MinPasswordLength: '14',
               objectClass: '{domainDNS}',

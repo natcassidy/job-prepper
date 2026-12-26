@@ -432,7 +432,12 @@ export const ticket: Ticket = {
       id: 'new-password-again',
       label: 'Give her a new password, and unlock her account',
       actions: [
-        { do: 'run', on: 'dc01', command: 'Set-ADAccountPassword -Identity priya -Reset' },
+        {
+          do: 'run',
+          on: 'dc01',
+          command:
+            'Set-ADAccountPassword -Identity priya -Reset -NewPassword (Read-Host "New password" -AsSecureString)',
+        },
         unlock,
       ],
       risk: 'Every place that has the right password now, such as her phone, will have a wrong one.',

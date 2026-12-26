@@ -1,8 +1,8 @@
-import type { Machine, StartType } from '../../engine/contract';
-import type { Command } from '../command';
+import type { Machine, StartType, World } from '../../engine/contract';
+import type { Call, Command } from '../command';
 import { DATABASE } from '../names';
 import { psError } from '../powershell/errors';
-import { startService, startType } from '../service';
+import { startService, startType, wontStart } from '../service';
 
 const learn = 'https://learn.microsoft.com/powershell/module/microsoft.powershell.management';
 
@@ -69,7 +69,7 @@ export const commands: Command[] = [
     source: `${learn}/start-service`,
     params: [name, { name: 'PassThru', isSwitch: true }],
     errorId: 'Microsoft.PowerShell.Commands.StartServiceCommand',
-    run: ({ on, machine, line, get }) => starting('Start-Service', on, machine, line, get('Name')),
+    run: (call) => starting('Start-Service', call),
   },
   {
     name: 'Restart-Service',
@@ -78,8 +78,7 @@ export const commands: Command[] = [
     source: `${learn}/restart-service`,
     params: [name, { name: 'Force', isSwitch: true }, { name: 'PassThru', isSwitch: true }],
     errorId: 'Microsoft.PowerShell.Commands.RestartServiceCommand',
-    run: ({ on, machine, line, get }) =>
-      starting('Restart-Service', on, machine, line, get('Name')),
+    run: (call) => starting('Restart-Service', call),
   },
   {
     name: 'Set-Service',
@@ -113,14 +112,15 @@ export const commands: Command[] = [
 
 function starting(
   command: 'Start-Service' | 'Restart-Service',
-  on: string,
-  machine: Machine,
-  line: string,
-  wanted = '',
+  { world, on, machine, line, get }: Call,
 ) {
+  const wanted = get('Name') ?? '';
   const service = called(machine, wanted);
   if (!service) return { text: noService(command, wanted, line) };
-  if (startType(machine, service) === 'Disabled') {
+  const failure = wontStart(world, on, service);
+  const refused = failure === 'expired' || failure === 'wrong password';
+  const change = (draft: World) => startService(draft, on, service);
+  if (startType(machine, service) === 'Disabled' || refused) {
     return {
       text: psError({
         from: command,
@@ -129,12 +129,17 @@ function starting(
         about: `OpenError: (System.ServiceProcess.ServiceController:ServiceController) [${command}], ServiceCommandException`,
         id: `CouldNotStartService,Microsoft.PowerShell.Commands.${command.replace('-', '')}Command`,
       }),
-      note: 'Something is keeping it from starting. Its StartType might say what: Get-Service | Format-List',
+      ...(refused
+        ? { note: 'Something is keeping it from starting. The System log might say what.', change }
+        : {
+            note: 'Something is keeping it from starting. Its StartType might say what: Get-Service | Format-List',
+          }),
     };
   }
   return {
     text: '',
-    change: (draft: Parameters<typeof startService>[0]) => startService(draft, on, service),
+    change,
+    ...(failure && { note: 'It started, and a few seconds later it had stopped again.' }),
   };
 }
 

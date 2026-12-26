@@ -1,4 +1,4 @@
-import type { Group, Round, Ticket } from '../../engine/contract';
+import type { Group, Round, TicketCard } from '../../engine/contract';
 import {
   dayOf,
   type NextRun,
@@ -8,7 +8,7 @@ import {
   sayDay,
   standing,
 } from '../../progress/schedule';
-import { tickets } from '../../tickets';
+import { cards } from '../../tickets';
 import { Chain, type ChainStep } from '../parts/Chain';
 import { download } from '../parts/download';
 import { Page } from '../parts/Page';
@@ -30,7 +30,7 @@ const lamp: ChainStep[] = [
 export function Today() {
   const { saved } = useProgress();
   const today = useToday();
-  const { first, waiting, early } = plan(tickets, saved, today);
+  const { first, waiting, early } = plan(cards, saved, today);
   if (!first) return null;
 
   const isNew = saved.runs.length === 0 && first.reason === 'new';
@@ -134,10 +134,10 @@ function named({ round, again }: NextRun): string {
   return { guided: 'Guided', hints: 'Round 2, with hints', solo: 'Round 3, on your own' }[round];
 }
 
-function about(ticket: Ticket, round: Round): string {
+function about(ticket: TicketCard, round: Round): string {
   if (round === 'guided') return 'Guided: every step is explained.';
   if (round === 'hints') return 'With hints: you choose what to check.';
-  return ticket.clock
+  return ticket.group === 'classroom'
     ? 'On your own: you work with the room itself.'
     : 'On your own: you type the checks.';
 }
@@ -176,7 +176,7 @@ function Every({ today }: { today: number }) {
     <section aria-labelledby="every" className={styles.every}>
       <h2 id="every">Every ticket</h2>
       {Object.entries(groups).map(([group, name]) => {
-        const mine = tickets.filter((ticket) => ticket.group === group);
+        const mine = cards.filter((ticket) => ticket.group === group);
         if (mine.length === 0) return null;
         return (
           <div key={group}>
@@ -217,7 +217,7 @@ function Every({ today }: { today: number }) {
 /** Only once every round is done, because an exercise shows each fault. */
 function Labs() {
   const { runs } = useProgress().saved;
-  const labs = tickets.filter((ticket) => ticket.lab && standing(ticket, runs).next.again);
+  const labs = cards.filter((ticket) => ticket.lab && standing(ticket, runs).next.again);
   if (labs.length === 0) return null;
   return (
     <section aria-labelledby="labs" className={parts.others}>

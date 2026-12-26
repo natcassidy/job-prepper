@@ -81,3 +81,15 @@
     min-height: 44px;
   }
 }
+
+/* A ticket is usually here at once. Only a slow connection gets to see this. */
+.opening {
+  color: var(--ink-2);
+  animation: appear 0.2s 0.4s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
