@@ -20,6 +20,8 @@ The first title was "Nobody can upload anything". It isn't true in every round, 
 
 **The careful order** is in every fix: copy, check, then remove. `robocopy /MOV` and `/MOVE` do it in one go.
 
+**Last night's backup is only a piece of one.** It stopped when the drive filled up. The log says so, and it's a note of its own, because the playtester missed it.
+
 **The backup** is a script that copies to dated folders on `nas01`, and not Windows Server Backup, because its print-out couldn't be checked.
 
 ## Checked
@@ -33,3 +35,9 @@ The first title was "Nobody can upload anything". It isn't true in every round, 
 
 - What `robocopy` prints at the end. The console says that it prints a long report, and gives the count
 - Nobody has run the lab on a real server
+
+## How it plays
+
+- A blind playtester finished all three rounds and named every cause, with no hints after the first.
+- They deleted things on purpose, to see what happened. The app said there was no way back and then offered Undo. It now says that going back is something only the app can do.
+- By the last round they were crossing causes off a list they'd seen twice. That's D48.

@@ -24,6 +24,10 @@ All three rounds are on the same morning, Wednesday 9 December 2026, because the
 
 **A restart can be done again.** Someone who restarts before taking the update off has to do it once more, and the app says so.
 
+**The update comes off, and the one from the month before is there again.** Both servers have November's Windows update. Without it they'd have been wide open, and `Get-HotFix` shows only the newest.
+
+**Taking it off in the other two rounds** leaves a server without December's fixes for nothing, so the ticket won't close until it's back.
+
 ## Checked
 
 Against Microsoft's documentation source on GitHub, except where it says otherwise.
@@ -33,10 +37,19 @@ Against Microsoft's documentation source on GitHub, except where it says otherwi
 - `wusa /uninstall` can't take off a monthly update, and `DISM /Remove-Package` can. Every update's release notes say so. [KB5064489](https://support.microsoft.com/en-us/topic/6d701323-0247-482a-98ae-6b23032fa45f), as quoted by a search
 - `RebootPending` exists only while a restart is needed. [Scripting blog](https://devblogs.microsoft.com/scripting/determine-pending-reboot-statuspowershell-style-part-1/)
 - `Get-HotFix` doesn't sort by date
+- Resetting a password needs the new one as well: `-Reset -NewPassword (Read-Host "New password" -AsSecureString)`. [Set-ADAccountPassword](https://learn.microsoft.com/en-us/powershell/module/activedirectory/set-adaccountpassword), as quoted by a search
 
 ## Not confirmed
 
 - What `wusa` shows when it refuses. The console says that it doesn't know
 - The columns of DISM's list, except from people's own print-outs
-- That two of the three invented updates, KB5990118 and KB5989904, aren't real. A search for KB5990117 found nothing
+- That three of the four invented updates, KB5990118, KB5989904 and KB5989902, aren't real. A search for KB5990117 found nothing
+- Whether `Get-HotFix` lists a .NET update that's waiting for a restart. The console lists it, and says that the list doesn't tell
+- What DISM shows for an older update that a newer one has replaced. The console leaves it out, and says it shows only the ones in use
 - Nobody has run the lab on a real server
+
+## How it plays
+
+- A blind playtester finished all three rounds and named every cause, without hints in the last two.
+- In the Guided round a second cause fitted their notes just as well. The path now checks for a waiting restart before it moves on.
+- In the last round, the test server being down too is what turned them around.

@@ -11,7 +11,7 @@ A caller has a problem. You see the chain of steps that have to work, and one of
 
 Each ticket comes back twice with a different fault and less help: first the app shows you the way, then it gives hints, then you're on your own. When it's done, a write-up in your own words goes in your Notebook.
 
-**Where it's at:** seven tickets can be played in all three rounds, and the app is ready to use every day. Five more are planned, to cover servers, backups and more classroom equipment. See [progress](docs/progress.md).
+**Where it's at:** ten tickets can be played in all three rounds, and the app is ready to use every day. Two more are planned, about sound in a classroom. See [progress](docs/progress.md).
 
 Your progress stays in your browser. There are no accounts, no tracking and nothing to pay for.
 

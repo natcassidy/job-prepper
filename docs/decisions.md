@@ -431,3 +431,38 @@ Session 10. One fact-check and one blind playtest each. Both testers finished al
 **Decided:** one pull request for each session, merged once its checks are green. Everything else in the hand-off stays the same.
 **Instead of:** stopping after each session, and leaving the merging to the owner.
 **To undo:** nothing to undo. The next session goes back to the usual way.
+
+## D57. Tickets are fetched when they're needed
+Session 11.
+**Decided:** the first page carries a card for each ticket: its title, caller, rounds and skills. The ticket itself is fetched when it's opened, and the rest follow in the background once the page is still. `npm run cards` writes the cards to `src/tickets/shared/cards.json`, and a test fails when they're out of date.
+**Because:** ten tickets put the first page over the 300 kB it may weigh. Its code went from 237 kB to 155 kB.
+**Instead of:** raising the limit. The cards are in git, and not made during the build, so that the tests, the build and the editor all read the same thing.
+**To undo:** easy. `src/tickets/shared/all.ts` still has every ticket at once, for the tests.
+
+## D58. What tickets 8 to 10 needed from the world
+Session 11. No causes here.
+**Decided:**
+- Ticket 9 has a new title. The first one wasn't true in every round, and answered the first question.
+- The nightly backup is a script that copies to dated folders, and not Windows Server Backup. What that prints couldn't be checked.
+- Ticket 8's steps stand in the order Windows does them, which isn't the brief's. All its rounds are on one morning.
+- Sizes, dates and limits have a view of their own, with bars, so a pattern is easy to see. Lists in the console can be sorted, and cut to the first or the last few.
+- `help` lists only places every computer has, and a machine without a console, such as a storage box, isn't in the console's list.
+- Tickets 9 and 10 aren't linked. Each is easier to come back to by itself.
+**To undo:** each on its own.
+
+## D59. What the checks of tickets 8 to 10 changed everywhere
+Session 11. One fact-check of all three, and two blind playtests. Both testers finished every round and named every cause. Nearly everything they found was in the Fix stage.
+**Decided:**
+- Some fixes can't be undone at work. The app still goes back, and says that at work there'd be no way back.
+- A fix that did nothing, or that something else got in the way of, can be done again.
+- A ticket doesn't close while a repair is half done, or while a change that did harm this time is still in place. Before, only a fix that's always harmful stopped it.
+- A fix can be followed by another before there's anything to see. The guide goes on to that one, instead of sending the learner to check.
+- A step can fail only because another one is broken. Marking that one gets its own answer, not “your notes don't say so”.
+- The review judges a fix by how things stood at that moment, and not by how they ended.
+- Tab offers the few values that some options take, such as the names of the logs.
+**Changed in a test:** `run.test.ts` now expects the place of a harmful change in the log, where it used to expect the fix's name. Something typed can do harm too, and has no name.
+**Left, and why:**
+- Every round shows the same causes and fixes, so the last one can be reached by crossing off. That's D48 again.
+- Two notes that say opposite things can stand side by side, when one is from before a change. They're listed apart (D55).
+- Wide tables in the console scroll sideways on a phone, as in a real one.
+**To undo:** easy, one at a time.

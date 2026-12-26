@@ -18,6 +18,10 @@
 
 **Tempting wrong answers:** putting the whole drive back over everyone's work from today. Restoring in the second round, which leaves two versions. Saying "it's all back" in the third.
 
+**Restoring takes two moves.** Out of the copy into a folder nobody else sees, and then into place. The second one *copies*, because a folder that's moved can keep the permissions of the place it came from. Somebody who types `Move-Item` still gets there, with a note.
+
+**Telling Priya is part of the fix.** In the third round, if she opens the folder before anyone has said how old it is, she finds that out by herself, and the ticket won't close.
+
 **Terms introduced:** how much work you can afford to lose (RPO), and how long you can manage without it (RTO).
 
 ## Checked
@@ -26,7 +30,16 @@
 - Searching with `Get-ChildItem -Recurse -Directory -Filter`, and what it prints
 - A file server can hide a folder from people who may not open it. [Access-based enumeration](https://learn.microsoft.com/en-us/windows-server/storage/dfs-namespaces/enable-access-based-enumeration-on-a-namespace)
 
+- Permissions are worked out when a folder is created, not when it's moved. [File security and access rights](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights). Another page of Microsoft's says that moves have inherited since Vista, so the ticket says “can keep”
+
 ## Not confirmed
 
 - That a file deleted over the network skips the Recycle Bin on the laptop. Several makers of recovery software say so, and one answer on Microsoft's forum disagrees. No page of Microsoft's that opened settles it, so no round depends on it
+- That Previous Versions opens for a folder on this computer by way of `\\localhost\C$`, which the lab uses
 - Nobody has run the lab on a real server
+
+## How it plays
+
+- A blind playtester finished all three rounds and named every cause.
+- In the third round they restored the folder and closed the ticket without a word to Priya. That's why telling her is now a fix of its own.
+- One of the fixes used to name the place where the folder was. It doesn't any more.

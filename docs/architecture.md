@@ -86,11 +86,11 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
 | `fix`, again | A fix marked `again`, such as a restart, can be done more than once |
-| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same |
+| `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same. For a fix that's `forGood`, the reply says that work has no way back |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
 | `show` | Turns the rest of the run into a guided one. Counts as help |
 | `move` | Puts the console on another computer |
-| `close` | Needs every `goal` to pass in checks the learner ran after the last fix, and no fix with `harm` still in place |
+| `close` | Needs every `goal` to pass in checks the learner ran after the last fix, no change still in place that does harm, whatever the cause (`harm`) or this time (`undo` on a `notYet`), and no repair that's only half done |
 
 **The class clock.** Only classroom tickets have one. It adds up the story minutes of everything in the log until something shows on the big screen, and then it stops. Going below zero only means the class starts late. How long a thing takes is set in `world/things/`, never in a ticket.
 
