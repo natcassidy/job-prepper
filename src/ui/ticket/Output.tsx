@@ -54,12 +54,14 @@ function Terminal(props: { machine: string; command: string; text: string; marks
       <code className={styles.typed}>
         PS&gt; <Command>{command}</Command>
       </code>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways, so it has to take focus */}
-      <pre ref={box} tabIndex={0}>
-        <span className={styles.out}>
-          <Printed text={text.replace(/\s+$/, '')} marks={marks} />
-        </span>
-      </pre>
+      {text.trim() && (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways, so it has to take focus
+        <pre ref={box} tabIndex={0}>
+          <span className={styles.out}>
+            <Printed text={text.replace(/\s+$/, '')} marks={marks} />
+          </span>
+        </pre>
+      )}
     </div>
   );
 }

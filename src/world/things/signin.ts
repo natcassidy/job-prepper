@@ -67,10 +67,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
       show: {
         as: 'document',
         title: `${machine.label}: Local Security Policy > Local Policies > User Rights Assignment`,
-        rows: [
-          ['Allow log on locally', lets.join(', ')],
-          ['Deny log on locally', 'Guest'],
-        ],
+        rows: [['Allow log on locally', lets.join(', ')]],
       },
       observed: [{ topic: 'rules.read', on, everyone: lets.includes('Users') }],
     };
@@ -114,7 +111,8 @@ const looks: Record<string, (at: At) => Look | undefined> = {
               ),
       },
       observed: [
-        ...passwordsSeen(on, machine),
+        // This window dates what's saved, so it never leaves the question open, as cmdkey does.
+        ...(saved.length === 0 ? passwordsSeen(on, machine) : []),
         ...saved.map((each) => ({
           topic: 'passwords.dated',
           on,
@@ -131,6 +129,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
       ok: behind(controller(world)?.accounts?.[each.who], each.since) === 0,
     }));
     const people = [...new Set(phones.map(({ who }) => who))];
+    const locked = (who: string) => controller(world)?.accounts?.[who]?.locked;
     return {
       show: {
         as: 'document',
@@ -138,9 +137,10 @@ const looks: Record<string, (at: At) => Look | undefined> = {
         rows: phones.map(
           ({ who, phone, ok }): Row => [
             `${who}, ${phone}`,
+            // A locked account refuses the right password too.
             ok
-              ? 'Accepted, every time (200)'
-              : 'Refused, every time. Unknown user name or wrong password (401.1)',
+              ? `Accepted, every time${locked(who) ? ' until the account locked' : ''} (200)`
+              : `Refused${locked(who) ? ', even while the account was open' : ', every time'}. The user name or password is incorrect (401.1, 1326)`,
           ],
         ),
       },
@@ -195,13 +195,13 @@ function moveCable(world: World, on: string, machine: Machine, to: string): Look
 function takeOffPhone(on: string, who: string): Look {
   return {
     says: {
-      where: 'The phone, with the person it belongs to: Settings > Accounts',
-      does: `Remove ${who}’s work mail from the phone that’s being refused`,
+      where: 'The phone itself: Settings > Accounts',
+      does: `Remove ${who}’s work mail, if it has an old password`,
     },
     show: {
       as: 'document',
       title: 'Phones',
-      rows: [[who, 'Any phone that was being refused doesn’t ask for mail any more']],
+      rows: [[who, 'A phone with an old password doesn’t ask for mail any more']],
     },
     change: (draft) => {
       const server = draft.machines?.[on];

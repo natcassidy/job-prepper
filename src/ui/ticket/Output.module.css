@@ -13,6 +13,7 @@
 }
 
 .console pre {
+  container-type: inline-size;
   position: relative; /* so a mark's offset is measured from here */
   overflow-x: auto;
   padding: 0 14px 14px;

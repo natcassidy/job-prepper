@@ -41,19 +41,19 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
         return { does: `${lower(does)}.`, says: why };
       }
       const broken = Object.values(run.marks).includes('broken');
-      const unsettled = ticket.steps
-        .slice(
-          0,
-          ticket.steps.findIndex(({ id }) => id === next.step),
-        )
-        .find(({ id }) => run.marks[id] !== 'working' && tested(id));
+      const earlier = ticket.steps.slice(
+        0,
+        ticket.steps.findIndex(({ id }) => id === next.step),
+      );
+      const open = earlier.filter(({ id }) => run.marks[id] !== 'working');
+      const unsettled = open.find(({ id }) => tested(id));
       return {
         does: `test “${label(next.step)}”.`,
         says: broken
           ? 'You’ve found a broken step. One more look first: this one tells you what the fix has to be.'
           : ticket.places
             ? stage === 'ask'
-              ? 'You know enough to start looking. Begin where the domain itself keeps track.'
+              ? 'That’s enough to start with. Now find out where the trouble comes from.'
               : 'Your last note says where to look next.'
             : stage === 'ask'
               ? 'That’s enough to start with. Now test the steps, beginning with the first.'
@@ -61,7 +61,11 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
                 ? 'What you’ve found since points back to this one. The next check shows why.'
                 : unsettled
                   ? `You can’t tell yet whether the trouble is at “${unsettled.label}” or further on. This test splits the two.`
-                  : 'The steps before it have to work first, and they do.',
+                  : earlier.length === 0
+                    ? 'It’s the first step, and the ones after it need it.'
+                    : open.length === 0
+                      ? 'The steps before it have to work first, and they do.'
+                      : 'It’s the quickest way to learn more.',
         go: toStep(next.step),
       };
     }
@@ -91,7 +95,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
       return {
         does,
         says: run.fixes.length
-          ? 'It still fails, so there’s one more thing to change.'
+          ? 'It still fails. That wasn’t it, or it wasn’t all of it.'
           : 'Change what you found, and nothing else.',
         ...toFix,
       };
@@ -121,5 +125,6 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
 
 /** For a label in the middle of a sentence. */
 function lower(label: string): string {
+  if (/^(Dana|Priya|Marcus|Elena|Sam)\b/.test(label)) return label;
   return label.charAt(0).toLowerCase() + label.slice(1);
 }

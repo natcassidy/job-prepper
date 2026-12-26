@@ -3,6 +3,7 @@ import type {
   Action,
   Cause,
   Check,
+  Fix,
   Observation,
   Round,
   Show,
@@ -94,7 +95,8 @@ export type Reply =
   | { is: 'wrong'; says: string; facts: string[]; try?: string } // the notes that rule it out, or a check that would
   | { is: 'named' }
   | { is: 'locked' }
-  | { is: 'fixed'; fresh: string[] }
+  // the ticket's own fix it turned out to be, or the one it's part of the way through
+  | { is: 'fixed'; fresh: string[]; as?: string; half?: string }
   | { is: 'undone' }
   | { is: 'hinted'; level: Level; says: string }
   | { is: 'showing' }
@@ -272,14 +274,18 @@ function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
   if (!done.changed) return note(add(run, event, { is: 'shown', fresh }, shown), fresh);
 
   const change = { entry: run.log.length, actions: [event.action], before: run.world };
-  const next = add({ ...run, world: done.world }, event, { is: 'fixed', fresh }, shown);
   // Typing the opposite of an earlier change undoes it, the same as the Undo button.
   const undone = run.fixes.findLastIndex((_, at) => same(without(run.fixes, at).world, done.world));
   const fixes =
     undone < 0
       ? recognise(ticket, [...run.fixes, change], done.world)
       : without(run.fixes, undone).fixes;
-  return note({ ...next, changedAt: next.log.length, fixes }, fresh);
+  const as = undone < 0 ? fixes.at(-1)?.fix : undefined;
+  const changed = { ...run, world: done.world, fixes };
+  const half = as ? undefined : begun(ticket, changed)?.id;
+  const reply: Reply = { is: 'fixed', fresh, ...(as && { as }), ...(half && { half }) };
+  const next = add(changed, event, reply, shown);
+  return note({ ...next, changedAt: next.log.length }, fresh);
 }
 
 function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
@@ -462,6 +468,21 @@ function recognise(ticket: Ticket, fixes: Applied[], world: World): Applied[] {
   return fixes;
 }
 
+/** The fix that what's been typed so far is part of the way through, if it's one of the ticket's. */
+export function begun(ticket: Ticket, run: Run): Fix | undefined {
+  const own = run.fixes.findLastIndex((each) => each.fix);
+  const from = run.fixes[own + 1]?.before;
+  if (!from || same(from, run.world)) return undefined;
+  return ticket.fixes.find(({ id, actions, half }) => {
+    if (!half || run.fixes.some((each) => each.fix === id)) return false;
+    let world = from;
+    return actions.slice(0, -1).some((action) => {
+      world = perform(world, action).world;
+      return same(world, run.world);
+    });
+  });
+}
+
 function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof perform>): Shown {
   return {
     action,
@@ -562,10 +583,30 @@ export function harm(ticket: Ticket, run: Run): string | undefined {
     .find((each) => each?.harm)?.id;
 }
 
+/** True once every goal passes, with nothing in place that only hides the fault. */
+export function proven(ticket: Ticket, run: Run): boolean {
+  const passing = goals(ticket, run).every((state) => state === 'passing');
+  return !!run.named && passing && !harm(ticket, run);
+}
+
 /** What the chain shows for a step. Everything is live once the fix is proven. */
 export function stepState(ticket: Ticket, run: Run, step: string): StepState | 'unknown' {
-  const proven = run.named && goals(ticket, run).every((state) => state === 'passing');
-  return run.closed || proven ? 'working' : (run.marks[step] ?? 'unknown');
+  if (!run.closed && !proven(ticket, run)) return run.marks[step] ?? 'unknown';
+  // A fix can break something else. If that's been seen since, the chain says so.
+  const seen = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
+  const broke = seen
+    .flatMap(({ facts }) => facts)
+    .some((id) => {
+      const { shows } = fact(ticket, id);
+      return shows?.step === step && shows.state === 'broken';
+    });
+  return broke ? 'broken' : 'working';
+}
+
+/** True when a change that's in place left everything as it was, such as a command that failed. */
+export function idle(run: Run, change: Applied): boolean {
+  const next = run.fixes[run.fixes.indexOf(change) + 1];
+  return same(change.before, next?.before ?? run.world);
 }
 
 /** True when any help was used, which turns “Done alone” into “Done with help”. */

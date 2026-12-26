@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ticket, World } from '../engine/contract';
+import { review } from '../engine/review';
+import { type Event, play, start } from '../engine/run';
 import { ticket as locking } from '../tickets/account-keeps-locking';
 import { ticket as refusing } from '../tickets/pc-wont-let-me-in';
 import { behind, later, sources } from './lockout';
@@ -60,11 +62,18 @@ describe('signing in', () => {
     const world = broken(refusing, 'dead-socket');
     expect(text(world, 'room12', 'ipconfig')).toContain('Media disconnected');
     expect(text(world, 'room12', 'ipconfig /all')).not.toContain('IPv4 Address');
-    expect(text(world, 'room12', 'Get-NetIPConfiguration')).toContain('Disconnected');
     expect(text(world, 'room12', 'ping 10.20.0.11')).toContain('General failure');
-    expect(text(world, 'room12', 'Resolve-DnsName lms.centre.test')).toContain('No DNS servers');
     expect(text(world, 'room12', 'nltest /dsgetdc:centre.test')).toContain('1355');
-    expect(text(world, 'room12', 'Test-ComputerSecureChannel')).toContain('could not be contacted');
+    // We found no example of what these print, so a note says so and nothing is made up.
+    for (const command of [
+      'Get-NetIPConfiguration',
+      'Resolve-DnsName lms.centre.test',
+      'Test-ComputerSecureChannel',
+    ]) {
+      const { show, note } = perform(world, { do: 'run', on: 'room12', command });
+      expect(show, command).toEqual({ as: 'terminal', text: '' });
+      expect(note, command).toBeTruthy();
+    }
     expect(shown(world, 'room12/browser/lms.centre.test')).toContain('ERR_INTERNET_DISCONNECTED');
     expect(shown(world, 'room12/browser/any-other-site')).toContain('ERR_INTERNET_DISCONNECTED');
     expect(shown(world, 'room12/network socket')).toContain('is off');
@@ -181,5 +190,54 @@ describe('an account that keeps locking', () => {
     });
     expect(shown(after, 'mail01/mail log')).toContain('August 2026');
     expect(shown(after, 'mail01/mail log')).not.toContain('Refused');
+  });
+});
+
+describe('the domain’s rules', () => {
+  const move =
+    'Move-ADObject -Identity "CN=RM12-TEACH,OU=Exam PCs,DC=centre,DC=test" -TargetPath "OU=Teaching PCs,DC=centre,DC=test"';
+
+  it('reach a PC when it restarts or is told to fetch them, and not before', () => {
+    const moved = ran(broken(refusing, 'exam-rules'), 'dc01', move);
+    expect(refusal(moved, 'room12', 'dana')).toBe('not allowed');
+    expect(refusal(ran(moved, 'room12', 'Restart-Computer'), 'room12', 'dana')).toBeUndefined();
+    expect(refusal(ran(moved, 'room12', 'gpupdate'), 'room12', 'dana')).toBeUndefined();
+  });
+
+  it('can’t be fetched without a domain controller', () => {
+    const world = broken(refusing, 'dead-socket');
+    const { world: after, changed } = perform(world, {
+      do: 'run',
+      on: 'room12',
+      command: 'gpupdate',
+    });
+    expect(changed).toBe(false);
+    expect(after).toEqual(world);
+  });
+
+  it('says what’s left when only the first half of the fix was typed', () => {
+    let run = start(refusing, 'exam-rules', 'solo');
+    const send = (...events: Event[]) => {
+      for (const event of events) run = play(refusing, run, event);
+    };
+    const look = (at: string): Event => ({ do: 'act', action: { do: 'look', at }, typed: true });
+    const type = (on: string, command: string): Event => ({
+      do: 'act',
+      action: { do: 'run', on, command },
+      typed: true,
+    });
+    send(look('room12/sign-in rules'), type('dc01', 'Get-ADComputer RM12-TEACH'));
+    send({ do: 'name', cause: 'exam-rules', proof: ['exam-only', 'filed-exam'] });
+    expect(run.named).toBeTruthy();
+    send(type('dc01', move), look('room12/sign in as/dana'), { do: 'hint' }, { do: 'hint' });
+    expect(run.log.at(-1)?.reply).toMatchObject({
+      says: expect.stringContaining('hasn’t picked up its new rules'),
+    });
+    send(type('room12', 'gpupdate'));
+    for (const { action } of refusing.goal) send({ do: 'act', action });
+    send({ do: 'close' });
+    expect(run.closed).toBe(true);
+    const moved = review(refusing, run).lines.find(({ command }) => command === move);
+    expect(moved?.aside).toContain('hasn’t picked up its new rules');
   });
 });

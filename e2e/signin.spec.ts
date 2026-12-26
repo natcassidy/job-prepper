@@ -80,8 +80,24 @@ test('the classroom PC, With hints: a new password doesn’t get her in', async 
   await press('Broken');
   await press('Name the cause');
   await page.getByLabel('The PC is plugged into a network socket').check();
-  await page.getByLabel('The PC is plugged into a socket that doesn’t lead').check();
+  await page.getByLabel('Nothing is connected at the other end of 12-07').check();
   await press('Name the cause');
+  // Priya got in before anything was changed. That isn't news here.
+  await expect(page.getByLabel('Result')).toBeHidden();
+  await press(/Repair the trust between this PC/);
+  await press(/^Do it: Repair the trust between this PC/);
+  await expect(page.getByText('Done, and it changed nothing')).toBeVisible();
+  // The reason it failed has to be readable without scrolling sideways.
+  const reason = page
+    .getByLabel('Result')
+    .getByText(/could not be contacted/)
+    .last();
+  const cutOff = await reason.evaluate((line) => {
+    const box = line.closest('pre') as HTMLElement;
+    return line.getBoundingClientRect().right - box.getBoundingClientRect().right;
+  });
+  expect(cutOff).toBeLessThanOrEqual(0);
+  await look('no-change');
   await press(/Give Dana a new password/);
   await press(/^Do it: Give Dana a new password/);
   await press(pcGoals[0] ?? '');
@@ -120,8 +136,8 @@ test('the classroom PC, On your own: typed, with the keyboard only', async ({ pa
   await page.getByLabel('This PC lets only administrators and exam candidates').check();
   await page.getByLabel('The domain files this PC with the exam PCs').check();
   await press('Name the cause');
-  await press(/File the PC with the teaching PCs again/);
-  await press(/^Do it: File the PC with the teaching PCs again/);
+  await press(/Move the PC back to Teaching PCs/);
+  await press(/^Do it: Move the PC back to Teaching PCs/);
   for (const goal of pcGoals) await press(goal);
   await press('Close the ticket');
   await writeUp(page);
@@ -224,8 +240,8 @@ test('the locked account, On your own: typed, with the keyboard only', async ({ 
   await page.getByLabel('A phone is still checking her mail').check();
   await page.getByLabel('An older phone keeps sending an old password').check();
   await press('Name the cause');
-  await press(/Take her mail off the phone/);
-  await press(/^Do it: Take her mail off the phone/);
+  await press(/Take her mail off any phone/);
+  await press(/^Do it: Take her mail off any phone/);
   for (const goal of accountGoals) await press(goal);
   await press('Close the ticket');
   await writeUp(page);

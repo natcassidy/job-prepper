@@ -5,13 +5,14 @@ import { startService, startType } from '../service';
 import { controller, findsDomain } from '../signin';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
+const windows = 'https://learn.microsoft.com/windows-server/administration/windows-commands';
 
 /** Whether a computer can get to the domain, and whether the domain still knows it. */
 export const commands: Command[] = [
   {
     name: 'nltest',
     summary: 'See whether this computer can find a domain controller',
-    example: 'nltest /dsgetdc:centre.test',
+    example: 'nltest /dsgetdc:centre.test /force',
     source:
       'https://learn.microsoft.com/troubleshoot/windows-server/active-directory/domain-join-networking-errors',
     run: ({ world, on, machine, words }) => {
@@ -40,7 +41,7 @@ export const commands: Command[] = [
           '  Forest Name: centre.test',
           ` Dc Site Name: ${site}`,
           `Our Site Name: ${site}`,
-          '        Flags: PDC GC DS LDAP KDC TIMESERV WRITABLE DNS_FOREST CLOSE_SITE',
+          '        Flags: PDC GC DS LDAP KDC TIMESERV WRITABLE DNS_DC DNS_DOMAIN DNS_FOREST CLOSE_SITE FULL_SECRET WS DS_8 DS_9 DS_10 KEYLIST',
           'The command completed successfully',
         ].join('\n'),
         observed: [{ topic: 'domain.found', on, ok: true }],
@@ -91,11 +92,9 @@ export const commands: Command[] = [
               'FailToResetPasswordOnDomain',
             )
           : {
-              ...fail(
-                `Cannot verify the secure channel for the local computer. Operation failed with the following exception: ${missing}.`,
-                'OperationStopped',
-                'FailToTestSecureChannel',
-              ),
+              // Its source says this comes back as False, and we couldn't find it written down.
+              text: '',
+              note: 'This PC can’t find a domain controller, so there’s nobody to test the trust with. A real PC may print False here, and it wouldn’t mean that the trust is broken.',
               observed: [{ topic: 'trust.untested', on }],
             };
       }
@@ -157,6 +156,36 @@ export const commands: Command[] = [
     },
   },
   {
+    name: 'gpupdate',
+    summary: 'Have this computer fetch the domain’s rules for it now, without waiting',
+    example: 'gpupdate',
+    source: `${windows}/gpupdate`,
+    run: ({ world, on, machine }) => {
+      if (machine.untrusted) {
+        return {
+          text: '',
+          note: 'It fails. The domain hands out rules only to computers it recognizes.',
+        };
+      }
+      if (!findsDomain(world, machine)) {
+        return {
+          text: '',
+          note: 'It fails. The rules come from a domain controller, and this computer can’t find one.',
+        };
+      }
+      return {
+        text: [
+          ...['Updating policy...', '', 'Computer Policy update has completed successfully.'],
+          'User Policy update has completed successfully.',
+        ].join('\n'),
+        change: (draft) => {
+          const updated = draft.machines?.[on];
+          if (updated) readPolicy(draft, updated);
+        },
+      };
+    },
+  },
+  {
     name: 'Add-LocalGroupMember',
     aliases: ['algm'],
     summary: 'Add someone to a group on this computer, such as Administrators',
@@ -192,12 +221,17 @@ export const commands: Command[] = [
   },
 ];
 
+/** The domain's rules for this computer, by where it's filed. It has to be able to ask for them. */
+function readPolicy(draft: World, machine: Machine) {
+  if (machine.unit && findsDomain(draft, machine) && !machine.untrusted)
+    machine.rules = machine.unit;
+}
+
 /** What a restart does: everyone's signed out, services start, and the domain's rules are read again. */
 function restart(draft: World, on: string) {
   const machine = draft.machines?.[on] as Machine;
   if (machine.sessions) machine.sessions = [];
-  if (machine.unit && findsDomain(draft, machine) && !machine.untrusted)
-    machine.rules = machine.unit;
+  readPolicy(draft, machine);
   for (const name of Object.keys(machine.services ?? {})) {
     if (startType(machine, name) === 'Automatic') startService(draft, on, name);
     else if (machine.services) machine.services[name] = 'Stopped';

@@ -10,8 +10,7 @@ export function Aside() {
   const { name, role } = ticket.caller;
   const newest = run.log.length - 1;
   // What's found after a change can say the opposite of what was found before it.
-  const changed = run.log.findIndex(({ reply }) => reply.is === 'fixed');
-  const before = run.notes.filter(({ entry }) => changed < 0 || entry <= changed);
+  const before = run.notes.filter(({ entry }) => run.changedAt === 0 || entry < run.changedAt);
   const since = run.notes.filter((each) => !before.includes(each));
   const list = (notes: typeof run.notes) => (
     <ul className={styles.notes}>
@@ -51,7 +50,7 @@ export function Aside() {
       </div>
       {since.length > 0 && (
         <div>
-          <h2 className={styles.small}>Since you changed something</h2>
+          <h2 className={styles.small}>Since your last change</h2>
           {list(since)}
         </div>
       )}

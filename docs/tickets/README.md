@@ -10,8 +10,8 @@
 | 2 | I can't connect from home | Can't reach it | A certificate has to pass three tests | 6 |
 | 3 | Nothing on the projector | Classroom | Follow the picture, cheapest check first | 5 |
 | 4 | I get an error when I log in | Can't reach it | One symptom, three causes: test from both ends | 9 |
-| 5 | My account keeps locking | Can't get in | Find who's still using the old password | 10 |
-| 6 | This classroom PC won't let me in | Can't get in | "Won't let me in" to what, exactly? | 10 |
+| 5 | My account keeps locking | Can't get in | Find what's still using the old password | 10 |
+| 6 | This classroom PC won't let me in | Can't get in | Read exactly what's refusing, and compare | 10 |
 | 7 | It says the site isn't safe | Can't get in | The error code names the test that failed | 9 |
 | 8 | Attendance died overnight | Broke overnight | What changed is a lead, not proof | 11 |
 | 9 | Nobody can upload anything | Broke overnight | "No space" can mean three different things | 11 |
@@ -88,10 +88,12 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test`. Known by both names on the internet |
 | Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
 | Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70. Elena's own is .93 when she brings it in |
-| Room 12 | 10.20.12.x | Teaching PC .5, student PCs from .20 |
+| Room 12 | 10.20.12.x | Teaching PC `RM12-TEACH` .5, student PCs from `RM12-01` .20. Its cable belongs in socket 12-03 |
 
 **Certificates:** `Centre CA` is the root. It signs `Centre Issuing CA`, which signs the learning site's certificate. The VPN server's comes straight from the root. A computer in the domain has both. Both are in `src/world/centre.ts`.
 
-**The domain:** `centre.test`, `CENTRE\name` for short. Staff laptops and most servers are in it. `lms01` isn't, so nothing is put on it automatically.
+**The domain:** `centre.test`, `CENTRE\name` for short. Staff laptops and most servers are in it. `lms01` isn't, so nothing is put on it automatically. People sign in with their first name. You're `support`. The domain files its computers under Staff laptops, Teaching PCs, Student PCs, Exam PCs and Servers.
+
+**Its rules:** five wrong passwords in 30 minutes lock an account for eight hours. A password lasts 120 days.
 
 Each ticket has its own date and doesn't depend on the others.

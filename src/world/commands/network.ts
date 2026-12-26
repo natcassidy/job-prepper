@@ -66,19 +66,13 @@ export const commands: Command[] = [
       { name: 'Detailed', isSwitch: true },
     ],
     run: ({ world, on, machine }) => {
-      const up = plugged(world, machine);
+      if (!plugged(world, machine)) return noNetwork;
       const about = {
         InterfaceAlias: card(machine).name,
         InterfaceIndex: '6',
         InterfaceDescription: card(machine).description,
       };
-      const connected = { topic: 'link.read', on, up };
-      if (!up) {
-        return {
-          text: list([{ ...about, 'NetAdapter.Status': 'Disconnected' }]),
-          observed: [connected],
-        };
-      }
+      const connected = { topic: 'link.read', on, up: true };
       return {
         text: list([
           {

@@ -6,10 +6,11 @@ import {
   causeOf,
   type Event,
   fits,
-  goals,
   isGuided,
   play,
+  proven,
   type Run,
+  ran,
   type Stage,
   same,
   start,
@@ -181,20 +182,21 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
   );
   const checking = run.stage === 'check';
   const inside = narrow && checking;
-  const proven = !!run.named && goals(ticket, run).every((state) => state === 'passing');
+  const live = proven(ticket, run);
 
   const chain = (
     <Chain
       caption={ticket.chainIntro}
-      steps={ticket.steps.map(({ id, label, term }) => ({
+      steps={ticket.steps.map(({ id, label, term, checks }) => ({
         id,
         name: label,
         term,
         status: stepState(ticket, run, id),
+        looked: checks.some(({ action }) => ran(run, action)),
       }))}
       open={checking ? run.step : undefined}
       next={next && 'step' in next && !(checking && next.step === run.step) ? next.step : undefined}
-      live={proven || run.closed}
+      live={live || run.closed}
       inside={inside ? work : undefined}
       {...(!run.closed && {
         onOpen: (step: string) => {

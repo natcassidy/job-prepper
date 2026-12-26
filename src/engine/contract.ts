@@ -275,6 +275,7 @@ export interface Fix {
   actions: Action[]; // shown to the learner before they confirm
   risk: string; // what else this could affect
   undo: string; // how to back out
+  half?: string; // what's still wrong when only the first of its commands have been typed
   harm?: string; // set when a careful analyst wouldn't do this, and says why
 }
 

@@ -1,5 +1,5 @@
 import type { Machine, Noted, Observation, Row, World } from '../engine/contract';
-import { refusals } from './signin';
+import { sidOf } from './signin';
 import { decimal, failures } from './vpn';
 
 /** One line in a computer's event logs. */
@@ -39,10 +39,11 @@ function noted(world: World, on: string): Logged[] {
   });
 }
 
+// Get-WinEvent leaves the numbers as they are. Event Viewer turns them into names.
 const person = (heading: string, who = '') => [
   '',
   `${heading}:`,
-  `    Security ID:    CENTRE\\${who}`,
+  `    Security ID:    ${sidOf(who)}`,
   `    Account Name:   ${who}`,
 ];
 
@@ -56,6 +57,7 @@ function aboutAccount(does: string, target: string) {
       does,
       ...person('Subject', by),
       '    Account Domain: CENTRE',
+      '    Logon ID:       0x5D2C17',
       ...person(target, who),
       '    Account Domain: CENTRE',
     ].join('\n'),
@@ -73,7 +75,7 @@ const fromNetlogon = { log: 'System', from: 'NETLOGON', level: 'Error' } as cons
  * https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740
  * https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/appendix-l--events-to-monitor
  * https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/broken-trust-relationship-domain-joined-device-its-domain-secure-channel-issues
- * https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/remote-desktop-cannot-verify-identity-connecting-remote-machine
+ * https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/netlogon-event-id-5719-or-group-policy-event-1129
  */
 const known: Record<number, (note: Noted, machine: Machine) => Omit<Logged, 'at' | 'id'>> = {
   4723: aboutAccount("An attempt was made to change an account's password.", 'Target Account'),
@@ -87,9 +89,10 @@ const known: Record<number, (note: Noted, machine: Machine) => Omit<Logged, 'at'
       'A user account was locked out.',
       '',
       'Subject:',
-      '    Security ID:    SYSTEM',
+      '    Security ID:    S-1-5-18',
       `    Account Name:   ${machine.host}$`,
       '    Account Domain: CENTRE',
+      '    Logon ID:       0x3E7',
       ...person('Account That Was Locked Out', who),
       '',
       'Additional Information:',
@@ -109,15 +112,14 @@ const known: Record<number, (note: Noted, machine: Machine) => Omit<Logged, 'at'
     seen: { topic: 'domain.logged', why: 'not recognized' },
     text: 'recognized.',
   }),
-  5719: () => ({
-    ...fromNetlogon,
-    message: [
-      'This computer was not able to set up a secure session with a domain controller in domain CENTRE due to the following:',
-      refusals['no domain'].replaceAll('’', "'"),
-      'This may lead to authentication problems. Make sure that this computer is connected to the network. If the problem persists, please contact your domain administrator.',
-    ].join('\n'),
+  1129: () => ({
+    log: 'System',
+    from: 'Microsoft-Windows-GroupPolicy',
+    level: 'Error',
+    message:
+      'The processing of Group Policy failed because of lack of network connectivity to a domain controller. This may be a transient condition. A success message would be generated once the machine gets connected to the domain controller and Group Policy has successfully processed. If you do not see a success message for several hours, then contact your administrator.',
     seen: { topic: 'domain.logged', why: 'no domain' },
-    text: 'available.',
+    text: 'lack of network connectivity',
   }),
   6005: () => ({
     log: 'System',

@@ -98,8 +98,11 @@ export function Console() {
               <code>
                 [{host}]: PS&gt; <Command>{command}</Command>
               </code>
-              <pre data-wrap={/^\s*(help|man|get-help)\b/i.test(command)}>
-                <Printed text={text(entry)} />
+              <pre>
+                <Printed
+                  text={text(entry)}
+                  help={/^\s*(help|man|get-help|get-command|gcm)\b/i.test(command)}
+                />
               </pre>
               {entry.reply.is === 'held' && (
                 <p>

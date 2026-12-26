@@ -42,17 +42,7 @@ export const commands: Command[] = [
       if (has('CacheOnly') && answer.from !== 'saved') answer = { ...answer, addresses: [] };
       const via = ip ?? (has('NoHostsFile') || has('CacheOnly') ? 'part' : 'windows');
 
-      if (answer.from === 'offline') {
-        return {
-          text: psError({
-            from: 'Resolve-DnsName',
-            message: `${name} : No DNS servers configured for local system`,
-            line,
-            about: `ResourceUnavailable: (${name}:String) [Resolve-DnsName], Win32Exception`,
-            id: 'DNS_ERROR_NO_DNS_SERVERS,Microsoft.DnsClient.Commands.ResolveDnsName',
-          }),
-        };
-      }
+      if (answer.from === 'offline') return noNetwork;
       if (answer.from === 'silence') {
         return {
           text: psError({

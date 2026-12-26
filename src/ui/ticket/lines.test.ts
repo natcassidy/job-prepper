@@ -16,12 +16,23 @@ describe('console output', () => {
     expect(first?.under).toBe(35);
   });
 
-  it('leaves tables, warnings and ipconfig as they are', () => {
+  it('wraps a sentence, and a line of ipconfig', () => {
+    const error = `Resolve-DnsName : ${'words '.repeat(12)}`;
+    expect(lines(error)).toEqual([{ text: error, under: 0 }]);
+    const [first] = lines('   IPv4 Address. . . . . . . . . . . : 10.20.8.51');
+    expect(first?.under).toBe(39);
+  });
+
+  it('lines up what help says about each command', () => {
+    const [first] = lines('Get-Date        See the date and time', true);
+    expect(first?.under).toBe(16);
+  });
+
+  it('leaves tables and warnings as they are', () => {
     const text = [
       'WARNING: Ping to 10.20.4.40 failed with status: TimedOut',
       'Status   Name',
       '-----    ----',
-      '   IPv4 Address. . . . . . . . . . . : 10.20.8.51',
     ].join('\n');
     expect(lines(text)).toEqual(text.split('\n').map((line) => ({ text: line })));
   });

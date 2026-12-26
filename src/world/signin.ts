@@ -1,5 +1,4 @@
 import type { Machine, World } from '../engine/contract';
-import { timeOn } from './trust';
 
 /**
  * Signing in to a computer that belongs to the centre. The message on the screen, the tests and the
@@ -12,6 +11,12 @@ export function plugged(world: World, machine: Machine): boolean {
 }
 
 /** The domain controller, which knows everyone's account. */
+/** The number Windows knows someone by. The same person always has the same one. */
+export function sidOf(who: string): string {
+  const own = [...who].reduce((sum, letter) => sum + letter.charCodeAt(0), 1100);
+  return `S-1-5-21-2071553389-1463029873-804410526-${own}`;
+}
+
 export function controller(world: World): Machine | undefined {
   return Object.values(world.machines ?? {}).find((each) => each.accounts);
 }
@@ -62,19 +67,16 @@ export function whyRefused(world: World, machine: Machine, who: string): Refusal
   return mayUse(world, machine, who) ? undefined : refuse('not allowed');
 }
 
+/** What Windows starts with, for a computer the domain sets no rule for. */
+const windowsOwn = ['Administrators', 'Backup Operators', 'Users'];
+
 /** Who a computer's own rules let sign in at its keyboard. */
 export function letsSignIn(world: World, machine: Machine): string[] {
-  return world.units?.[machine.rules ?? machine.unit ?? '']?.signIn ?? ['Administrators', 'Users'];
+  return world.units?.[machine.rules ?? machine.unit ?? '']?.signIn ?? windowsOwn;
 }
 
 /** Everyone in the domain counts as one of a joined computer's Users. */
 function mayUse(world: World, machine: Machine, who: string): boolean {
   const lets = letsSignIn(world, machine);
   return lets.includes('Users') || !!machine.admins?.includes(who);
-}
-
-/** Computers that differ from the domain by more than five minutes are refused, by default. */
-export function clockAgrees(world: World, machine: Machine): boolean {
-  const minutes = (time: string) => Date.parse(`${time.slice(0, 16)}:00Z`) / 60_000;
-  return Math.abs(minutes(timeOn(world, machine)) - minutes(world.now)) <= 5;
 }

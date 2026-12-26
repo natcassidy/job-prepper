@@ -1,5 +1,5 @@
 import { inWords } from '../world/perform';
-import type { Action, Ticket } from './contract';
+import type { Action, Fix, Ticket } from './contract';
 import { fact } from './learn';
 import {
   causeOf,
@@ -90,7 +90,7 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
       };
     case 'act': {
       if (isHelp(entry)) return null;
-      const aside = wasted(run, entry, at);
+      const aside = wasted(run, entry, at) ?? fellShort(ticket, run, at);
       const after = run.log.slice(0, at).some((each) => each.reply.is === 'named');
       return { ...named(ticket, run, event.action, after), learned, ...(aside && { aside }) };
     }
@@ -129,8 +129,7 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === event.fix);
       if (reply.is !== 'fixed') return null;
-      const short = causeOf(ticket, run.cause).notYet?.find(({ after }) => after === fix?.id)?.says;
-      const aside = fix?.harm ?? short;
+      const aside = fix && shortOf(ticket, run, fix);
       return { did: `Changed: ${fix?.label}`, learned, ...(aside && { aside }) };
     }
     case 'undo':
@@ -148,6 +147,22 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     default:
       return null;
   }
+}
+
+/** Why one of the ticket's fixes wasn't the answer, if it wasn't. */
+function shortOf(ticket: Ticket, run: Run, fix: Fix): string | undefined {
+  const { notYet = [] } = causeOf(ticket, run.cause);
+  return fix.harm ?? notYet.find(({ after }) => after === fix.id)?.says;
+}
+
+/** The same for one that was typed. Half of one only counts if they stopped there to test it. */
+function fellShort(ticket: Ticket, run: Run, at: number): string | undefined {
+  const reply = run.log[at]?.reply;
+  if (reply?.is !== 'fixed') return undefined;
+  const find = (id: string | undefined) => ticket.fixes.find((each) => each.id === id);
+  const whole = find(reply.as);
+  if (whole) return shortOf(ticket, run, whole);
+  return run.log[at + 1]?.reply.is === 'fixed' ? undefined : find(reply.half)?.half;
 }
 
 function named(

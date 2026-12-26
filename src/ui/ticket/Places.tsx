@@ -48,7 +48,7 @@ export function Places() {
 
   return (
     <fieldset className={styles.group}>
-      <legend>Or open something on {machine?.label}</legend>
+      <legend>Or open something ({machine?.label})</legend>
       <div className={parts.row}>
         {onAny('browser').map((site) =>
           open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),

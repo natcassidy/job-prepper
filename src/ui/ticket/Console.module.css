@@ -33,6 +33,7 @@
 }
 
 .screen {
+  container-type: inline-size;
   position: relative; /* so an answer's place is measured from here */
   overflow: auto;
   scrollbar-color: #757c84 transparent;
@@ -59,12 +60,6 @@
   width: fit-content;
   padding-right: 14px;
   font: inherit;
-}
-
-.screen pre[data-wrap="true"] {
-  width: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 /* Our words, not the machine's, so they never look like output. */

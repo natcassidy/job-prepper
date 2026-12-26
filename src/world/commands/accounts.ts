@@ -2,6 +2,7 @@ import type { Command, Output, Seen } from '../command';
 import { unlock } from '../lockout';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
+import { sidOf } from '../signin';
 
 const learn = 'https://learn.microsoft.com/powershell/module';
 
@@ -57,7 +58,7 @@ export const commands: Command[] = [
               ObjectGUID: '4b7e0f52-9c1d-4d0e-8a36-2f5b71c08e94',
               ...(dated && { PasswordLastSet: when(changed) }),
               SamAccountName: who,
-              SID: 'S-1-5-21-1004336348-1177238915-682003330-1187',
+              SID: sidOf(who),
               Surname: '',
               UserPrincipalName: `${who}@centre.test`,
             },
@@ -236,7 +237,7 @@ export const commands: Command[] = [
               ObjectClass: 'computer',
               ObjectGUID: 'e15c8a37-0d42-4f7b-9a6e-c3b8d10f5e72',
               SamAccountName: `${host}$`,
-              SID: 'S-1-5-21-1004336348-1177238915-682003330-1342',
+              SID: sidOf(host.toLowerCase()),
               UserPrincipalName: '',
             },
           ],

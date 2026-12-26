@@ -27,6 +27,10 @@ const account: Check['action'] = {
 };
 const unlock = { do: 'run' as const, on: 'dc01', command: 'Unlock-ADAccount priya' };
 
+/** With the source gone and the account not unlocked yet. */
+const quiet =
+  'Nothing is sending the old password any more. The account is still locked from the last time.';
+
 const typing: RuledOut = {
   says: 'It locks while she isn’t typing a password at all.',
   facts: ['not-typing'],
@@ -40,7 +44,7 @@ const laptopClean = (named: string): RuledOut => ({
   facts: ['laptop-clean', named],
 });
 const phonesFine = (named: string): RuledOut => ({
-  says: 'Her phone gets in every time. And a phone’s wrong passwords would come through the mail server, which isn’t the computer in the log.',
+  says: 'Her phone gets in whenever her account is open. And a phone’s wrong passwords would come through the mail server, which isn’t the computer in the log.',
   facts: ['phones-fine', named],
 });
 const signedOut = (named: string): RuledOut => ({
@@ -58,16 +62,24 @@ const phone: Cause['answers'][string] = {
 };
 
 /** Sets when her password changed, newest first, and gives her own phone the new one. */
-function changed(world: World, now: string, passwords: string[]) {
+function changed(
+  world: World,
+  now: string,
+  passwords: string[],
+  renewed: Record<string, string> = {},
+) {
   world.now = now;
   const domain = need(world.machines?.dc01, 'dc01');
   const priya = need(domain.accounts?.priya, 'priya');
   priya.passwords = passwords;
   priya.locked = true;
+  // Passwords last 120 days, and it's been months.
+  const others = need(domain.accounts, 'accounts');
+  for (const [who, at] of Object.entries(renewed)) need(others[who], who).passwords = [at];
   const latest = need(passwords[0], 'password');
   need(world.machines?.mail01, 'mail01').phones = [
-    { who: 'dana', phone: 'a phone set up in May 2025', since: latest },
-    { who: 'marcus', phone: 'a phone set up in January 2026', since: latest },
+    { who: 'dana', phone: 'a phone set up in May 2025', since: now },
+    { who: 'marcus', phone: 'a phone set up in January 2026', since: now },
     { who: 'priya', phone: 'a phone set up in August 2026', since: latest },
   ];
   return domain;
@@ -98,7 +110,7 @@ export const ticket: Ticket = {
           label: 'Read the domain controller’s Security log',
           action: { do: 'look', at: 'dc01/security log' },
           hint: 'Somewhere, a wrong password keeps arriving. Which log would name the computer it comes from?',
-          why: 'Event 4740 is written when an account locks. Its Caller Computer Name is where the wrong password came from, so it tells you where to look next.',
+          why: 'Event 4740 is written when an account locks. Its Caller Computer Name is the computer that passed the wrong password on, so it tells you where to look next.',
         },
       ],
     },
@@ -143,7 +155,7 @@ export const ticket: Ticket = {
           id: 'mail-log',
           label: 'See how phones are signing in for mail',
           action: { do: 'look', at: 'mail01/mail log' },
-          why: 'The domain only hears from the mail server, never from a phone. The mail server’s own log is the place that tells one phone from another.',
+          why: 'The domain only hears from the mail server, never from a phone. The mail server’s own log is the place that tells one phone from another. In it, 401.1 means a sign-in failed, and the number after it says why: 1326 is a wrong password, and 1909 is a locked account.',
         },
       ],
     },
@@ -197,7 +209,7 @@ export const ticket: Ticket = {
     {
       id: 'three-this-week',
       note: 'Priya has had three new passwords this week',
-      means: 'So anything she signed in to before Monday has a password that’s three behind.',
+      means: 'So anything she signed in to before that has a password that’s three behind.',
     },
     {
       id: 'changed-lately',
@@ -210,10 +222,15 @@ export const ticket: Ticket = {
       means: 'So these aren’t slips. Something is signing in as her by itself.',
     },
     {
+      id: 'laptop-closed',
+      note: 'Yesterday it locked while her laptop was closed',
+      means: 'So it wasn’t the laptop, that time at least.',
+    },
+    {
       id: 'after-folder',
-      note: 'It locks soon after she opens the marking folder on files01',
+      note: 'It locks soon after she tries to open the marking folder on files01',
       means:
-        'A shared folder needs a password too. If she isn’t asked for one, something is sending it for her.',
+        'Windows says the password is wrong there, and nobody asked her for one. So something is sending it for her.',
     },
     {
       id: 'two-computers',
@@ -255,7 +272,7 @@ export const ticket: Ticket = {
       id: 'room-open',
       note: 'Priya is still signed in on the Room 12 PC, and has been since Monday',
       means:
-        'She left without signing out, and someone else took over the screen. Whatever she had open is still running, with Monday’s password.',
+        'She left without signing out, and someone else took over the screen. Whatever she had open is still running, with the password she used that morning.',
       highlight: ['priya', 'Disc'],
       when: [{ topic: 'session.read', on: 'room12', who: 'priya', present: true, left: true }],
     },
@@ -291,7 +308,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'phones-fine',
-      note: 'Her phone signs in for mail without trouble',
+      note: 'Her phone gets in for mail whenever her account is open',
       means: 'So it has the new password, as she said.',
       highlight: 'Accepted',
       when: [{ topic: 'phones.read', who: 'priya', refused: 'none' }],
@@ -309,14 +326,16 @@ export const ticket: Ticket = {
     {
       id: 'phones-refused',
       note: 'Every phone with her mail on it is refused',
-      means: 'None of them has the password she has now. Has it just been changed?',
+      means:
+        'None of them has the password she has now. If it’s just been changed, she has to change it there too. A domain controller usually doesn’t count the last two passwords, so that may not lock her. Don’t rely on it.',
       highlight: 'Refused',
       when: [{ topic: 'phones.read', who: 'priya', refused: 'all' }],
+      shows: { step: 'phone', state: 'broken' },
     },
 
     {
       id: 'source-room',
-      note: 'The Room 12 PC is still using the password she had on Monday',
+      note: 'The Room 12 PC is still using the password from before she changed it',
       means:
         'The log names that PC, and she’s still signed in there. So it isn’t a stranger. It’s a session she forgot.',
       from: ['named-room', 'room-open'],
@@ -384,26 +403,29 @@ export const ticket: Ticket = {
       actions: [{ do: 'run', on: 'room12', command: 'logoff 2' }, unlock],
       risk: 'Anything she left unsaved there on Monday is lost. Ask her first.',
       undo: 'She can sign in there again. Unsaved work doesn’t come back.',
+      half: quiet,
     },
     {
       id: 'forget-saved',
       label: 'Delete the password saved on her laptop, then unlock her account',
       actions: [{ do: 'run', on: 'caller', command: 'cmdkey /delete:files01' }, unlock],
-      risk: 'Very little. Windows may ask for her password the next time she opens a folder there.',
-      undo: 'She can save it again when Windows asks.',
+      risk: 'Very little. Her laptop is in the domain, so it can open folders on files01 as her without a saved password.',
+      undo: 'Save it again in Credential Manager, with the password she has now.',
+      half: quiet,
     },
     {
       id: 'phone-off',
-      label: 'Take her mail off the phone that’s refused, then unlock her account',
+      label: 'Take her mail off any phone with an old password, then unlock her account',
       actions: [{ do: 'set', thing: 'mail01/phones', control: 'priya', to: 'removed' }, unlock],
       risk: 'Mail that exists only on that phone goes with it, such as a draft. Ask her first.',
       undo: 'Add her mail to the phone again, with the password she has now.',
+      half: quiet,
     },
     {
       id: 'unlock-only',
       label: 'Unlock her account',
       actions: [unlock],
-      risk: 'None. But whatever locked it is still out there.',
+      risk: 'Nothing. But whatever locked it is still out there.',
       undo: 'Nothing to undo.',
     },
     {
@@ -415,6 +437,7 @@ export const ticket: Ticket = {
       ],
       risk: 'Every place that has the right password now, such as her phone, will have a wrong one.',
       undo: 'There’s no way back to the old one. She’d have to choose another.',
+      half: 'She has a new password, and her account is still locked.',
     },
     {
       id: 'never-lock',
@@ -429,6 +452,7 @@ export const ticket: Ticket = {
       ],
       risk: 'It changes the rule for every account in the domain, not only hers.',
       undo: 'Set the threshold back to 5.',
+      half: 'No account can lock now, for anyone. Hers is still locked from before.',
       harm: 'She’d stop locking, and so would everyone. Anyone could then guess at any account for as long as they liked. The old password would still be out there, too.',
     },
   ],
@@ -522,7 +546,7 @@ export const ticket: Ticket = {
       round: 'guided',
       label: 'She’s still signed in on another PC, from before her password changed',
       breaks: 'others',
-      says: 'You unlocked my account an hour ago, and it’s happened again. That’s four times now.',
+      says: 'You unlocked my account an hour ago, and it’s happened again. That’s twice this morning.',
       thanks: 'Half an hour, and it’s still open. I’d forgotten I was ever signed in there.',
       answers: {
         changed: {
@@ -538,9 +562,9 @@ export const ticket: Ticket = {
       },
       change: (world) => {
         const domain = changed(world, '2026-10-16T09:40', [
-          '2026-10-14T10:20',
-          '2026-10-14T10:06',
-          '2026-10-12T16:30',
+          '2026-10-14T10:20:33',
+          '2026-10-14T10:06:14',
+          '2026-10-12T16:30:48',
           '2026-06-18T08:44',
         ]);
         need(world.machines?.room12, 'room12').sessions = [
@@ -609,26 +633,26 @@ export const ticket: Ticket = {
       label: 'Her laptop has an old password saved',
       breaks: 'laptop',
       says: 'My account has locked again. You unlocked it just after one, and it lasted about an hour.',
-      thanks: 'It asked me for my password, and it hasn’t locked since. Thank you.',
+      thanks: 'The folder just opens now, and I haven’t been locked out since. Thank you.',
       answers: {
         changed: {
           says: 'Yes, yesterday morning. It was due. I’ve typed the new one a dozen times, so I’m sure of it.',
           facts: ['changed-lately'],
         },
         doing: {
-          says: 'Marking. I open the marking folder on files01, and ten minutes later I’m locked out. I hadn’t opened that folder since last winter. I never type a password for it.',
+          says: 'Marking. The marking folder on files01 won’t open. It says my user name or password is wrong, and I haven’t typed one! Ten minutes later I’m locked out. I hadn’t needed that folder since last winter.',
           facts: ['not-typing', 'after-folder'],
         },
         computers,
         phone,
       },
       change: (world) => {
-        const domain = changed(world, '2026-11-26T14:15', [
-          '2026-11-25T09:15',
-          '2026-07-30T08:50',
-          '2026-04-08T09:27',
-          '2025-12-10T08:36',
-        ]);
+        const domain = changed(
+          world,
+          '2026-11-26T14:15',
+          ['2026-11-25T09:15:17', '2026-07-30T08:50', '2026-04-08T09:27', '2025-12-10T08:36'],
+          { elena: '2026-11-26T08:22:03' },
+        );
         need(world.machines?.caller, 'caller').saved = [
           { for: 'files01', who: 'priya', since: '2026-01-15T10:04' },
         ];
@@ -705,7 +729,7 @@ export const ticket: Ticket = {
         },
         doing: {
           says: 'It isn’t when I’m doing anything. Yesterday it locked while I was teaching, with the laptop closed.',
-          facts: ['not-typing'],
+          facts: ['not-typing', 'laptop-closed'],
         },
         computers,
         phone: {
@@ -714,12 +738,16 @@ export const ticket: Ticket = {
         },
       },
       change: (world) => {
-        const domain = changed(world, '2027-01-20T11:25', [
-          '2027-01-18T08:40',
-          '2026-09-22T09:05',
-          '2026-06-03T08:31',
-          '2026-02-11T10:12',
-        ]);
+        const domain = changed(
+          world,
+          '2027-01-20T11:25',
+          ['2027-01-18T08:40:29', '2026-09-22T09:05', '2026-06-03T08:31', '2026-02-11T10:12'],
+          {
+            dana: '2026-12-21T08:32',
+            elena: '2026-12-07T09:10',
+            marcus: '2027-01-19T08:55:02',
+          },
+        );
         need(world.machines?.mail01, 'mail01').phones?.push({
           who: 'priya',
           phone: 'a phone set up in March 2023',
@@ -797,16 +825,25 @@ export const ticket: Ticket = {
         on: 'The server',
         do: 'Add someone to lock out, and a rule that locks accounts. The first command asks you to choose a password for kim.',
         type: [
-          'New-ADUser -Name kim -AccountPassword (Read-Host -AsSecureString "Password for kim") -Enabled $true',
+          'New-ADUser -Name kim -SamAccountName kim -AccountPassword (Read-Host -AsSecureString "Password for kim") -Enabled $true',
           'Set-ADDefaultDomainPasswordPolicy -Identity lab.test -LockoutThreshold 5 -LockoutDuration 00:30:00 -LockoutObservationWindow 00:30:00',
         ],
         expect: 'No output from either one.',
       },
       {
+        on: 'The server',
+        do: 'Share a folder with a file in it.',
+        type: [
+          'New-Item C:\\Practice -ItemType Directory',
+          'Set-Content C:\\Practice\\hello.txt "You can read this"',
+          'New-SmbShare -Name practice -Path C:\\Practice',
+        ],
+      },
+      {
         on: 'The PC',
-        do: 'Sign in as LAB\\Administrator, open Windows PowerShell, and see that the server shares a folder.',
-        type: ['dir \\\\SERVER\\netlogon'],
-        expect: 'It opens. It’s normal for it to be empty.',
+        do: 'Sign in as LAB\\Administrator, open Windows PowerShell, and open the folder.',
+        type: ['dir \\\\SERVER\\practice'],
+        expect: 'It lists hello.txt.',
       },
     ],
     breakIt: [
@@ -819,9 +856,9 @@ export const ticket: Ticket = {
       {
         on: 'The PC',
         do: 'Sign out and in again, so the folder isn’t open already. Then open it over and over, until the message changes.',
-        type: ['dir \\\\SERVER\\netlogon'],
+        type: ['dir \\\\SERVER\\practice'],
         expect:
-          'First it says the user name or password is incorrect. After a few tries it says the account is locked out.',
+          'It doesn’t open. First the user name or password is incorrect. After a few tries the account is locked out.',
       },
     ],
     findIt: [
@@ -861,7 +898,7 @@ export const ticket: Ticket = {
       {
         on: 'The PC',
         do: 'Sign out and in once more, then open the folder a few times.',
-        type: ['dir \\\\SERVER\\netlogon'],
+        type: ['dir \\\\SERVER\\practice'],
         expect:
           'It opens as LAB\\Administrator, and kim stays unlocked. Search-ADAccount -LockedOut on the server lists nobody.',
       },
@@ -877,7 +914,7 @@ export const ticket: Ticket = {
     {
       title: 'Troubleshooting account lockout',
       url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc773155(v=ws.10)',
-      checks: 'Open sessions, saved passwords and phones as causes',
+      checks: 'Open sessions and saved passwords as causes',
     },
     {
       title: 'Appendix L: Events to monitor',

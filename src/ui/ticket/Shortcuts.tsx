@@ -20,9 +20,9 @@ export function Shortcuts(props: {
     const listen = (event: KeyboardEvent) => {
       const at = event.target as HTMLElement;
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (at.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, dialog')) {
-        return;
-      }
+      if (at.closest('input:not([type="checkbox"], [type="radio"]), textarea, dialog')) return;
+      // Letters pick from a menu, so only `/` goes on from there: from the computer to its console.
+      if (at.closest('select') && event.key !== '/') return;
       if (event.key === '?') dialog.current?.showModal();
       else if (event.key === '/' && work) go.current();
       else return;

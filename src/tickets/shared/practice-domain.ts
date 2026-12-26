@@ -11,7 +11,7 @@ export const practiceNeeds: Lab['needs'] = [
 export const practiceDomain: Lab['setUp'] = [
   {
     on: 'The server',
-    do: 'If you’ve set up the domain for another lab, skip the next three steps. If not, open Windows PowerShell as administrator, and make this server a domain controller for a new domain. It asks for a password that’s only for repairs.',
+    do: 'If you’ve set up the domain for another lab, skip this step and the next two. If not, open Windows PowerShell as administrator, and make this server a domain controller for a new domain. It asks twice for a password that’s only for repairs, then whether it may restart.',
     type: [
       'Install-WindowsFeature AD-Domain-Services -IncludeManagementTools',
       'Install-ADDSForest -DomainName lab.test -InstallDns',
@@ -21,7 +21,7 @@ export const practiceDomain: Lab['setUp'] = [
   },
   {
     on: 'The server',
-    do: 'Note its name and its address. Below, type them wherever it says SERVER or ADDRESS.',
+    do: 'Note its name and its address. Everywhere else in this lab, type them where it says SERVER or ADDRESS.',
     type: [
       'hostname',
       'Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress',
@@ -29,9 +29,10 @@ export const practiceDomain: Lab['setUp'] = [
   },
   {
     on: 'The PC',
-    do: 'Point the PC at the server for DNS, then join the domain. It asks for the password of LAB\\Administrator.',
+    do: 'Open Windows PowerShell as administrator. Point the PC at the server for DNS, then join the domain. If the first command shows another name than Ethernet, use that one in the second. The last one asks for the password of LAB\\Administrator.',
     type: [
-      'Get-NetAdapter -Physical | Set-DnsClientServerAddress -ServerAddresses ADDRESS',
+      'Get-NetAdapter -Physical | Format-Table Name, Status',
+      'Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses ADDRESS',
       'Add-Computer -DomainName lab.test -Credential LAB\\Administrator -Restart',
     ],
     expect: 'The PC restarts. The sign-in screen has a choice called Other user.',

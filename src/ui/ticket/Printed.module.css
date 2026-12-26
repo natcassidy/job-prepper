@@ -7,6 +7,8 @@
   --in: var(--under);
   padding-left: var(--in);
   text-indent: calc(-1 * var(--in));
+  /* As wide as the console, not as the longest line in it. Both consoles are containers. */
+  max-width: calc(100cqi - 14px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

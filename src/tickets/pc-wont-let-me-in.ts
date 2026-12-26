@@ -53,7 +53,7 @@ export const ticket: Ticket = {
       label: 'Reach the network',
       term: 'Cable',
       about:
-        'Classroom PCs are on a cable. It has to go into a socket that somebody has connected at the other end.',
+        'You’re signed in on this PC with its own administrator account, which doesn’t need the domain. Classroom PCs are on a cable, and it has to go into a socket that somebody has connected at the other end.',
       checks: [
         {
           id: 'cable',
@@ -92,8 +92,8 @@ export const ticket: Ticket = {
         {
           id: 'find-dc',
           label: 'Ask the PC to find a domain controller',
-          action: { do: 'run', on: 'room12', command: 'nltest /dsgetdc:centre.test' },
-          why: 'It’s the PC’s own way of looking. If it names one, the PC can get to the domain. It doesn’t say the two get along.',
+          action: { do: 'run', on: 'room12', command: 'nltest /dsgetdc:centre.test /force' },
+          why: 'It’s the PC’s own way of looking, and /force makes it look now instead of going by what it remembers. If it names one, the PC can get to the domain. It doesn’t say the two get along.',
         },
       ],
     },
@@ -108,7 +108,7 @@ export const ticket: Ticket = {
           id: 'trust-test',
           label: 'Test whether the domain trusts this PC',
           action: { do: 'run', on: 'room12', command: 'Test-ComputerSecureChannel' },
-          why: 'It answers one question, True or False: do this PC and the domain still agree on the PC’s own password?',
+          why: 'It answers one question, True or False: do this PC and the domain still agree on the PC’s own password? A False counts only when the PC can find the domain. Without it, there’s nobody to ask.',
         },
         {
           id: 'pc-log',
@@ -305,7 +305,7 @@ export const ticket: Ticket = {
     {
       id: 'in-live',
       note: `The PC’s cable goes into the socket marked ${LIVE}`,
-      means: 'That’s the one the list has for the teaching PC.',
+      means: 'The list of sockets says where each one leads.',
       highlight: LIVE,
       when: [{ topic: 'socket.read', on: 'room12', socket: LIVE }],
     },
@@ -318,7 +318,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'dead-socket',
-      note: 'The PC is plugged into a socket that doesn’t lead anywhere',
+      note: `Nothing is connected at the other end of ${DEAD}, the socket this PC uses`,
       means:
         'So it has no network, and can’t reach the domain. Someone it remembers can still get in, and someone new can’t.',
       from: ['in-dead', 'sockets'],
@@ -355,7 +355,7 @@ export const ticket: Ticket = {
       id: 'untrusted',
       note: 'The PC and the domain don’t agree on the PC’s own password',
       means:
-        'The PC has its own account, and its password there isn’t the one the PC has. Until that’s repaired, the domain won’t vouch for anyone on it.',
+        'Every PC has an account in the domain, with a password of its own. This PC has one password for it, and the domain has another. Until that’s repaired, the domain won’t vouch for anyone who signs in here.',
       highlight: 'False',
       when: [{ topic: 'trust.tested', on: 'room12', ok: false }],
       shows: { step: 'trust', state: 'broken' },
@@ -363,24 +363,24 @@ export const ticket: Ticket = {
     {
       id: 'trust-unknown',
       note: 'The trust can’t be tested, because the PC can’t reach the domain',
-      means: 'That isn’t a False. It has nobody to ask, so it says nothing either way.',
-      highlight: 'could not be contacted',
+      means:
+        'So this says nothing about the trust, one way or the other. Find out first why it can’t reach the domain.',
       when: [{ topic: 'trust.untested', on: 'room12' }],
     },
     {
       id: 'log-untrusted',
-      note: 'The PC logged that the domain controller doesn’t accept its own password',
+      note: 'The PC logged that it couldn’t prove to the domain controller who it is',
       means:
-        'It gives two possible reasons. Another computer might be using the same name, or the password isn’t recognized. Test which it is.',
+        'The password it mentions is the PC’s own, not a person’s. While the domain doesn’t accept that, it won’t vouch for anyone who signs in here.',
       highlight: 'recognized.',
       when: [{ topic: 'domain.logged', on: 'room12', why: 'not recognized' }],
       shows: { step: 'trust', state: 'broken' },
     },
     {
       id: 'log-no-domain',
-      note: 'The PC logged that it couldn’t reach the domain when it started',
+      note: 'The PC logged that it had no network connection to the domain when it started',
       means: 'So it’s been cut off since then, before anyone tried to sign in.',
-      highlight: 'available.',
+      highlight: 'lack of network connectivity',
       when: [{ topic: 'domain.logged', on: 'room12', why: 'no domain' }],
     },
     {
@@ -505,12 +505,12 @@ export const ticket: Ticket = {
       id: 'move-cable',
       label: `Move the PC’s network cable to socket ${LIVE}`,
       actions: [{ do: 'set', thing: 'room12/network socket', control: 'cable', to: LIVE }],
-      risk: 'None, as long as nothing else is plugged in there. Look first.',
+      risk: 'Nothing, as long as nothing else is plugged in there. Look first.',
       undo: 'Move it back.',
     },
     {
       id: 'refile',
-      label: 'File the PC with the teaching PCs again, and restart it',
+      label: 'Move the PC back to Teaching PCs in the domain, and restart it',
       actions: [
         {
           do: 'run',
@@ -521,6 +521,7 @@ export const ticket: Ticket = {
       ],
       risk: 'It gets all of the teaching PCs’ settings, not only this one. Make sure no other exam is booked on it.',
       undo: 'Move it back to Exam PCs, and restart it.',
+      half: 'The domain has moved the PC. The PC hasn’t picked up its new rules yet: it does that when it restarts, or every hour and a half or so.',
     },
     {
       id: 'new-password',
@@ -708,12 +709,12 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'new-password',
-          says: 'Her new password works on the student PC. This one says what it said before.',
+          says: 'Her new password works on the student PC, as the old one did. This one says what it said before.',
         },
       ],
       writeUp: {
         cause:
-          'The PC was restored from an image made in June. That put back an old password for the PC’s own account, and the domain had a newer one. It stopped trusting the PC, so nobody could sign in there.',
+          'The PC was restored from an image made in June. That put back an old password for the PC’s own account, and the domain had a newer one. It stopped trusting the PC, so nobody could sign in there with a domain account.',
         fix: 'Repaired the trust with Test-ComputerSecureChannel -Repair, restarted the PC, and had two people sign in.',
         prevent:
           'Add a last step to the restore checklist: run Test-ComputerSecureChannel, and sign in once with a domain account before the PC goes back in the room.',
@@ -752,7 +753,7 @@ export const ticket: Ticket = {
         pc.socket = DEAD;
         pc.remembers = ['priya', 'marcus'];
         pc.noted = [
-          { at: '2026-11-09T07:52:31', id: 5719 },
+          { at: '2026-11-09T07:52:31', id: 1129 },
           { at: '2026-11-09T07:51:49', id: 6005 },
           { at: '2026-11-06T07:48:05', id: 6005 },
         ];
@@ -914,8 +915,8 @@ export const ticket: Ticket = {
         on: 'The server',
         do: 'Add two people. Each command asks you to choose a password.',
         type: [
-          'New-ADUser -Name lee -AccountPassword (Read-Host -AsSecureString "Password for lee") -Enabled $true',
-          'New-ADUser -Name noor -AccountPassword (Read-Host -AsSecureString "Password for noor") -Enabled $true',
+          'New-ADUser -Name lee -SamAccountName lee -AccountPassword (Read-Host -AsSecureString "Password for lee") -Enabled $true',
+          'New-ADUser -Name noor -SamAccountName noor -AccountPassword (Read-Host -AsSecureString "Password for noor") -Enabled $true',
         ],
       },
       {
@@ -956,7 +957,7 @@ export const ticket: Ticket = {
         on: 'The PC',
         do: 'After the second: try to sign in as LAB\\lee.',
         expect:
-          'The message is about the trust relationship. Being remembered doesn’t help now, because the domain is there to say no.',
+          'The message is about the trust relationship. Being remembered doesn’t help now, because the domain is there to say no. If lee gets in all the same, sign out, wait a minute and try again: just after a restart, the PC may still go by memory.',
       },
       {
         on: 'The PC',
@@ -971,7 +972,7 @@ export const ticket: Ticket = {
     putItBack: [
       {
         on: 'The PC',
-        do: 'After the first: connect the network adapter again, and sign in as LAB\\noor.',
+        do: 'After the first: connect the network adapter again, wait a minute, and sign in as LAB\\noor.',
         expect: 'Noor gets in.',
       },
       {
@@ -1008,7 +1009,17 @@ export const ticket: Ticket = {
     {
       title: 'Remote Desktop can’t verify the identity of the remote computer',
       url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/remote-desktop-cannot-verify-identity-connecting-remote-machine',
-      checks: 'The message when the domain isn’t available, and event 5719',
+      checks: 'The message when the domain isn’t available',
+    },
+    {
+      title: 'Netlogon event 5719 or Group Policy event 1129',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/netlogon-event-id-5719-or-group-policy-event-1129',
+      checks: 'What Windows 10 and later log when they start without a network',
+    },
+    {
+      title: 'Group Policy processing',
+      url: 'https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing',
+      checks: 'When a PC picks up new rules from the domain',
     },
     {
       title: 'Cached domain logon information',
@@ -1018,7 +1029,7 @@ export const ticket: Ticket = {
     {
       title: 'Allow log on locally',
       url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/allow-log-on-locally',
-      checks: 'The setting that says who may sign in at a PC, and where it is',
+      checks: 'The setting that says who may sign in at a PC. The page is an older one',
     },
   ],
 };
