@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { rewrite, type SavedWriteUp } from '../../progress/store';
-import { ticketById } from '../../tickets';
 import parts from '../parts/parts.module.css';
 import { store, useProgress } from '../progress';
+import { useTickets } from '../tickets';
 import styles from './Notebook.module.css';
 
 const day = new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' });
@@ -19,7 +19,7 @@ export function WriteUps({ writeUps }: { writeUps: SavedWriteUp[] }) {
 }
 
 function WriteUp({ writeUp }: { writeUp: SavedWriteUp }) {
-  const ticket = ticketById(writeUp.ticket);
+  const ticket = useTickets().find(({ id }) => id === writeUp.ticket);
   const title = ticket?.title ?? 'A ticket that’s no longer here';
   // The run it came from ended at the same moment. Its cause tells one round from another.
   const { cause } = useProgress().saved.runs.find(({ at }) => at === writeUp.at) ?? {};

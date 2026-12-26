@@ -6,6 +6,11 @@ export interface Printed {
 const named =
   /^ *[A-Za-z][\w ():]*? +: (?=\S)|^[A-Za-z][\w ()]*? : |^ {3}[A-Z][\w ().-]*? : (?=\S)|^ {4}\+ \w+ *: /;
 
+const sentence = (line: string) =>
+  /^\S/.test(line) &&
+  !/\S {2,}\S/.test(line) &&
+  (line.length > 60 || /^[A-Z].* .*[a-z]\.$/.test(line));
+
 /**
  * The lines of some output. PowerShell breaks a long value in a list to fit its window and lines the
  * rest up under it. Ours has windows of every width, so those lines are joined up again here, and
@@ -22,7 +27,7 @@ export function lines(text: string, help = false): Printed[] {
     if (label) found.push({ text: line, under: label.length });
     else if (above?.under && line.trim() && line.startsWith(' '.repeat(above.under))) {
       above.text += ` ${line.trim()}`;
-    } else if (line.length > 60 && /^\S/.test(line) && !/\S {2,}\S/.test(line)) {
+    } else if (sentence(line)) {
       found.push({ text: line, under: 0 });
     } else found.push({ text: line });
   }

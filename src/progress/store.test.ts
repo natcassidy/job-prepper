@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catchUp, causeOf, checkOf, type Event, fits, play, start } from '../engine/run';
-import { ticketById } from '../tickets';
+import { tickets } from '../tickets/shared/all';
 import { ticket } from '../tickets/site-wont-open';
 import session3 from './samples/session-3.json?raw';
 import version1 from './samples/version-1.json?raw';
@@ -92,7 +92,7 @@ describe('saves from earlier versions', () => {
   // The world has changed shape since then, so the run is played again on today's ticket.
   it('picks up the run session 3 left unfinished, and it can be finished', () => {
     const [old] = Object.values(read(session3).current);
-    const now = old && ticketById(old.ticket);
+    const now = old && tickets.find(({ id }) => id === old.ticket);
     if (!old || !now) throw new Error('the sample has an unfinished run');
     expect(fits(now, old)).toBe(false);
 

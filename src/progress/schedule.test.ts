@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Group, Round, Ticket } from '../engine/contract';
 import { type Run, start } from '../engine/run';
-import { tickets } from '../tickets';
+import { tickets } from '../tickets/shared/all';
 import { ticket } from '../tickets/site-wont-open';
 import { dayOf, nextRun, plan, sayDay, standing } from './schedule';
 import type { Finished } from './store';

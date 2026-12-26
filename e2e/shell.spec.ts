@@ -53,9 +53,10 @@ test('an unknown address leads back to Today', async ({ page }) => {
 test.describe('when a screen breaks', () => {
   test.use({ expectErrors: true });
 
-  // Plants a fault in the built app, so it needs no code that exists only for tests.
+  // Plants a fault in the built app, so it needs no code that exists only for tests. The screens are
+  // all in the first file. Each ticket has one of its own.
   async function breakScreen(page: Page, firstWords: string) {
-    await page.route('**/*.js', async (route) => {
+    await page.route('**/index-*.js', async (route) => {
       const response = await route.fetch();
       const body = await response.text();
       const broken = body.replace(
@@ -88,7 +89,7 @@ test.describe('when a screen breaks', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('This screen stopped working');
     await expect(page.getByRole('link', { name: 'Go to Today' })).toHaveCount(0);
 
-    await page.unroute('**/*.js');
+    await page.unroute('**/index-*.js');
     await page.getByRole('button', { name: 'Reload the page' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find the broken step');
   });

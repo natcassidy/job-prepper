@@ -11,14 +11,17 @@ describe('parseRoute', () => {
   });
 
   it('opens a ticket that exists', () => {
-    expect(parseRoute('#ticket/site-wont-open')).toMatchObject({
+    expect(parseRoute('#ticket/site-wont-open')).toEqual({
       page: 'ticket',
-      ticket: { id: 'site-wont-open' },
+      id: 'site-wont-open',
     });
   });
 
   it('opens a lab only where a ticket has one', () => {
-    expect(parseRoute('#lab/site-wont-open')).toMatchObject({ page: 'lab' });
+    expect(parseRoute('#lab/site-wont-open')).toEqual({
+      page: 'lab',
+      id: 'site-wont-open',
+    });
     expect(parseRoute('#lab/blank-projector')).toEqual({ page: 'unknown' });
   });
 

@@ -33,6 +33,10 @@
   overflow-wrap: anywhere;
 }
 
+.typed:last-child {
+  padding-bottom: 14px; /* it printed nothing */
+}
+
 .out {
   display: inline-block;
   padding-right: 14px; /* room after the last column once it's scrolled to */

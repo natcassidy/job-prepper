@@ -19,6 +19,8 @@ describe('console output', () => {
   it('wraps a sentence, and a line of ipconfig', () => {
     const error = `Resolve-DnsName : ${'words '.repeat(12)}`;
     expect(lines(error)).toEqual([{ text: error, under: 0 }]);
+    const short = 'The operation completed successfully.';
+    expect(lines(short)).toEqual([{ text: short, under: 0 }]);
     const [first] = lines('   IPv4 Address. . . . . . . . . . . : 10.20.8.51');
     expect(first?.under).toBe(39);
   });

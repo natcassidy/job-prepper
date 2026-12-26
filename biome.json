@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs", "!.claude", "!**/*.md"]
+    "includes": ["**", "!docs", "!.claude", "!**/*.md", "!src/tickets/shared/cards.json"]
   },
   "formatter": {
     "indentStyle": "space",

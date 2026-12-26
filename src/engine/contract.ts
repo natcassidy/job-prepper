@@ -305,6 +305,13 @@ export interface Ticket {
   sources: { title: string; url: string; checks: string }[];
 }
 
+/** What the list of tickets needs to know, so a whole ticket is only fetched when it's opened. */
+export interface TicketCard
+  extends Pick<Ticket, 'id' | 'number' | 'title' | 'group' | 'skills' | 'caller'> {
+  causes: Pick<Cause, 'id' | 'round'>[];
+  lab?: Pick<Lab, 'title' | 'minutes'>;
+}
+
 /**
  * A class is about to start. The clock moves when the learner does something, never while they
  * think. How long each thing takes belongs to the thing itself, in `world/things/`.

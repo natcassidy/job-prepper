@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Lab } from './lab/Lab';
 import { Notebook } from './notebook/Notebook';
 import { parseRoute, type Route, useHash } from './route';
@@ -15,12 +16,21 @@ function screen(route: Route) {
     case 'notebook':
       return <Notebook />;
     case 'ticket':
-      return <Ticket ticket={route.ticket} />;
+      return <Ticket id={route.id} />;
     case 'lab':
-      return <Lab ticket={route.ticket} lab={route.lab} />;
+      return <Lab id={route.id} />;
     case 'unknown':
       return <Unknown />;
   }
+}
+
+/** Only seen on a slow connection: it waits a moment before it shows. */
+function Opening() {
+  return (
+    <p role="status" className={styles.opening}>
+      Opening…
+    </p>
+  );
 }
 
 export function App() {
@@ -32,7 +42,9 @@ export function App() {
       <Header page={route.page} />
       <main className={styles.main}>
         {/* The key means that going somewhere else always clears an error. */}
-        <ErrorBoundary key={hash}>{screen(route)}</ErrorBoundary>
+        <ErrorBoundary key={hash}>
+          <Suspense fallback={<Opening />}>{screen(route)}</Suspense>
+        </ErrorBoundary>
       </main>
     </>
   );

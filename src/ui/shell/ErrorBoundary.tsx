@@ -1,17 +1,24 @@
 import { Component, type ReactNode } from 'react';
+import { NotLoaded } from '../../tickets';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { parseRoute } from '../route';
+import { tryAgain } from '../tickets';
 
 type Props = { children: ReactNode };
-type State = { error: { message: string } | null };
+type State = { error: { message: string; offline: boolean } | null };
 
 /** Shows a way back when a screen breaks. React itself writes the full error to the console. */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null };
 
   static getDerivedStateFromError(error: unknown): State {
-    return { error: { message: error instanceof Error ? error.message : String(error) } };
+    const message = error instanceof Error ? error.message : String(error);
+    return { error: { message, offline: error instanceof NotLoaded } };
+  }
+
+  override componentDidCatch(error: unknown) {
+    if (error instanceof NotLoaded) tryAgain();
   }
 
   override render() {
@@ -22,12 +29,14 @@ export class ErrorBoundary extends Component<Props, State> {
     const onToday = parseRoute(window.location.hash).page === 'today';
 
     return (
-      <Page title="This screen stopped working">
+      <Page title={error.offline ? 'This couldn’t be fetched' : 'This screen stopped working'}>
         <p className={parts.reading}>
-          That’s a fault in the app, not something you did.{' '}
-          {onToday
-            ? 'Reloading the page usually clears it.'
-            : 'The rest of the app should still work. To try this screen again, reload the page.'}
+          {!error.offline && 'That’s a fault in the app, not something you did. '}
+          {error.offline
+            ? 'The connection may be down. Check it, then reload the page. Your progress is safe.'
+            : onToday
+              ? 'Reloading the page usually clears it.'
+              : 'The rest of the app should still work. To try this screen again, reload the page.'}
         </p>
         <div className={parts.row}>
           {!onToday && (
