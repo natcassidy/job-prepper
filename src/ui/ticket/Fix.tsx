@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Action, Fix as FixCard } from '../../engine/contract';
+import type { Action, Fix as FixCard, Ticket } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import {
   type Applied,
@@ -9,9 +9,11 @@ import {
   goals,
   idle,
   mostProof,
+  type Run,
   ran,
   same,
   settled,
+  unwanted,
 } from '../../engine/run';
 import { inWords } from '../../world/perform';
 import { Icon } from '../parts/Icon';
@@ -234,28 +236,43 @@ function Repair() {
 
 function RepairReply() {
   const { ticket, run } = usePlaying();
-  const reply = run.log.at(-1)?.reply.is;
+  const last = run.log.at(-1)?.reply;
+  const reply = last?.is;
   const states = goals(ticket, run);
   const left = ticket.goal.filter((_, i) => states[i] !== 'passing');
-  const nearly = states.includes('passing') && !states.includes('failing');
-  if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
+  const works = states.includes('passing');
+  const failing = ticket.goal.find((_, i) => states[i] === 'failing');
+  if (!last || !['undone', 'not-proven', 'harm', 'half'].includes(last.is)) return null;
   return (
     <div className={styles.message} tabIndex={-1} data-focus="reply">
-      {reply === 'undone' && (
+      {last.is === 'undone' && (
         <p>
-          Undone.{' '}
+          {last.forGood
+            ? 'You’re back to before that. At work, there would be no way back. '
+            : 'Undone. '}
           {run.fixes.length > 0
             ? 'What else you changed is still in place.'
             : 'Everything is back as it was.'}
         </p>
       )}
-      {reply === 'not-proven' && nearly && (
+      {last.is === 'half' && (
         <p>
-          <b>Nearly.</b> What you’ve tried works. Still to see:{' '}
-          {left.map(({ label }) => `“${label}”`).join(' and ')}. {left[0]?.why}
+          <b>It works, and there’s one thing left to do.</b>{' '}
+          {ticket.fixes.find(({ id }) => id === last.fix)?.half}
         </p>
       )}
-      {reply === 'not-proven' && !nearly && (
+      {reply === 'not-proven' && works && !failing && (
+        <p>
+          <b>Nearly.</b> What you’ve tried works. Still to see:{' '}
+          {left.map(({ label }) => `“${label}”`).join(' and ')}. {left.length === 1 && left[0]?.why}
+        </p>
+      )}
+      {reply === 'not-proven' && works && failing && (
+        <p>
+          <b>Not yet.</b> “{failing.label}” still doesn’t show what it should. {failing.why}
+        </p>
+      )}
+      {reply === 'not-proven' && !works && (
         <p>
           <b>Not yet.</b> Check what failed at the start, and see it work, before you close the
           ticket.
@@ -307,7 +324,8 @@ function Proof() {
 
 /** Something typed that isn't one of the ticket's own fixes, so that it can still be undone. */
 function Typed({ change }: { change: Applied }) {
-  const { ticket, send, next } = usePlaying();
+  const { ticket, run, send, next } = usePlaying();
+  const refused = refusal(ticket, run, change);
   const title = ticket.clock ? 'Something else you changed' : 'Something you typed';
   const mustGo = next?.move === 'undo' && next.entry === change.entry;
   return (
@@ -319,6 +337,11 @@ function Typed({ change }: { change: Applied }) {
             <Does key={JSON.stringify(action)} action={action} />
           ))}
         </ul>
+        {refused && (
+          <p>
+            <b>This can’t stay.</b> {refused}
+          </p>
+        )}
         <button
           type="button"
           className={mustGo ? parts.mainButton : parts.button}
@@ -330,6 +353,13 @@ function Typed({ change }: { change: Applied }) {
       </div>
     </li>
   );
+}
+
+/** Why a change can't stay, once closing the ticket was refused because of it. */
+function refusal(ticket: Ticket, run: Run, change: Applied): string | undefined {
+  const refused = run.log.some(({ reply }) => reply.is === 'harm' && reply.entry === change.entry);
+  const bad = refused && unwanted(ticket, run);
+  return bad && bad.entry === change.entry ? bad.says : undefined;
 }
 
 /** Changes typed before the cause was named. They were held, and can be run now. */
@@ -374,12 +404,17 @@ function Held() {
 
 /** One possible change. Its name first: opening it shows exactly what it would do. */
 function Card({ fix }: { fix: FixCard }) {
-  const { run, send, next } = usePlaying();
+  const { ticket, run, send, next } = usePlaying();
   const placed = run.fixes.findLast((each) => each.fix === fix.id);
+  const nothing = placed && idle(run, placed);
+  // One that does harm says so at once. One that did none until now says so when it's in the way.
+  const refused = placed && !nothing && (fix.harm ?? refusal(ticket, run, placed));
+  const redo = placed && (fix.again || nothing);
+  const undo = fix.forGood ? 'Go back to before this' : 'Undo';
   const isNext = next?.move === 'fix' && next.fix === fix.id;
   const mustGo = next?.move === 'undo' && next.entry === placed?.entry;
   const [open, setOpen] = useState(false);
-  const shown = open || isNext || (!!placed && !!fix.harm);
+  const shown = open || isNext || !!refused;
 
   return (
     <li className={styles.card}>
@@ -389,7 +424,13 @@ function Card({ fix }: { fix: FixCard }) {
           {fix.label}
           {placed && (
             <span className={styles.placed}>
-              {idle(run, placed) ? 'Done, and it changed nothing' : fix.again ? 'Done' : 'In place'}
+              {nothing
+                ? 'Done, and it changed nothing'
+                : !fix.again
+                  ? 'In place'
+                  : placed === run.fixes.at(-1)
+                    ? 'Done'
+                    : 'Done, before your last change'}
             </span>
           )}
         </button>
@@ -411,13 +452,13 @@ function Card({ fix }: { fix: FixCard }) {
               <dd>{fix.undo}</dd>
             </div>
           </dl>
-          {placed && fix.harm && (
+          {refused && (
             <p>
-              <b>This can’t stay.</b> {fix.harm}
+              <b>This can’t stay.</b> {refused}
             </p>
           )}
           <div className={parts.row}>
-            {(!placed || fix.again) && (
+            {(!placed || redo) && (
               <button
                 type="button"
                 className={isNext ? parts.mainButton : parts.button}
@@ -435,10 +476,10 @@ function Card({ fix }: { fix: FixCard }) {
               <button
                 type="button"
                 className={mustGo ? parts.mainButton : parts.button}
-                aria-label={`Undo: ${fix.label}`}
+                aria-label={`${undo}: ${fix.label}`}
                 onClick={() => send({ do: 'undo', entry: placed.entry }, 'reply')}
               >
-                Undo
+                {undo}
               </button>
             )}
           </div>

@@ -5,7 +5,7 @@ export const terms: Term[] = [
     name: 'Cumulative update',
     words: ['cumulative update', 'cumulative updates'],
     means:
-      'The month’s fixes for Windows, in one package that has every earlier fix in it too. Like a container image that’s rebuilt each month: you take all of it, or none.',
+      'The month’s fixes for Windows, and every earlier one with them. Like a container image that’s rebuilt each month: you take all of it, or none.',
   },
   {
     name: 'Service account',

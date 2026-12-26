@@ -16,12 +16,8 @@ const LOST = 'D:\\Courses\\First Aid';
 const search: Check['action'] = {
   do: 'run',
   on: 'files01',
-  command: 'Get-ChildItem D:\\Courses -Recurse -Directory -Filter "First Aid"',
-};
-const moveIn = {
-  do: 'run' as const,
-  on: 'files01',
-  command: 'Move-Item "D:\\Restored\\First Aid" "D:\\Courses"',
+  command:
+    'Get-ChildItem D:\\Courses -Recurse -Directory -Filter "First Aid" | Select-Object FullName',
 };
 
 const file = (name: string, changed: string): FileSet => ({ name, gb: 0.002, changed });
@@ -247,7 +243,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'changed-monday',
-      note: 'The last change was yesterday afternoon',
+      note: 'The last change was yesterday, at ten past three',
       means: 'A copy from after that has everything.',
     },
     {
@@ -278,7 +274,7 @@ export const ticket: Ticket = {
       id: 'found-nowhere',
       note: 'The folder isn’t anywhere on the shared drive',
       means:
-        'The search ran on the server and went through every folder. So it was deleted, or moved off the drive. Next: who has a copy, and how old is it?',
+        'The search went through every folder. So it was deleted, or moved off the drive. It wasn’t renamed either: Priya’s list has no folder with a new name. Next: who has a copy, and how old is it?',
       when: [{ topic: 'folder.searched', on: 'files01', where: 'nowhere' }],
       shows: { step: 'search', state: 'broken' },
     },
@@ -287,10 +283,7 @@ export const ticket: Ticket = {
       note: 'The folder is on the shared drive',
       means: 'So there’s nothing to restore. A second copy would only confuse people.',
       highlight: 'First Aid',
-      when: [
-        { topic: 'folder.searched', on: 'files01', where: 'elsewhere', copies: 1 },
-        { topic: 'folder.searched', on: 'files01', where: 'home', copies: 1 },
-      ],
+      when: [{ topic: 'folder.searched', on: 'files01', where: 'elsewhere', copies: 1 }],
       shows: { step: 'search', state: 'working' },
     },
     {
@@ -314,7 +307,7 @@ export const ticket: Ticket = {
     {
       id: 'two-copies',
       note: 'There are two First Aid folders now',
-      means: 'They aren’t the same age, and people will save in either one.',
+      means: 'People will save in either one, and soon neither of them has everything.',
       highlight: 'First Aid',
       when: [{ topic: 'folder.searched', on: 'files01', copies: 2 }],
     },
@@ -322,7 +315,7 @@ export const ticket: Ticket = {
       id: 'not-in-bin',
       note: 'It isn’t in Priya’s Recycle Bin',
       means:
-        'It wouldn’t be, either way. What’s deleted from a network folder doesn’t go to anyone’s Recycle Bin.',
+        'That says nothing either way. What’s deleted from a network folder doesn’t normally go to anyone’s Recycle Bin.',
       when: [{ topic: 'bin.read', on: 'caller', there: false }],
     },
     {
@@ -403,11 +396,12 @@ export const ticket: Ticket = {
       shows: { step: 'copy', state: 'working' },
     },
     {
-      id: 'will-miss',
-      note: 'Thursday’s new scenarios aren’t in the backup',
+      id: 'surprised',
+      note: 'Priya’s own changes are missing from it, and nobody told her',
       means:
-        'The copy was made the day before. Say so to Priya before you restore it, and ask Dana for the e-mail.',
-      from: ['backup-old', 'changed-thursday'],
+        'The copy is older than her last changes. She should hear that from you, and not find it out in front of a class.',
+      highlight: 'an old Scenarios.docx',
+      when: [{ topic: 'folder.opened', on: 'caller', surprised: true }],
     },
     {
       id: 'backup-off',
@@ -448,38 +442,46 @@ export const ticket: Ticket = {
   fixes: [
     {
       id: 'restore-snapshot',
-      label: 'Copy it out of the newest snapshot that has it, look inside, then move it in',
-      actions: [
-        { do: 'set', thing: 'files01/copies', control: 'snapshot', to: 'D:\\Restored' },
-        moveIn,
-      ],
-      risk: 'Low, done this way. The copy goes to a separate folder first, so nothing that anyone has now is touched. Whatever was saved after the snapshot isn’t in it.',
+      label: 'Copy it out of the newest snapshot that has it, to a separate folder',
+      actions: [{ do: 'set', thing: 'files01/copies', control: 'snapshot', to: 'D:\\Restored' }],
+      risk: 'Nothing that anyone has now is touched. Whatever was saved after the snapshot isn’t in it.',
       undo: 'Remove the copy.',
-      half: 'The copy is in D:\\Restored, where nobody else sees it. Check that it’s the right one, then move it to where people look for it.',
+      next: 'put-in',
     },
     {
       id: 'move-back',
-      label: 'Move it back out of Fire Safety',
+      label: 'Move it back to where it belongs',
+      actions: [{ do: 'set', thing: 'files01/found', control: 'place', to: 'its own place' }],
+      risk: 'Very little, if it’s only in the wrong place: it’s the same folder, with everything that’s been saved in it since. Anyone with a file in it open would have to close it first.',
+      undo: 'Move it back to where you found it.',
+    },
+    {
+      id: 'restore-backup',
+      label: 'Copy it out of the newest backup that has it, to a separate folder',
+      actions: [{ do: 'set', thing: 'files01/copies', control: 'backup', to: 'D:\\Restored' }],
+      risk: 'Nothing that anyone has now is touched. Whatever was saved after the backup isn’t in it.',
+      undo: 'Remove the copy.',
+      next: 'put-in',
+    },
+    {
+      id: 'put-in',
+      label: 'Look inside the copy, then copy it to where it belongs',
       actions: [
         {
           do: 'run',
           on: 'files01',
-          command: 'Move-Item "D:\\Courses\\Fire Safety\\First Aid" "D:\\Courses"',
+          command: 'robocopy "D:\\Restored\\First Aid" "D:\\Courses\\First Aid" /E',
         },
       ],
-      risk: 'Very little. It’s the same folder, with everything that’s been saved in it since. Anyone with a file in it open would have to close it first.',
-      undo: 'Move it into Fire Safety again.',
+      risk: 'Little, if you know that nothing is there: robocopy writes over a file with the same name. Copy it in, don’t move it. A moved folder can keep the permissions of the place it came from.',
+      undo: 'Remove it from Courses. The copy in D:\\Restored is still there.',
     },
     {
-      id: 'restore-backup',
-      label: 'Copy it out of the newest backup that has it, look inside, then move it in',
-      actions: [
-        { do: 'set', thing: 'files01/copies', control: 'backup', to: 'D:\\Restored' },
-        moveIn,
-      ],
-      risk: 'Low, done this way. It goes to a separate folder first. Whatever was saved after the backup isn’t in it, so tell the caller before they find out by themselves.',
-      undo: 'Remove the copy.',
-      half: 'The copy is in D:\\Restored, where nobody else sees it. Check that it’s the right one, then move it to where people look for it.',
+      id: 'tell',
+      label: 'Tell Priya how old the copy is',
+      actions: [{ do: 'set', thing: 'caller/told', control: 'copy', to: 'how old it is' }],
+      risk: 'None. She can only plan for what she knows.',
+      undo: 'There’s nothing to undo.',
     },
     {
       id: 'backup-on',
@@ -498,9 +500,10 @@ export const ticket: Ticket = {
       id: 'restore-all',
       label: 'Put the whole shared drive back to the newest snapshot',
       actions: [{ do: 'set', thing: 'files01/copies', control: 'everything', to: 'D:\\Courses' }],
-      risk: 'Every course goes back to that moment.',
+      risk: 'It’s every course, and not only this one.',
       undo: 'Only from another copy, if there is one.',
-      harm: 'Everybody else loses what they’ve saved since then. You’d be fixing one person’s problem with other people’s work.',
+      forGood: true,
+      harm: 'Every file that’s been changed since then goes back to its old version. You’d be fixing one person’s problem with other people’s work.',
     },
   ],
 
@@ -574,8 +577,8 @@ export const ticket: Ticket = {
     minutes: 20,
     tried: false,
     needs: [
-      'A Windows Server virtual machine that isn’t used for anything else',
-      'An administrator account on it',
+      'A Windows Server virtual machine with Desktop Experience, which has the usual windows. Nothing else should depend on it',
+      'Its built-in Administrator account, signed in',
     ],
     setUp: [
       {
@@ -586,7 +589,7 @@ export const ticket: Ticket = {
         ],
       },
       {
-        do: 'Take a snapshot. In File Explorer, right-click Local Disk (C:) and choose Properties, then the Shadow Copies tab. Choose C:\\ and press Create Now.',
+        do: 'Take a snapshot. In File Explorer, right-click Local Disk (C:) and choose Properties, then the Shadow Copies tab. Choose C:\\ and press Create Now. If that’s grey, press Enable first: it takes one as well.',
         expect: 'Today’s date and the time, in the list at the bottom.',
       },
       {
@@ -614,7 +617,7 @@ export const ticket: Ticket = {
         expect: 'One, with the time it was made.',
       },
       {
-        do: 'In File Explorer, right-click C:\\Lab and choose Properties, then Previous Versions. Pick the snapshot and press Open, not Restore.',
+        do: 'In the window with \\\\localhost\\C$, go up one level. Right-click Lab and choose Properties, then Previous Versions. Pick the snapshot and press Open, not Restore.',
         expect:
           'The folder as it was. Restore would put back everything in Lab, not just this one.',
       },
@@ -629,11 +632,11 @@ export const ticket: Ticket = {
         expect: 'Monday. Tuesday’s change isn’t in it. That’s the sentence you’d owe the caller.',
       },
       {
-        do: 'Now that you know what you have, move it to its place.',
-        type: ['Move-Item "C:\\Restored\\First Aid" C:\\Lab'],
+        do: 'Now that you know what you have, copy it to its place. A folder that’s moved can keep the permissions of the place it came from.',
+        type: ['Copy-Item "C:\\Restored\\First Aid" C:\\Lab -Recurse'],
       },
       {
-        do: 'Clean up. The first command deletes the oldest snapshot of C:, which is yours if there was only one.',
+        do: 'Clean up. If you pressed Enable earlier, press Disable in the same window. The first command deletes the oldest snapshot of C:, which is yours if there was only one.',
         type: [
           'vssadmin delete shadows /for=C: /oldest',
           'Remove-Item C:\\Lab, C:\\Restored -Recurse',
@@ -647,7 +650,7 @@ export const ticket: Ticket = {
       label: 'Have Priya open the folder',
       why: 'That’s what failed. A folder on a server isn’t the same as a folder she can use.',
       action: { do: 'look', at: 'caller/open folder' },
-      expect: { topic: 'folder.opened', on: 'caller', ok: true },
+      expect: { topic: 'folder.opened', on: 'caller', ok: true, surprised: false },
     },
     {
       label: 'Search the shared drive for it again',
@@ -657,7 +660,7 @@ export const ticket: Ticket = {
     },
     {
       label: 'See that there’s a backup tonight',
-      why: 'You’ve just found out what a copy is worth. Make sure that the next one is on its way.',
+      why: 'Next time, a copy may be all there is. See that tonight’s is on its way.',
       action: { do: 'look', at: 'files01/backup history' },
       expect: { topic: 'backup.next', on: 'files01', set: true },
     },
@@ -720,11 +723,14 @@ export const ticket: Ticket = {
         hidden: mayOpen,
         'share-down': shareFine,
       },
-      solvedBy: [['restore-snapshot'], ['restore-backup']],
+      solvedBy: [
+        ['restore-snapshot', 'put-in'],
+        ['restore-backup', 'put-in'],
+      ],
       writeUp: {
         cause:
-          'The First Aid folder was deleted from the shared drive this morning, while old folders were being cleared out. Files on a network folder don’t go to a Recycle Bin, so it was simply gone.',
-        fix: 'Copied it from the seven o’clock snapshot into a separate folder, looked inside, and moved it to its place. Nothing had been saved in it since seven, so nothing is missing.',
+          'The First Aid folder was deleted from the shared drive this morning, while old folders were being cleared out. What’s deleted from a network folder doesn’t normally go to a Recycle Bin, so it was simply gone.',
+        fix: 'Copied it from the seven o’clock snapshot into a separate folder, looked inside, and copied it to its place. Nothing had been saved in it since seven, so nothing is missing.',
         prevent:
           'When you clear out a shared drive, move the old folders to one called “To delete”, and empty that a month later.',
         mention: [
@@ -792,11 +798,16 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'restore-snapshot',
-          says: 'There are two of it on the shared drive now, from different days. Undo that, and see where the first one went.',
+          says: 'That’s a second copy. The folder itself is still on the shared drive.',
         },
         {
           after: 'restore-backup',
-          says: 'There are two of it on the shared drive now, from different days. Undo that, and see where the first one went.',
+          says: 'That’s a second copy. The folder itself is still on the shared drive.',
+        },
+        {
+          after: 'put-in',
+          says: 'There are two of it on the shared drive now, and people will save in both. Take this one out again, and look at where the first one went.',
+          undo: true,
         },
       ],
       writeUp: {
@@ -804,7 +815,7 @@ export const ticket: Ticket = {
           'The First Aid folder had been dropped into Fire Safety, the folder next to it, while that one was being sorted yesterday afternoon. Nothing was deleted.',
         fix: 'Moved it back to its place. Priya opened it, and a search finds only the one.',
         prevent:
-          'Let instructors change what’s inside the course folders, but not move the folders themselves. That’s a permission on the top level.',
+          'Let instructors change what’s inside a course folder, but not move or delete the folder itself. On each one, take Delete away for “This folder only”, and leave it on for what’s inside.',
         mention: [
           'A search came before any restore',
           'Restoring it would have left two copies',
@@ -875,19 +886,23 @@ export const ticket: Ticket = {
         hidden: mayOpen,
         'share-down': shareFine,
       },
-      solvedBy: [['restore-backup', 'backup-on']],
+      solvedBy: [['restore-backup', 'put-in', 'tell', 'backup-on']],
       notYet: [
         {
           after: 'restore-snapshot',
           says: 'None of the snapshots has the folder, so there was nothing to copy.',
         },
         {
-          after: 'restore-backup',
-          says: 'She has her folder again, as it was nine days ago. Still, look at when the next backup is.',
+          after: 'put-in',
+          says: 'The folder is there again, as it was nine days ago. Does Priya know that? And look at when the next backup is.',
+        },
+        {
+          after: 'tell',
+          says: 'She knows how old the copy is. What’s left is for the next time: look at when the next backup is.',
         },
         {
           after: 'backup-on',
-          says: 'There’ll be a backup tonight. The folder still isn’t there.',
+          says: 'There’ll be a backup tonight. That doesn’t help Priya with this folder yet.',
         },
       ],
       writeUp: {

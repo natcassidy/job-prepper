@@ -76,7 +76,7 @@ export function foldersAt(machine: Machine, inside: string, at: string): Folder[
   return [
     ...(machine.folders ?? []).filter(there),
     ...(machine.went ?? []).filter((each) => there(each) && at < each.until),
-  ].map(({ path, files }) => ({ path, files }));
+  ].map(({ path, files }) => ({ path, files, asOf: at }));
 }
 
 /** What the nightly backup of a web server copies, in GB. */
@@ -187,8 +187,32 @@ export function putBack(draft: World, on: string, path: string, at: string) {
   if (!machine || machine.folders?.some((each) => within(each.path, path))) return;
   machine.folders = [
     ...(machine.folders ?? []),
-    ...foldersAt(machine, path, at).map((each) => ({ ...each, since: draft.now, asOf: at })),
+    ...foldersAt(machine, path, at).map((each) => ({ ...each, since: draft.now })),
   ];
+}
+
+/** What had been saved in a folder that's back, and isn't in the copy it came from. */
+export function missingFrom(machine: Machine, path: string): string[] {
+  const before = machine.went?.findLast((each) => isAt(each.path, path));
+  const now = machine.folders?.find((each) => isAt(each.path, path));
+  if (!before || !now?.asOf) return [];
+  return before.files
+    .filter((file) => !now.files.some((each) => same(each, file)))
+    .map(({ name }) => name);
+}
+
+const same = (a: FileSet, b: FileSet) => a.name === b.name && a.changed === b.changed;
+
+/** Moves a folder to another place on its own computer, and remembers that it was there. */
+export function moveTo(draft: World, on: string, from: string, to: string) {
+  const machine = draft.machines?.[on];
+  if (!machine) return;
+  const { folders = [], went = [] } = machine;
+  const goes = (each: Folder) => within(each.path, from);
+  machine.went = [...went, ...folders.filter(goes).map((each) => ({ ...each, until: draft.now }))];
+  machine.folders = folders.map((each) =>
+    goes(each) ? { ...each, path: to + each.path.slice(from.length), since: draft.now } : each,
+  );
 }
 
 const days = (time: string) => Date.parse(`${dayOf(time)}T00:00Z`) / 86_400_000;
@@ -220,11 +244,20 @@ export function byAge(files: FileSet[], now: string, age: number): [FileSet[], F
   return [old, recent];
 }
 
-/** Adds files to a folder, making the folder if it isn't there. */
-export function addFiles(machine: Machine, path: string, files: FileSet[]) {
+/**
+ * Copies files into a folder, making the folder if it isn't there. One with the same name is written
+ * over, as robocopy does. A run of files isn't: each day of it has a name of its own.
+ */
+export function addFiles(machine: Machine, { path, files, since, asOf }: Folder) {
   const there = machine.folders?.find((each) => isAt(each.path, path));
-  if (there) there.files = [...there.files, ...files];
-  else machine.folders = [...(machine.folders ?? []), { path, files }];
+  const kept = { ...(since && { since }), ...(asOf && { asOf }) };
+  if (!there) {
+    machine.folders = [...(machine.folders ?? []), { path, files, ...kept }];
+    return;
+  }
+  const names = files.filter(({ count }) => !count).map(({ name }) => name);
+  there.files = [...there.files.filter(({ name }) => !names.includes(name)), ...files];
+  if (asOf) there.asOf = asOf;
 }
 
 /** '164 GB', or '3.2 GB' when it's small enough for the rest to matter. */

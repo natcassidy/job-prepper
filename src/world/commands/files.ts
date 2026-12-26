@@ -1,5 +1,5 @@
-import type { FileSet, World } from '../../engine/contract';
-import type { Call, Command, Output } from '../command';
+import type { FileSet, Observation, World } from '../../engine/contract';
+import type { Call, Command, Output, Seen } from '../command';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
 import {
@@ -11,6 +11,7 @@ import {
   inside,
   isAt,
   last,
+  moveTo,
   type Place,
   parent,
   within,
@@ -97,8 +98,9 @@ export const commands: Command[] = [
   {
     name: 'Get-ChildItem',
     aliases: ['dir', 'ls', 'gci'],
-    summary: 'List what’s in a folder, or the certificates in a store',
-    example: 'Get-ChildItem C:\\ | Sort-Object LastWriteTime',
+    summary:
+      'List a folder, or a certificate store. -Recurse takes every folder in it, -Filter finds a name',
+    example: 'Get-ChildItem C:\\Reports -Recurse -Filter "*2026*" | Sort-Object LastWriteTime',
     source: `${learn}/get-childitem`,
     params: [
       { name: 'Path', position: 0 },
@@ -247,7 +249,7 @@ function notThere(from: string, path: string, line: string): Output {
 }
 
 /** How many lines of a long list this console shows. */
-const ENOUGH = 12;
+const ENOUGH = 15;
 
 interface Entry {
   Directory: string;
@@ -256,6 +258,7 @@ interface Entry {
   LastWriteTimeString: string;
   Length: string;
   Name: string;
+  FullName: string;
 }
 
 function listFolder({ world, on, line, get, has }: Call, typed: string): Output {
@@ -280,6 +283,7 @@ function listFolder({ world, on, line, get, has }: Call, typed: string): Output 
             LastWriteTimeString: short(changed),
             Length: '',
             Name: name,
+            FullName: `${from}\\${name}`,
           }))),
       ...(has('Directory')
         ? []
@@ -290,13 +294,16 @@ function listFolder({ world, on, line, get, has }: Call, typed: string): Output 
             LastWriteTimeString: short(changed),
             Length: String(Math.round(gb * 1024 ** 3)),
             Name: name,
+            FullName: `${from}\\${name}`,
           }))),
     ])
     .filter(({ Name }) => wanted.test(Name));
   const pipes = /\|\s*(select|sort)/i.test(line);
   const items = pipes ? entries : entries.slice(0, ENOUGH);
   const { lost = '' } = world;
-  const looked = filter && has('Recurse') && lost && wanted.test(last(lost));
+  // A long list only counts as a search when all of it was on screen.
+  const whole = !!filter || items.length === entries.length;
+  const looked = whole && has('Recurse') && !has('File') && lost && wanted.test(last(lost));
   const root = Object.values(place.machine.shares ?? {}).some((each) => isAt(each, place.path));
   const hits = entries.filter((each) => each.Name === last(lost)).map((each) => each.Directory);
   const home = shown + parent(lost).slice(place.path.length);
@@ -314,21 +321,20 @@ function listFolder({ world, on, line, get, has }: Call, typed: string): Output 
     },
     observed: [
       { topic: 'folder.listed', on: place.key, path: place.path, items: entries.length },
+      ...(root && place.key !== on ? [{ topic: 'share.opened', on, ok: true }] : []),
       ...(looked && root
-        ? [
-            {
-              topic: 'folder.searched',
-              on: place.key,
-              copies: hits.length,
-              // One copy, in its own place, is what everybody wants.
-              where:
-                hits.length === 0
-                  ? 'nowhere'
-                  : hits.some((each) => each !== home)
-                    ? 'elsewhere'
-                    : 'home',
-            },
-          ]
+        ? search({
+            topic: 'folder.searched',
+            on: place.key,
+            copies: hits.length,
+            // One copy, in its own place, is what everybody wants.
+            where:
+              hits.length === 0
+                ? 'nowhere'
+                : hits.some((each) => each !== home)
+                  ? 'elsewhere'
+                  : 'home',
+          })
         : []),
     ],
     ...(entries.length === 0
@@ -338,6 +344,14 @@ function listFolder({ world, on, line, get, has }: Call, typed: string): Output 
         }),
   };
 }
+
+/** A search says where something is only if that's on screen: as a path, or above the usual table. */
+const search = (saw: Observation): Seen[] =>
+  saw.copies === 0
+    ? [saw]
+    : [['FullName'], ['Directory'], ['Mode', 'LastWriteTimeString', 'Length', 'Name']].map(
+        (columns) => ({ saw, in: columns }),
+      );
 
 /** The list leaves out the seconds, and lines the times up. */
 const short = (time: string) => {
@@ -412,7 +426,7 @@ function copy({ world, on, words }: Call): Output {
     .filter((each) => deeper || isAt(each.path, from.path))
     .map((each) => {
       const [old, recent] = age ? byAge(each.files, world.now, age) : [each.files, []];
-      return { path: each.path, old, recent };
+      return { path: each.path, asOf: each.asOf, old, recent };
     });
   const count = taken.reduce(
     (sum, { old }) => sum + old.reduce((files, each) => files + (each.count ?? 1), 0),
@@ -436,8 +450,13 @@ function copy({ world, on, words }: Call): Output {
       const target = draft.machines?.[to.key];
       const source = draft.machines?.[from.key];
       if (!target || !source) return;
-      for (const { path, old, recent } of taken) {
-        addFiles(target, `${to.path}${path.slice(from.path.length)}`, structuredClone(old));
+      for (const { path, asOf, old, recent } of taken) {
+        addFiles(target, {
+          path: `${to.path}${path.slice(from.path.length)}`,
+          files: structuredClone(old),
+          since: draft.now,
+          ...(asOf && { asOf }),
+        });
         const left = source.folders?.find((each) => isAt(each.path, path));
         if (moves && left) left.files = structuredClone(recent);
       }
@@ -473,22 +492,14 @@ function move({ world, on, line, get }: Call): Output {
       note: `It stops with an error: there’s a ${last(lands)} there already. Nothing has moved.`,
     };
   }
+  const shared = (path: string) =>
+    Object.values(from.machine.shares ?? {}).some((each) => within(path, each));
   return {
     text: '',
-    change: (draft) => {
-      const machine = draft.machines?.[from.key];
-      if (!machine) return;
-      machine.went = [
-        ...(machine.went ?? []),
-        ...(machine.folders ?? [])
-          .filter((each) => within(each.path, from.path))
-          .map((each) => ({ ...each, until: draft.now })),
-      ];
-      machine.folders = (machine.folders ?? []).map((each) =>
-        within(each.path, from.path)
-          ? { ...each, path: lands + each.path.slice(from.path.length), since: draft.now }
-          : each,
-      );
-    },
+    change: (draft) => moveTo(draft, from.key, from.path, lands),
+    ...(shared(lands) &&
+      !shared(from.path) && {
+        note: 'A folder that’s moved on the same drive can keep the permissions of the place it came from. One that’s copied in takes on those of its new place.',
+      }),
   };
 }

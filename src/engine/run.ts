@@ -89,7 +89,8 @@ export type Reply =
   | { is: 'shown'; fresh: string[] }
   | { is: 'held' } // typed something that changes things before naming the cause
   | { is: 'marked'; backed: boolean }
-  | { is: 'no-evidence'; try?: string; against?: string } // a check to try, or a note that disagrees
+  // a check to try, a note that disagrees, or one that shows it failing because of another step
+  | { is: 'no-evidence'; try?: string; against?: string; result?: string }
   | { is: 'no-proof' }
   | { is: 'thin'; doubt: string; try?: string } // what's still in doubt, and a check to try
   | { is: 'wrong'; says: string; facts: string[]; try?: string } // the notes that rule it out, or a check that would
@@ -97,11 +98,12 @@ export type Reply =
   | { is: 'locked' }
   // the ticket's own fix it turned out to be, or the one it's part of the way through
   | { is: 'fixed'; fresh: string[]; as?: string; half?: string }
-  | { is: 'undone' }
+  | { is: 'undone'; forGood?: true }
   | { is: 'hinted'; level: Level; says: string }
   | { is: 'showing' }
   | { is: 'not-proven' }
-  | { is: 'harm'; fix: string }
+  | { is: 'harm'; entry: number } // a change that has to go first, by its place in the log
+  | { is: 'half'; fix: string } // it works, and the rest of this fix is still to do
   | { is: 'closed' }
   | { is: 'compared' };
 
@@ -189,7 +191,7 @@ function turn(ticket: Ticket, run: Run, event: Event): Run {
     case 'fix':
       return fix(ticket, run, event);
     case 'undo':
-      return undo(run, event);
+      return undo(ticket, run, event);
     case 'hint': {
       const next = hint(ticket, run);
       return add({ ...run, hint: next }, event, {
@@ -282,7 +284,7 @@ function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
       : without(run.fixes, undone).fixes;
   const as = undone < 0 ? fixes.at(-1)?.fix : undefined;
   const changed = { ...run, world: done.world, fixes };
-  const half = as ? undefined : begun(ticket, changed)?.id;
+  const half = as ? undefined : begun(ticket, changed, true)?.id;
   const reply: Reply = { is: 'fixed', fresh, ...(as && { as }), ...(half && { half }) };
   const next = add(changed, event, reply, shown);
   return note({ ...next, changedAt: next.log.length }, fresh);
@@ -300,6 +302,8 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
     .filter((each) => each.shows?.step === step.id);
   const backed = says.some((each) => each.shows?.state === event.as);
   if (!backed && (run.round !== 'solo' || isGuided(run))) {
+    const result = event.as === 'broken' && failing(ticket, run, step.id);
+    if (result) return add(run, event, { is: 'no-evidence', result });
     const against = says[0]?.id;
     const settles = settling(ticket, run, step.checks);
     return add(run, event, {
@@ -309,6 +313,11 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
   }
   const marks = { ...run.marks, [step.id]: event.as };
   return add({ ...run, marks }, event, { is: 'marked', backed });
+}
+
+/** A note that shows a step failing, though another one is what's broken. */
+export function failing(ticket: Ticket, run: Run, step: string): string | undefined {
+  return known(run).find((id) => fact(ticket, id).fails === step);
 }
 
 /** A check that would settle one of these steps, if it hasn't been run yet. */
@@ -395,7 +404,9 @@ export function stillNeeds(ticket: Ticket, run: Run, proof: string[]): string[] 
 function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
   const chosen = ticket.fixes.find((each) => each.id === event.fix);
   if (!chosen) return run;
-  if (!chosen.again && run.fixes.some((each) => each.fix === chosen.id)) return run;
+  // One that did nothing can be tried again, once whatever was in its way is gone.
+  const placed = run.fixes.some((each) => each.fix === chosen.id && !idle(run, each));
+  if (placed && !chosen.again) return run;
   if (!run.named) return add(run, event, { is: 'locked' });
 
   let world = run.world;
@@ -418,11 +429,12 @@ function fix(ticket: Ticket, run: Run, event: Of<'fix'>): Run {
   return note({ ...next, changedAt: next.log.length, fixes: [...run.fixes, change] }, fresh);
 }
 
-function undo(run: Run, event: Of<'undo'>): Run {
+function undo(ticket: Ticket, run: Run, event: Of<'undo'>): Run {
   const at = run.fixes.findIndex((each) => each.entry === event.entry);
   if (at < 0) return run;
   const { world, fixes } = without(run.fixes, at);
-  const next = add({ ...run, world }, event, { is: 'undone' });
+  const { forGood } = ticket.fixes.find(({ id }) => id === run.fixes[at]?.fix) ?? {};
+  const next = add({ ...run, world }, event, { is: 'undone', ...(forGood && { forGood }) });
   return { ...next, changedAt: next.log.length, fixes };
 }
 
@@ -439,10 +451,14 @@ function without(fixes: Applied[], at: number): { world: World; fixes: Applied[]
 
 function close(ticket: Ticket, run: Run, event: Of<'close'>): Run {
   if (!run.named) return add(run, event, { is: 'locked' });
-  const harmful = harm(ticket, run);
-  if (harmful) return add(run, event, { is: 'harm', fix: harmful });
+  const harmful = unwanted(ticket, run);
+  if (harmful) return add(run, event, { is: 'harm', entry: harmful.entry });
   if (goals(ticket, run).some((state) => state !== 'passing')) {
     return add(run, event, { is: 'not-proven' });
+  }
+  const part = begun(ticket, run)?.id;
+  if (part && causeOf(ticket, run.cause).solvedBy.some((solution) => solution.includes(part))) {
+    return add(run, event, { is: 'half', fix: part });
   }
   return { ...add(run, event, { is: 'closed' }), closed: true, stage: 'write' };
 }
@@ -469,19 +485,32 @@ function recognise(ticket: Ticket, fixes: Applied[], world: World): Applied[] {
   return fixes;
 }
 
-/** The fix that what's been typed so far is part of the way through, if it's one of the ticket's. */
-export function begun(ticket: Ticket, run: Run): Fix | undefined {
-  const own = run.fixes.findLastIndex((each) => each.fix);
-  const from = run.fixes[own + 1]?.before;
-  if (!from || same(from, run.world)) return undefined;
-  return ticket.fixes.find(({ id, actions, half }) => {
-    if (!half || run.fixes.some((each) => each.fix === id)) return false;
-    let world = from;
-    return actions.slice(0, -1).some((action) => {
-      world = perform(world, action).world;
-      return same(world, run.world);
-    });
-  });
+/**
+ * The fix that something typed is part of the way through, if it's one of the ticket's. Other fixes
+ * can have followed it, so this looks at each stretch of typing. `latest` asks about the last one.
+ */
+export function begun(ticket: Ticket, run: Run, latest = false): Fix | undefined {
+  const { fixes } = run;
+  for (let end = fixes.length; end > 0; ) {
+    let first = end;
+    while (first > 0 && !fixes[first - 1]?.fix) first--;
+    const from = fixes[first]?.before;
+    const to = fixes[end]?.before ?? run.world;
+    if (first < end && from && !same(from, to)) {
+      const match = ticket.fixes.find(({ id, actions, half }) => {
+        if (!half || fixes.some((each) => each.fix === id)) return false;
+        let world = from;
+        return actions.slice(0, -1).some((action) => {
+          world = perform(world, action).world;
+          return same(world, to);
+        });
+      });
+      if (match) return match;
+    }
+    if (latest) return undefined;
+    end = first - 1;
+  }
+  return undefined;
 }
 
 function show(ticket: Ticket, run: Run, action: Action, done: ReturnType<typeof perform>): Shown {
@@ -577,17 +606,53 @@ export function goals(ticket: Ticket, run: Run): GoalState[] {
   });
 }
 
-/** A fix that's in place and shouldn't be, if there is one. */
-export function harm(ticket: Ticket, run: Run): string | undefined {
-  return run.fixes
-    .map((each) => ticket.fixes.find(({ id }) => id === each.fix))
-    .find((each) => each?.harm)?.id;
+/**
+ * A change that's in place and has to go before the ticket can close, and why: one that does harm
+ * whatever the cause, or one that did harm this time and helped nobody.
+ */
+export function unwanted(ticket: Ticket, run: Run) {
+  const { notYet = [] } = causeOf(ticket, run.cause);
+  for (const change of run.fixes) {
+    if (idle(run, change)) continue;
+    const fix = meant(ticket, change);
+    const says =
+      (change.fix && fix?.harm) || notYet.find((each) => each.undo && each.after === fix?.id)?.says;
+    if (says) return { entry: change.entry, says, ...(change.fix && { fix: change.fix }) };
+  }
+  return undefined;
+}
+
+/** The ticket's own fix that a change is, or that something typed does the first part of. */
+function meant(ticket: Ticket, { fix, actions, before }: Applied): Fix | undefined {
+  if (fix) return ticket.fixes.find(({ id }) => id === fix);
+  const [typed] = actions;
+  const after = typed && perform(before, typed).world;
+  if (!after || same(after, before)) return undefined;
+  return ticket.fixes.find(({ actions: [first] }) => {
+    return !!first && same(perform(before, first).world, after);
+  });
 }
 
 /** True once every goal passes, with nothing in place that only hides the fault. */
 export function proven(ticket: Ticket, run: Run): boolean {
   const passing = goals(ticket, run).every((state) => state === 'passing');
-  return !!run.named && passing && !harm(ticket, run);
+  return !!run.named && passing && !unwanted(ticket, run);
+}
+
+/** True when a world passes every goal, whether or not anyone has looked. */
+export function passes(ticket: Ticket, world: World): boolean {
+  return ticket.goal.every(({ action, expect }) =>
+    perform(world, action).observed.some((seen) => matches(expect, seen)),
+  );
+}
+
+/** The world after each entry in the log. */
+export function worlds(ticket: Ticket, run: Run): World[] {
+  let now = start(ticket, run.cause, run.round, run.again);
+  return run.log.map(({ event }) => {
+    now = play(ticket, now, event);
+    return now.world;
+  });
 }
 
 /** What the chain shows for a step. Everything is live once the fix is proven. */
@@ -607,7 +672,13 @@ export function stepState(ticket: Ticket, run: Run, step: string): StepState | '
 /** True when a change that's in place left everything as it was, such as a command that failed. */
 export function idle(run: Run, change: Applied): boolean {
   const next = run.fixes[run.fixes.indexOf(change) + 1];
-  return same(change.before, next?.before ?? run.world);
+  return same(unlogged(change.before), unlogged(next?.before ?? run.world));
+}
+
+/** A world without its log of services started. One that stopped again has only added a line there. */
+function unlogged({ machines = {}, ...rest }: World) {
+  const each = Object.entries(machines).map(([key, { starts: _, ...machine }]) => [key, machine]);
+  return { ...rest, machines: Object.fromEntries(each) };
 }
 
 /** True when any help was used, which turns “Done alone” into “Done with help”. */

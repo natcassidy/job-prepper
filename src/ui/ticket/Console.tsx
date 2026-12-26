@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { fact } from '../../engine/learn';
-import type { Entry } from '../../engine/run';
+import { type Entry, idle } from '../../engine/run';
 import { complete } from '../../world/complete';
 import parts from '../parts/parts.module.css';
 import { Command } from './Command';
@@ -29,6 +29,8 @@ export function Console() {
   const here = typed.filter((each) => each.on === on && each.at >= from);
   const last = typed.at(-1);
   const newest = last && last.at === run.log.length - 1 && last.on === on ? last.entry : null;
+  const changed = run.fixes.at(-1);
+  const nothing = !!changed && changed.entry === last?.at && idle(run, changed);
   const machines = Object.entries(run.world.machines ?? {}).filter(([, each]) => !each.appliance);
   const host = run.world.machines?.[on]?.host;
 
@@ -150,8 +152,9 @@ export function Console() {
         )}
         {newest?.reply.is === 'fixed' && (
           <p>
-            That’s changed. To see whether it worked, use “Did it work?”{' '}
-            {run.stage === 'fix' ? 'higher up' : 'in Fix'}.
+            {nothing
+              ? 'It ran, and nothing is different now.'
+              : `That’s changed. To see whether it worked, use “Did it work?” ${run.stage === 'fix' ? 'higher up' : 'in Fix'}.`}
           </p>
         )}
       </div>

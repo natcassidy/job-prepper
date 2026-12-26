@@ -7,12 +7,12 @@ import { when } from '../powershell/format';
 export const commands: Command[] = [
   {
     name: 'Get-WinEvent',
-    summary: 'Read an event log, newest first. -ProviderName is the program that wrote it',
+    summary: 'Read a log, newest first. Programs write in Application, Windows itself in System',
     example: 'Get-WinEvent -LogName Application -MaxEvents 5 | Format-List TimeCreated, Message',
     source:
       'https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-winevent',
     params: [
-      { name: 'LogName', position: 0 },
+      { name: 'LogName', position: 0, values: ['Application', 'Security', 'System'] },
       { name: 'ProviderName' },
       { name: 'MaxEvents' },
       { name: 'FilterHashtable' },
@@ -25,7 +25,7 @@ export const commands: Command[] = [
       if (!log && !from) {
         return {
           text: '',
-          note: 'Say which log, with -LogName Application, or who wrote it, with -ProviderName.',
+          note: 'Say which log, with -LogName and Application or System, or who wrote it, with -ProviderName.',
         };
       }
       const wanted = (value: string, asked: string | undefined) =>

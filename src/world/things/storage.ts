@@ -1,4 +1,4 @@
-import type { Amount, Machine, Row, World } from '../../engine/contract';
+import type { Amount, FileSet, Machine, World } from '../../engine/contract';
 import { when } from '../powershell/format';
 import {
   allFolders,
@@ -11,6 +11,8 @@ import {
   inside,
   isAt,
   last,
+  missingFrom,
+  moveTo,
   newest,
   noRoom,
   overLimit,
@@ -30,8 +32,8 @@ import type { Look, Thing } from '../thing';
  * 'lms01/folder permissions', 'lms01/folder sizes', 'lms01/folder limits', 'lms01/backup log',
  * 'caller/shared drive', 'caller/open folder', 'caller/recycle bin', 'files01/previous versions'
  * and 'files01/backup history'.
- * Changes: 'lms01/upload settings', 'lms01/log clean-up', 'nas01/power', and 'files01/copies',
- * which puts a folder back.
+ * Changes: 'lms01/upload settings', 'lms01/log clean-up', 'nas01/power', 'files01/copies', which
+ * gets a folder out of a copy, 'files01/found', which moves one back, and 'caller/told'.
  */
 export const thing: Thing = {
   look: (world, at) => {
@@ -157,7 +159,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
         rows: [
           ...tops.map(({ path, gb }) => line(path, gb, dates(machine, path))),
           line('Everything else', rest),
-          line('Free', left),
+          { name: 'Free', says: inGB(left) },
         ],
       },
       observed: [
@@ -198,14 +200,19 @@ const looks: Record<string, (at: At) => Look | undefined> = {
           detail: !here
             ? 'Finished'
             : `nas01 didn’t answer, so it’s kept on this server${
-                gb < siteSize(machine) - 0.1
+                gb <= siteSize(machine) - 0.1
                   ? '. Stopped: there is not enough space on the disk'
                   : ''
               }`,
         })),
       },
       observed: latest
-        ? [{ topic: 'backup.logged', on, to: latest.here ? 'here' : 'nas01', past: true }]
+        ? [
+            {
+              ...{ topic: 'backup.logged', on, to: latest.here ? 'here' : 'nas01', past: true },
+              whole: latest.gb > siteSize(machine) - 0.1,
+            },
+          ]
         : [],
     };
   },
@@ -218,9 +225,9 @@ const looks: Record<string, (at: At) => Look | undefined> = {
     const there = isAt(parent(lost), place.path) && names.includes(last(lost));
     return {
       show: {
-        as: 'document',
+        as: 'amounts',
         title: 'This PC > Courses (\\\\files01) (S:)',
-        rows: names.map((name): Row => [name, 'File folder']),
+        rows: names.map((name) => ({ name, detail: 'File folder' })),
       },
       observed: [
         { topic: 'share.opened', on, ok: true },
@@ -232,34 +239,32 @@ const looks: Record<string, (at: At) => Look | undefined> = {
   'open folder': ({ world, on }) => {
     const { lost = '' } = world;
     const place = follow(world, on, `S:\\${last(lost)}`);
-    const found = place && place !== 'no server' ? inside(world, place) : undefined;
-    const kept = Object.values(world.machines ?? {})
-      .flatMap(({ folders = [] }) => folders)
-      .find(({ path }) => isAt(path, lost));
+    if (!place || place === 'no server') return undefined;
+    const found = inside(world, place);
+    if (!found) {
+      return {
+        show: {
+          as: 'document',
+          title: `S:\\${last(lost)}`,
+          rows: [['Windows can’t find it', `S:\\${last(lost)} isn’t there`]],
+        },
+        observed: [{ topic: 'folder.opened', on, ok: false }],
+      };
+    }
+    // Work that isn't in the copy comes as a surprise, unless somebody said so first.
+    const copied = place.machine.folders?.find((each) => isAt(each.path, place.path))?.asOf;
+    const [old] = copied === world.told ? [] : missingFrom(place.machine, place.path);
     return {
       show: {
-        as: 'document',
+        as: 'amounts',
         title: `S:\\${last(lost)}`,
-        rows: found
-          ? [
-              ...found.folders.map(({ name }): Row => [name, 'File folder']),
-              ...found.files.map(
-                ({ name, changed }): Row => [
-                  name,
-                  `Changed ${when(changed).replace(/:\d\d /, ' ')}`,
-                ],
-              ),
-            ]
-          : [['Windows can’t find it', `S:\\${last(lost)} isn’t there`]],
+        ...(old && { about: `“That’s an old ${old}. Where’s the one I saved last?”` }),
+        rows: [
+          ...found.folders.map(({ name }) => ({ name, detail: 'File folder' })),
+          ...found.files.map(asFile),
+        ],
       },
-      observed: [
-        {
-          topic: 'folder.opened',
-          on,
-          ok: !!found,
-          ...(kept?.asOf && { from: kept.asOf }),
-        },
-      ],
+      observed: [{ topic: 'folder.opened', on, ok: true, surprised: !!old }],
     };
   },
 
@@ -280,7 +285,7 @@ const looks: Record<string, (at: At) => Look | undefined> = {
     return {
       show: {
         as: 'amounts',
-        title: `${machine.label}: D:\\Courses, Previous Versions`,
+        title: `${machine.label}: \\\\files01\\Courses, Previous Versions`,
         about: `Windows keeps a copy at seven and at noon on weekdays, until it runs out of room for them. The oldest goes first.`,
         rows: taken.map((at) => ({
           name: day(at),
@@ -308,16 +313,15 @@ const looks: Record<string, (at: At) => Look | undefined> = {
       show: {
         as: 'amounts',
         title: `${machine.label}: backups on nas01`,
-        about: task?.on
-          ? `The job “${name}” runs next at ${clock(task.at)} tonight.`
-          : `The job “${name}” is switched off. It won’t run again until someone switches it on.`,
-        rows: [
-          { name: 'Today', says: day(world.now).split(',').slice(0, 2).join(',') },
-          ...kept.slice(0, 5).map((at) => ({
-            name: day(at),
-            says: `${last(lost)}: ${has(at) ? 'in it' : 'not in it'}`,
-          })),
-        ],
+        about: `Today is ${day(world.now).split(',')[0]}. The job “${name}” ${
+          task?.on
+            ? `runs next at ${clock(task.at)} tonight.`
+            : 'is switched off. It won’t run again until someone switches it on.'
+        }`,
+        rows: kept.slice(0, 5).map((at) => ({
+          name: day(at),
+          says: `${last(lost)}: ${has(at) ? 'in it' : 'not in it'}`,
+        })),
       },
       observed: [
         ...(newestWith
@@ -390,17 +394,78 @@ const sets: Record<string, (at: At) => Look | undefined> = {
   'copies snapshot': (at) => takeOut(at, 'snapshot'),
   'copies backup': (at) => takeOut(at, 'backup'),
 
+  // Back to its own place, from wherever on the drive it's turned up.
+  'found place': ({ world, on, machine }) => {
+    const { lost = '' } = world;
+    const strays = (machine.folders ?? []).filter(
+      ({ path }) => last(path) === last(lost) && within(path, parent(lost)) && !isAt(path, lost),
+    );
+    const home = (machine.folders ?? []).some((each) => within(each.path, lost));
+    const [stray] = home ? [] : strays;
+    return {
+      says: {
+        where: `${machine.label}, File Explorer`,
+        does: stray
+          ? `move “${stray.path}” to ${parent(lost)}`
+          : `move “${last(lost)}” to ${parent(lost)}`,
+      },
+      show: {
+        as: 'document',
+        title: `${machine.label}: ${parent(lost)}`,
+        rows: [
+          stray
+            ? [last(lost), `Moved here from ${parent(stray.path)}`]
+            : ['Nothing to move', `There’s no other “${last(lost)}” in ${parent(lost)}`],
+        ],
+      },
+      ...(stray && { change: (draft: World) => moveTo(draft, on, stray.path, lost) }),
+    };
+  },
+
+  'told copy': ({ world, machine }) => {
+    const { lost = '' } = world;
+    const [server] = Object.values(world.machines ?? {}).filter(({ shares }) => shares?.Courses);
+    const out = server?.folders?.find((each) => last(each.path) === last(lost) && each.asOf);
+    const who = machine.label.replace(/’s .*/, '');
+    const words = out?.asOf
+      ? `“The copy is from ${day(out.asOf)}. Anything saved after that isn’t in it.”`
+      : undefined;
+    return {
+      says: {
+        where: `To ${who}`,
+        does: words ? `say: ${words}` : 'say how old the copy is, once there is one',
+      },
+      show: {
+        as: 'document',
+        title: `A word with ${who}`,
+        rows: words
+          ? [
+              ['You', words],
+              [who, '“Good to know. I’ll look at what I did since.”'],
+            ]
+          : [['Nothing to say yet', 'Nobody has taken a copy out, so there’s no date to give']],
+      },
+      ...(out?.asOf && {
+        change: (draft: World) => {
+          draft.told = out.asOf as string;
+        },
+      }),
+    };
+  },
+
   'copies everything': ({ world, on, machine }) => {
     const [newestCopy = ''] = machine.snapshots ?? [];
     return {
       says: {
-        where: `${machine.label}, D:\\Courses: Properties > Previous Versions`,
-        does: `Restore all of D:\\Courses from ${day(newestCopy)}`,
+        where: `${machine.label}, \\\\files01\\Courses: Properties > Previous Versions`,
+        does: `Restore everything, as it was at ${day(newestCopy)}`,
       },
       show: {
         as: 'document',
         title: 'D:\\Courses',
-        rows: [['Restored', `Every file is as it was at ${day(newestCopy)}`]],
+        rows: [
+          ['Restored', `Every file that was in the snapshot is as it was at ${day(newestCopy)}`],
+        ],
       },
       change: (draft) => {
         const server = draft.machines?.[on];
@@ -413,13 +478,18 @@ const sets: Record<string, (at: At) => Look | undefined> = {
   },
 };
 
+const asFile = ({ name, changed }: FileSet): Amount => ({
+  name,
+  detail: `Changed ${when(changed).replace(/:\d\d /, ' ')}`,
+});
+
 /** Copies the lost folder out of the newest copy that has it, into a folder nobody else sees. */
 function takeOut({ world, on, machine, which: to }: At, kept: 'snapshot' | 'backup'): Look {
   const { lost = '' } = world;
   const at = copyOf(world, on, lost, kept);
   const where =
     kept === 'snapshot'
-      ? `${machine.label}, D:\\Courses: Properties > Previous Versions`
+      ? `${machine.label}, \\\\files01\\Courses: Properties > Previous Versions`
       : `\\\\nas01\\backups\\${on}`;
   const called = kept === 'snapshot' ? 'snapshot' : 'backup';
   return {
@@ -429,15 +499,18 @@ function takeOut({ world, on, machine, which: to }: At, kept: 'snapshot' | 'back
         ? `copy “${last(lost)}” from ${day(at)} to ${to}`
         : `copy “${last(lost)}” from the newest ${called} that has it to ${to}`,
     },
-    show: {
-      as: 'document',
-      title: at ? `${to}\\${last(lost)}` : where,
-      rows: at
-        ? (foldersAt(machine, lost, at)[0]?.files ?? []).map(
-            ({ name, changed }): Row => [name, `Changed ${when(changed).replace(/:\d\d /, ' ')}`],
-          )
-        : [['Nothing to copy', `No ${called} has “${last(lost)}” in it`]],
-    },
+    show: at
+      ? {
+          as: 'amounts',
+          title: `${to}\\${last(lost)}`,
+          about: `Nobody else sees this folder. It’s how things were on ${day(at)}.`,
+          rows: (foldersAt(machine, lost, at)[0]?.files ?? []).map(asFile),
+        }
+      : {
+          as: 'document',
+          title: where,
+          rows: [['Nothing to copy', `No ${called} has “${last(lost)}” in it`]],
+        },
     ...(at && {
       change: (draft: World) => {
         const server = draft.machines?.[on];
@@ -446,7 +519,6 @@ function takeOut({ world, on, machine, which: to }: At, kept: 'snapshot' | 'back
           ...each,
           path: to + each.path.slice(parent(lost).length),
           since: draft.now,
-          asOf: at,
         }));
         server.folders = [
           ...(server.folders ?? []).filter((each) => !within(each.path, `${to}\\${last(lost)}`)),

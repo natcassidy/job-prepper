@@ -3,8 +3,8 @@ import { commandsOn } from './console';
 
 /**
  * What Tab offers for the last word of a line, as whole lines: command names, then parameters, then
- * folders one at a time. After help it's a command's name again. It never offers a site, an address or a machine. Those are for the learner
- * to work out.
+ * the few values that some of those take, or folders one at a time. After help it's a command's name
+ * again. It never offers a site, an address or a machine. Those are for the learner to work out.
  */
 export function complete(world: World, on: string, line: string): string[] {
   // A word with a space in it starts with a quote, and runs on past the space.
@@ -26,6 +26,10 @@ export function complete(world: World, on: string, line: string): string[] {
     [each.name, ...(each.aliases ?? [])].some((known) => known.toLowerCase() === name),
   );
   if (word.startsWith('-')) return offer((command?.params ?? []).map((param) => `-${param.name}`));
+  const [, after] = / -(\w+) $/.exec(start) ?? [];
+  const { values } =
+    command?.params?.find((param) => param.name.toLowerCase() === after?.toLowerCase()) ?? {};
+  if (values) return offer(values);
   if (!word) return [];
   if (command?.name === 'help') return offer(commands.map((each) => each.name));
   const { paths = [] } = command ?? {};

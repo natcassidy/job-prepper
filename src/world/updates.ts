@@ -14,6 +14,17 @@ export function inPlace(machine: Machine): Update[] {
   return (machine.updates ?? []).filter((each) => !each.unfinished);
 }
 
+const RollupFix = /RollupFix~.*~(26100\.\d+)/;
+
+/**
+ * The ones Windows lists. Each month's own update has every earlier one in it, so only the newest of
+ * those shows. When it comes off, the one before it is there again.
+ */
+export function listed(machine: Machine): Update[] {
+  const newest = inPlace(machine).find(({ pack }) => RollupFix.test(pack));
+  return (machine.updates ?? []).filter((each) => !RollupFix.test(each.pack) || each === newest);
+}
+
 /** The updates that go in or come off at the next restart. */
 export function waiting(machine: Machine): Update[] {
   return (machine.updates ?? []).filter((each) => each.unfinished || each.leaving);
@@ -31,7 +42,7 @@ export function finish(machine: Machine, now: string) {
 /** What Windows calls its own version, by the big update that's in place: 10.0.26100.59117. */
 export function build(machine: Machine): string {
   const found = inPlace(machine)
-    .map(({ pack }) => /RollupFix~.*~(26100\.\d+)/.exec(pack)?.[1])
+    .map(({ pack }) => RollupFix.exec(pack)?.[1])
     .find(Boolean);
   return `10.0.${found ?? '26100.1742'}`;
 }

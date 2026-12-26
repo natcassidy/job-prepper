@@ -45,10 +45,10 @@ export interface LoggedEvent {
   rows: Row[];
 }
 
-/** One line of a list where size or date is the point: a folder, a limit, a night's backup. */
+/** One line of a list: a folder, a limit, a night's backup, a file. */
 export interface Amount {
   name: string;
-  says: string; // '164 GB'
+  says?: string; // '164 GB', when that's what the list is for
   full?: number; // 0 to 1, drawn as a bar
   detail?: string; // 'Newest file: 2027-01-18'
 }
@@ -84,6 +84,7 @@ export interface World {
   units?: Record<string, { signIn: string[] }>; // where the domain files its computers, and who may sign in on the ones there
   room?: VideoRoom;
   lost?: string; // the folder someone's looking for, by its path on the file server
+  told?: string; // when the copy was made that they've been told about
 }
 
 export interface Machine {
@@ -358,6 +359,7 @@ export interface Fact {
   when?: Pattern[]; // learned when any of these is observed
   from?: string[]; // or worked out once all of these facts are known
   shows?: { step: string; state: StepState }; // what it says about a step
+  fails?: string; // a step that it shows failing, only because another one is broken
 }
 
 export interface Fix {
@@ -368,6 +370,8 @@ export interface Fix {
   undo: string; // how to back out
   half?: string; // what's still wrong when only the first of its commands have been typed
   again?: true; // it can be done more than once, such as a restart
+  next?: string; // the fix that has to follow before there's anything to see
+  forGood?: true; // at work there'd be no way back
   harm?: string; // set when a careful analyst wouldn't do this, and says why
 }
 
@@ -408,7 +412,8 @@ export interface Cause {
   doubts: Record<string, string>; // for each fact in those sets, what's still in doubt without it
   notThese: Record<string, RuledOut>; // why each other cause doesn't fit
   solvedBy: string[][]; // fix ids. Any one complete list solves it.
-  notYet?: { after: string; says: string }[]; // shown when a goal still fails with this fix in place
+  // Shown when a goal still fails with this fix in place. `undo` is for one that did harm here.
+  notYet?: { after: string; says: string; undo?: true }[];
   writeUp: { cause: string; fix: string; prevent: string; mention: string[] };
 }
 

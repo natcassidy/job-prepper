@@ -7,12 +7,13 @@ import {
   checked,
   checkOf,
   goals,
-  harm,
+  idle,
   known,
   type Level,
   type Run,
   stepOf,
   stillNeeds,
+  unwanted,
 } from './run';
 
 /** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
@@ -55,14 +56,16 @@ function beforeNaming(ticket: Ticket, run: Run): Next {
 }
 
 function afterNaming(ticket: Ticket, run: Run): Next {
-  const harmful = harm(ticket, run);
-  const bad = harmful && run.fixes.find((each) => each.fix === harmful);
-  if (bad) return { move: 'undo', entry: bad.entry, fix: harmful };
+  const bad = unwanted(ticket, run);
+  if (bad) return { move: 'undo', entry: bad.entry, ...(bad.fix && { fix: bad.fix }) };
 
   const states = goals(ticket, run);
   if (states.every((state) => state === 'passing')) return { move: 'close' };
 
-  const inPlace = run.fixes.map((each) => each.fix);
+  const inPlace = run.fixes.filter((each) => !idle(run, each)).map((each) => each.fix);
+  const follows = ticket.fixes.find(({ id }) => id === inPlace.at(-1))?.next;
+  if (follows) return { move: 'fix', fix: follows };
+
   const notRun = states.indexOf('not run');
   const failing = states.includes('failing');
   if (inPlace.length > 0 && notRun >= 0 && !failing) return { move: 'prove', goal: notRun };
@@ -171,8 +174,8 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
       const fix = ticket.fixes.find(({ id }) => id === move.fix);
       return [
         'Something you changed shouldn’t stay that way.',
-        fix?.harm ?? 'One of your changes isn’t part of the answer.',
-        fix ? `Undo “${fix.label}”.` : 'Undo your last change.',
+        unwanted(ticket, run)?.says ?? 'One of your changes isn’t part of the answer.',
+        fix ? `Undo “${fix.label}”.` : 'Undo what you typed.',
       ];
     }
     case 'prove': {

@@ -35,14 +35,17 @@ export const commands: Command[] = [
             DriveType: 'Fixed',
             HealthStatus: 'Healthy',
             OperationalStatus: 'OK',
-            SizeRemaining: size(free(machine, letter)),
-            Size: size(machine.drives?.[letter]?.size ?? 0),
+            // Bytes, as Format-List prints them. Only the usual table rounds them.
+            SizeRemaining: bytes(free(machine, letter)),
+            Size: bytes(machine.drives?.[letter]?.size ?? 0),
+            left: size(free(machine, letter)),
+            whole: size(machine.drives?.[letter]?.size ?? 0),
           })),
           layout: [
             ...['DriveLetter', 'FriendlyName', 'FileSystemType', 'DriveType', 'HealthStatus'],
             'OperationalStatus',
-            { head: 'SizeRemaining', right: true },
-            { head: 'Size', width: 9, right: true },
+            { head: 'SizeRemaining', from: 'left', right: true },
+            { head: 'Size', from: 'whole', width: 9, right: true },
           ],
         },
         observed: found.map((letter) => ({
@@ -243,6 +246,8 @@ export const commands: Command[] = [
     };
   }),
 ];
+
+const bytes = (gb: number) => String(Math.round(gb * GB));
 
 /** Sizes as Get-Volume writes them. */
 function size(gb: number): string {

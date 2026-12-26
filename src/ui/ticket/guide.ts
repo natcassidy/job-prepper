@@ -1,7 +1,18 @@
 import type { Ticket } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import type { Next } from '../../engine/moves';
-import { asked, checkOf, known, type Run, ran, type Stage, stepOf } from '../../engine/run';
+import {
+  asked,
+  causeOf,
+  checkOf,
+  goals,
+  known,
+  type Run,
+  ran,
+  type Stage,
+  stepOf,
+  unwanted,
+} from '../../engine/run';
 
 export interface Guide {
   does: string; // the move, in a few words
@@ -91,20 +102,24 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
             go: { label: 'Name the cause', stage: 'fix' },
           };
     case 'fix': {
+      const last = run.fixes.at(-1)?.fix;
+      const soFar = causeOf(ticket, run.cause).notYet?.find(({ after }) => after === last)?.says;
       const does = `${lower(ticket.fixes.find(({ id }) => id === next.fix)?.label ?? '')}.`;
       return {
         does,
-        says: run.fixes.length
-          ? 'It still fails. That wasn’t it, or it wasn’t all of it.'
-          : 'Change what you found, and nothing else.',
+        says: !run.fixes.length
+          ? 'Change what you found, and nothing else.'
+          : goals(ticket, run).includes('failing')
+            ? 'It still fails. That wasn’t it, or it wasn’t all of it.'
+            : `That was the first part. ${soFar ?? ''}`.trim(),
         ...toFix,
       };
     }
     case 'undo': {
-      const harm = ticket.fixes.find(({ id }) => id === next.fix)?.harm;
+      const { forGood } = ticket.fixes.find(({ id }) => id === next.fix) ?? {};
       return {
-        does: 'undo that change.',
-        says: harm ?? 'It isn’t part of the answer.',
+        does: forGood ? 'go back to before that change.' : 'undo that change.',
+        says: unwanted(ticket, run)?.says ?? 'It isn’t part of the answer.',
         ...toFix,
       };
     }

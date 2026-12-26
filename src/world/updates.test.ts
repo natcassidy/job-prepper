@@ -79,6 +79,15 @@ describe('a restart', () => {
     expect(status(after)).toBe('Running');
   });
 
+  it('leaves the update from the month before in its place', () => {
+    const before = broken('update-breaks-it');
+    expect(text(before, 'Get-HotFix')).not.toContain('KB5989902');
+    const command =
+      'DISM /Online /Remove-Package /PackageName:Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.59117.1.8 /NoRestart';
+    const after = typed(typed(before, command).world, 'Restart-Computer').world;
+    expect(text(after, 'Get-HotFix')).toContain('KB5989902');
+  });
+
   it('isn’t started by DISM behind anyone’s back', () => {
     const command =
       'DISM /Online /Remove-Package /PackageName:Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.59117.1.8';
@@ -89,10 +98,26 @@ describe('a restart', () => {
 });
 
 describe('a service’s own account', () => {
+  it('shows up in a search for passwords that have expired', () => {
+    const search = 'Search-ADAccount -PasswordExpired | Format-Table Name';
+    expect(text(broken('account-expired'), search, 'dc01')).toContain('ttendance');
+    expect(text(broken(), search, 'dc01')).toBe('');
+  });
+
+  it('doesn’t get a new password from a command that leaves it out', () => {
+    const { changed, note } = typed(
+      broken('account-expired'),
+      'Set-ADAccountPassword svc-attendance -Reset',
+      'dc01',
+    );
+    expect(changed).toBe(false);
+    expect(note).toContain('-NewPassword');
+  });
+
   it('needs the new password in both places', () => {
     const reset = typed(
       broken('account-expired'),
-      'Set-ADAccountPassword -Identity svc-attendance -Reset',
+      'Set-ADAccountPassword svc-attendance -Reset -NewPassword (Read-Host "New password" -AsSecureString)',
       'dc01',
     ).world;
     expect(wontStart(reset, 'app01', 'Attendance')).toBe('wrong password');

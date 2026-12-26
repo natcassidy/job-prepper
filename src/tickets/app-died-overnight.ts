@@ -21,10 +21,31 @@ const ACCOUNT = 'svc-attendance';
 const UPDATE = 'KB5990117';
 const LATE = 'KB5990118';
 const BEFORE = 'KB5989904';
+const NOVEMBER = 'KB5989902';
+
+const WINDOWS = 'for Microsoft server operating system version 24H2 for x64-based Systems';
+const DOTNET =
+  'for .NET Framework 3.5 and 4.8.1 for Microsoft server operating system version 24H2 for x64';
 
 const rollup = (build: string) =>
   `Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.${build}.1.8`;
 const december = rollup('59117');
+
+/** What both servers had before this week. A server without its updates isn't one to compare with. */
+const november = (day: string) => [
+  {
+    id: BEFORE,
+    title: `2026-11 Cumulative Update ${DOTNET}`,
+    at: `${day}T22:19:00`,
+    pack: 'Package_for_DotNetRollup_481~31bf3856ad364e35~amd64~~10.0.59904.2',
+  },
+  {
+    id: NOVEMBER,
+    title: `2026-11 Cumulative Update ${WINDOWS}`,
+    at: `${day}T22:18:00`,
+    pack: rollup('58902'),
+  },
+];
 
 const restartNeeded: Check['action'] = {
   do: 'run',
@@ -85,7 +106,7 @@ export const ticket: Ticket = {
       id: 'up',
       label: 'The server is on',
       term: 'Power and network',
-      about: 'The app lives on a server of its own, app01. It was restarted last night.',
+      about: `The app lives on a server of its own, app01, at ${LIVE}. It was restarted last night.`,
       checks: [
         {
           id: 'open-live',
@@ -261,7 +282,8 @@ export const ticket: Ticket = {
       note: 'Attendance doesn’t answer',
       means: 'The browser found the server’s address, and nothing answered there.',
       highlight: 'took too long to respond',
-      when: [{ topic: 'site.opened', on: 'caller', site: SITE, ok: false }],
+      when: [{ topic: 'site.opened', site: SITE, ok: false }],
+      fails: 'answers',
     },
     {
       id: 'page-up',
@@ -378,6 +400,7 @@ export const ticket: Ticket = {
       highlight: 'RebootPending',
       when: [{ topic: 'service.failed', on: 'app01', why: 'waiting' }],
       shows: { step: 'updates', state: 'broken' },
+      fails: 'starts',
     },
     {
       id: 'refused',
@@ -387,6 +410,7 @@ export const ticket: Ticket = {
       highlight: ['The password for this account has expired.', 'logon failure'],
       when: [{ topic: 'service.failed', on: 'app01', why: 'expired' }],
       shows: { step: 'account', state: 'broken' },
+      fails: 'starts',
     },
     {
       id: 'mismatch',
@@ -400,7 +424,7 @@ export const ticket: Ticket = {
       id: 'ran-after',
       note: 'At 22:32, with the update in place, the app started normally',
       means: 'So it can run with that update. Whatever stopped it came later in the night.',
-      highlight: 'has started',
+      highlight: '10:32:10 PM',
       when: [{ topic: 'service.ran', on: 'app01', name: APP, with: UPDATE }],
     },
     {
@@ -409,19 +433,20 @@ export const ticket: Ticket = {
       means:
         'It’s the same app, with the same account. So look for what’s different between the two.',
       highlight: 'The page opens',
-      when: [{ topic: 'site.opened', on: 'caller', site: TEST_SITE, ok: true }],
+      when: [{ topic: 'site.opened', site: TEST_SITE, ok: true }],
     },
     {
       id: 'test-down',
       note: 'Attendance on the test server is down as well',
       means: 'So don’t look for what’s special about the live server. Look for what the two share.',
       highlight: 'took too long to respond',
-      when: [{ topic: 'site.opened', on: 'caller', site: TEST_SITE, ok: false }],
+      when: [{ topic: 'site.opened', site: TEST_SITE, ok: false }],
     },
     {
       id: 'differs-by-update',
       note: 'The server without the update is fine, and the one with it isn’t',
-      means: 'Everything else about them is the same. Now the timing is more than a coincidence.',
+      means:
+        'They have the same app, the same account and the same updates from November. Now the timing is more than a coincidence.',
       from: ['only-live', 'test-fine'],
     },
     {
@@ -446,7 +471,7 @@ export const ticket: Ticket = {
       id: 'start-it',
       label: 'Start the app again',
       actions: [{ do: 'run', on: 'app01', command: `Start-Service ${APP}` }],
-      risk: 'None to speak of. It’s stopped already. But Windows tried the same thing at four this morning.',
+      risk: 'Nothing: it’s stopped already. But Windows tried the same thing at four this morning.',
       undo: 'Stop it with Stop-Service.',
     },
     {
@@ -462,26 +487,33 @@ export const ticket: Ticket = {
       ],
       risk: 'The server goes without December’s security fixes until there’s an answer. It’s one update on one server, and it’s written down. It comes off at the next restart.',
       undo: 'Install the update again.',
-      half: 'It’s set to come off. But nobody has told the patch list, so it would be back next Tuesday.',
+      half: 'It’s set to come off. But nobody has told the patch list, so it would be back the next time updates go on.',
+      next: 'restart',
     },
     {
       id: 'restart',
       label: 'Agree on a time with Marcus, and restart the live server',
       actions: [{ do: 'run', on: 'app01', command: 'Restart-Computer' }],
       risk: 'Everything on that server is away for a few minutes. Attendance is down already, and Marcus knows.',
-      undo: 'You can’t, and nothing here needs it undone.',
+      undo: 'You can’t. It’s done as soon as it starts.',
       again: true,
+      forGood: true,
     },
     {
       id: 'new-password',
       label: 'Give the app’s account a new password: in the domain, and on both servers',
       actions: [
-        { do: 'run', on: 'dc01', command: `Set-ADAccountPassword -Identity ${ACCOUNT} -Reset` },
+        {
+          do: 'run',
+          on: 'dc01',
+          command: `Set-ADAccountPassword -Identity ${ACCOUNT} -Reset -NewPassword (Read-Host "New password" -AsSecureString)`,
+        },
         { do: 'set', thing: 'app01/service', control: 'password', to: 'the new password' },
         { do: 'set', thing: 'app02/service', control: 'password', to: 'the new password' },
       ],
       risk: 'Whatever else uses this account stops at its next sign-in, until it has the new one too. Here that’s only these two servers. Keep the password in the team’s password safe.',
       undo: 'You can’t go back to the old one. Set another, in all three places.',
+      forGood: true,
       half: 'The domain has a new password. The service still uses the old one, on both servers.',
     },
     {
@@ -496,9 +528,9 @@ export const ticket: Ticket = {
       id: 'never-update',
       label: 'Turn updates off on both servers, so this never happens again',
       actions: [{ do: 'set', thing: 'patch list', control: 'updates', to: 'off' }],
-      risk: 'Nothing gets better this morning, and from now on it gets worse every month.',
+      risk: 'Attendance stays down this morning. And every hole that’s found in Windows from now on stays open on these two.',
       undo: 'Turn them on again, and catch up.',
-      harm: 'Servers without updates are how most break-ins start. The answer to a bad update is to try it on the test server first.',
+      harm: 'Break-ins often come through a hole that an update had already closed. The answer to a bad update is to try it on the test server first.',
     },
   ],
 
@@ -523,16 +555,11 @@ export const ticket: Ticket = {
         updates: [
           {
             id: UPDATE,
-            title: '2026-12 Cumulative Update for Windows Server 2025 for x64-based Systems',
+            title: `2026-12 Cumulative Update ${WINDOWS}`,
             at: '2026-12-08T22:31:40',
             pack: december,
           },
-          {
-            id: BEFORE,
-            title: '2026-11 Cumulative Update for .NET Framework for Windows Server 2025 for x64',
-            at: '2026-11-10T22:19:00',
-            pack: 'Package_for_DotNetRollup_481~31bf3856ad364e35~amd64~~10.0.59904.2',
-          },
+          ...november('2026-11-10'),
         ],
         starts: [
           nightly('2026-12-09', { with: UPDATE }),
@@ -550,14 +577,7 @@ export const ticket: Ticket = {
         services: { [APP]: 'Running' },
         runsAs: { [APP]: { who: ACCOUNT, since: '2026-10-13T10:05' } },
         restarted: '2026-11-12T22:20:11',
-        updates: [
-          {
-            id: BEFORE,
-            title: '2026-11 Cumulative Update for .NET Framework for Windows Server 2025 for x64',
-            at: '2026-11-12T22:20:30',
-            pack: 'Package_for_DotNetRollup_481~31bf3856ad364e35~amd64~~10.0.59904.2',
-          },
-        ],
+        updates: november('2026-11-12'),
         starts: [nightly('2026-12-09'), nightly('2026-12-08'), nightly('2026-12-07')],
       },
       dc01: {
@@ -617,7 +637,7 @@ export const ticket: Ticket = {
     minutes: 25,
     tried: false,
     needs: [
-      'A Windows Server virtual machine that isn’t used for anything else, and that you may restart',
+      'A Windows Server virtual machine with Desktop Experience, which has the usual windows. Nothing else should depend on it, because you’ll restart it',
       'An administrator account on it',
     ],
     setUp: [
@@ -677,9 +697,13 @@ export const ticket: Ticket = {
         ],
       },
       {
-        do: 'Take the feature off again, and restart.',
+        do: 'Restart, so that the feature is all the way in. Then ask again.',
+        type: ['Restart-Computer', `Test-Path "${PENDING}"`],
+        expect: 'False. The restart is all it was waiting for.',
+      },
+      {
+        do: 'Take the feature off, and restart once more.',
         type: ['Uninstall-WindowsFeature Containers', 'Restart-Computer'],
-        expect: 'When it’s back, Test-Path says False.',
       },
     ],
   },
@@ -733,6 +757,8 @@ export const ticket: Ticket = {
         { check: 'ping-live' },
         { mark: 'up', as: 'working' },
         { check: 'patch-list' },
+        { check: 'restart-needed' },
+        { mark: 'updates', as: 'working' },
         { check: 'app-log' },
         { mark: 'starts', as: 'broken' },
         { check: 'open-test' },
@@ -799,7 +825,7 @@ export const ticket: Ticket = {
         ]);
         server.updates?.unshift({
           id: LATE,
-          title: '2026-12 Cumulative Update for .NET Framework for Windows Server 2025 for x64',
+          title: `2026-12 Cumulative Update ${DOTNET}`,
           at: '2026-12-08T22:48:00',
           pack: 'Package_for_DotNetRollup_481~31bf3856ad364e35~amd64~~10.0.60118.1',
           unfinished: true,
@@ -842,7 +868,8 @@ export const ticket: Ticket = {
         },
         {
           after: 'remove-update',
-          says: 'Now two updates are waiting for a restart, and this one hadn’t done anything wrong. Undo that.',
+          says: 'The app started with this update in place, at 22:32. So it hadn’t done anything wrong, and without it the server is missing December’s security fixes.',
+          undo: true,
         },
       ],
       writeUp: {
@@ -924,7 +951,7 @@ export const ticket: Ticket = {
       notYet: [
         {
           after: 'start-it',
-          says: 'Windows refused to sign the app in again. Its password hasn’t changed.',
+          says: 'Windows refused to sign the app in again. Starting it once more doesn’t give it a password that works.',
         },
         {
           after: 'restart',
@@ -932,7 +959,8 @@ export const ticket: Ticket = {
         },
         {
           after: 'remove-update',
-          says: 'The test server never had that update, and it’s down as well. Undo that, and look at what they share.',
+          says: 'The test server never had that update, and it’s down as well. So the update hadn’t done anything wrong, and without it the server is missing December’s security fixes.',
+          undo: true,
         },
       ],
       writeUp: {

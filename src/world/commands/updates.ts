@@ -1,7 +1,7 @@
 import type { Update } from '../../engine/contract';
 import type { Command, Output } from '../command';
 import { when } from '../powershell/format';
-import { build, inPlace, waiting } from '../updates';
+import { build, listed, waiting } from '../updates';
 
 const learn = 'https://learn.microsoft.com/powershell/module/microsoft.powershell.management';
 const dism = 'https://learn.microsoft.com/windows-hardware/manufacture/desktop';
@@ -18,7 +18,7 @@ export const commands: Command[] = [
     errorId: 'Microsoft.PowerShell.Commands.GetHotFixCommand',
     run: ({ on, machine, get }) => {
       const id = get('Id')?.toLowerCase();
-      const found = inPlace(machine)
+      const found = listed(machine)
         .filter((each) => !id || each.id.toLowerCase() === id)
         .sort((a, b) => a.id.localeCompare(b.id));
       if (found.length === 0)
@@ -44,9 +44,7 @@ export const commands: Command[] = [
           saw: { topic: 'update.listed', on, id: each.id },
           in: ['HotFixID'],
         })),
-        ...(waiting(machine).length > 0 && {
-          note: 'An update that’s waiting for a restart isn’t always in this list yet.',
-        }),
+        note: 'This list doesn’t say whether an update is still waiting for a restart.',
       };
     },
   },
@@ -70,12 +68,12 @@ export const commands: Command[] = [
       }
       if (has('get-packages')) {
         return {
-          text: says(['Packages listing:', '', ...(machine.updates ?? []).flatMap(listed)]),
+          text: says(['Packages listing:', '', ...listed(machine).flatMap(described)]),
           observed: [
             { topic: 'restart.pending', on, pending: waiting(machine).length > 0, listed: true },
-            ...(machine.updates ?? []).map(({ id }) => ({ topic: 'update.listed', on, id })),
+            ...listed(machine).map(({ id }) => ({ topic: 'update.listed', on, id })),
           ],
-          note: 'A real server has a hundred or more. This console lists only the updates.',
+          note: 'A real server lists a hundred packages or more. This console has only the updates that are in use.',
         };
       }
       if (!has('remove-package')) {
@@ -123,7 +121,7 @@ export const commands: Command[] = [
   },
 ];
 
-function listed(each: Update): string[] {
+function described(each: Update): string[] {
   const state = each.leaving ? 'Uninstall' : each.unfinished ? 'Install' : '';
   return [
     `Package Identity : ${each.pack}`,

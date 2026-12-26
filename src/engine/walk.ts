@@ -1,7 +1,7 @@
 import { perform } from '../world/perform';
 import type { Action, Cause, Check, Ticket, World } from './contract';
 import { matches, teach } from './learn';
-import { broken, known, mostProof, play, type Run, same, start } from './run';
+import { broken, known, mostProof, passes, play, type Run, same, start } from './run';
 
 /**
  * The walkthrough check. It plays every cause of a ticket and reports what a learner would run
@@ -83,7 +83,8 @@ export function walkShape(ticket: Ticket): Problem[] {
       problems.push({ rule: 'shape', says: `${where} names a ${kind} that doesn’t exist: ${id}` });
     }
   };
-  for (const { id, from = [], shows } of ticket.facts) {
+  for (const { id, from = [], shows, fails } of ticket.facts) {
+    if (fails) exists('step', fails, id);
     for (const each of from) exists('fact', each, id);
     if (shows) exists('step', shows.step, id);
   }
@@ -101,8 +102,14 @@ export function walkShape(ticket: Ticket): Problem[] {
     ];
     for (const id of facts) exists('fact', id, cause.id);
     for (const id of cause.solvedBy.flat()) exists('fix', id, cause.id);
-    for (const { after } of cause.notYet ?? []) exists('fix', after, cause.id);
+    for (const { after, undo } of cause.notYet ?? []) {
+      exists('fix', after, cause.id);
+      if (undo && cause.solvedBy.flat().includes(after)) {
+        problems.push({ rule: 'shape', says: `${cause.id} is solved by ${after}, and undoes it` });
+      }
+    }
   }
+  for (const { id, next } of ticket.fixes) if (next) exists('fix', next, id);
   for (const way of ticket.clock?.ways ?? []) exists('check', way, 'the clock');
   const rounds = new Set(ticket.causes.map((cause) => cause.round));
   if (rounds.size < 3) {
@@ -136,7 +143,13 @@ function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
     }
   }
   const learnable = reachable(ticket, cause, world);
-  for (const { id, shows } of ticket.facts.filter((fact) => learnable.has(fact.id))) {
+  for (const { id, shows, fails } of ticket.facts.filter((fact) => learnable.has(fact.id))) {
+    if (fails === cause.breaks) {
+      report(
+        'calls',
+        `in ${cause.id}, ${id} says that ${fails} only fails because of another step`,
+      );
+    }
     if (!shows) continue;
     const truth = shows.step === cause.breaks ? 'broken' : 'working';
     if (shows.state !== truth) {
@@ -303,12 +316,6 @@ function playThrough(ticket: Ticket, cause: Cause, report: Report) {
   }
   for (const goal of ticket.goal) go({ do: 'act', action: goal.action });
   if (go({ do: 'close' }) !== 'closed') report('close', `${cause.id} can’t be closed`);
-}
-
-function passes(ticket: Ticket, world: World): boolean {
-  return ticket.goal.every(({ action, expect }) =>
-    perform(world, action).observed.some((seen) => matches(expect, seen)),
-  );
 }
 
 function combinations(ids: string[]): string[][] {

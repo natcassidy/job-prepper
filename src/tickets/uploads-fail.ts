@@ -140,8 +140,8 @@ export const ticket: Ticket = {
         {
           id: 'free',
           label: 'See how much room is left on the drive',
-          action: { do: 'run', on: 'lms01', command: 'Get-Volume -DriveLetter C' },
-          why: 'SizeRemaining is what’s left. It’s the quickest way to know whether to look for what’s filling the drive, or for something else.',
+          action: { do: 'run', on: 'lms01', command: 'Get-PSDrive C' },
+          why: 'Two numbers, used and free. It’s the quickest way to know whether to look for what’s filling the drive, or for something else.',
         },
         {
           id: 'sizes',
@@ -323,7 +323,7 @@ export const ticket: Ticket = {
       note: 'The drive has no room left',
       means:
         'Nothing on this server can save a file, whichever course it’s for. Next: what’s using all that space?',
-      highlight: ['0 B', '0.00', '0 GB'],
+      highlight: ['0.00', '0 B', '0 GB'],
       when: [{ topic: 'drive.read', on: 'lms01', letter: 'C', room: 'none' }],
       shows: { step: 'drive', state: 'broken' },
     },
@@ -370,6 +370,14 @@ export const ticket: Ticket = {
         'The job is meant to copy to nas01. When nas01 doesn’t answer it keeps the copy here instead, night after night, until the drive is full.',
       highlight: 'nas01 didn’t answer',
       when: [{ topic: 'backup.logged', on: 'lms01', to: 'here' }],
+    },
+    {
+      id: 'cut-short',
+      note: 'Last night’s backup stopped partway: 1.6 GB, where the others are 50',
+      means:
+        'So it isn’t a copy of anything you could restore. The newest good one is a day older, and there won’t be another until tonight’s works.',
+      highlight: 'Stopped',
+      when: [{ topic: 'backup.logged', on: 'lms01', whole: false }],
     },
     {
       id: 'storage-silent',
@@ -493,16 +501,18 @@ export const ticket: Ticket = {
           command: 'Remove-Item C:\\inetpub\\logs\\LogFiles\\* -Recurse',
         },
       ],
-      risk: 'They’re gone for good, today’s included.',
+      risk: 'They’re gone for good, and with them the answer to who used the site, and when.',
       undo: 'There’s no way back.',
-      harm: 'They’re the only record of who used the site and what went wrong. Moving the old ones makes the same room, and nobody has to be told later that they’re gone.',
+      forGood: true,
+      harm: 'They’re the record of who used the site, and when. Moving the old ones makes the same room, and nobody has to be told later that they’re gone.',
     },
     {
       id: 'delete-backups',
       label: 'Delete the backups on this drive',
       actions: [{ do: 'run', on: 'lms01', command: 'Remove-Item C:\\Backup\\* -Recurse' }],
-      risk: 'They’re gone for good.',
+      risk: 'They’re gone for good. Find out first how old the copies on nas01 are.',
       undo: 'There’s no way back.',
+      forGood: true,
       harm: 'They may be the only recent copies of everyone’s work. And nothing has changed for tonight’s backup, so it lands in the same place.',
     },
   ],
@@ -674,7 +684,7 @@ export const ticket: Ticket = {
     minutes: 25,
     tried: false,
     needs: [
-      'A Windows Server virtual machine that isn’t used for anything else, with 2 GB free on C:',
+      'A Windows Server virtual machine with Desktop Experience, which has the usual windows, and 2 GB free on C:. Nothing else should depend on it',
       'An administrator account on it',
     ],
     setUp: [
@@ -737,10 +747,10 @@ export const ticket: Ticket = {
     ],
     putItBack: [
       {
-        do: 'Remove the limit, and see that the first file goes in now.',
+        do: 'Remove the limit, and see that a file of the same size goes in now. It has a new name, in case the first try left an empty one behind.',
         type: [
           'Remove-FsrmQuota -Path C:\\Lab\\Uploads',
-          'fsutil file createnew C:\\Lab\\Uploads\\big.bin 150000000',
+          'fsutil file createnew C:\\Lab\\Uploads\\big2.bin 150000000',
         ],
       },
       {
@@ -858,7 +868,10 @@ export const ticket: Ticket = {
           facts: ['one-course'],
         },
         message,
-        size: { says: 'A page and a photo each. Never more than 5 MB.', facts: ['small-files'] },
+        size: {
+          says: 'Never more than 5 MB. It’s a page, and since Monday a photo of every weld.',
+          facts: ['small-files', 'photos'],
+        },
         when: {
           says: 'This morning. The first ten or so got theirs in, and then it stopped.',
           facts: ['worked-today'],

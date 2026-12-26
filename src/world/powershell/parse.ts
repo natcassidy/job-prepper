@@ -52,6 +52,11 @@ function tokens(line: string): (Token & { at: number })[] {
       const end = line.indexOf('}', i);
       i = end < 0 ? line.length : end + 1;
       found.push({ is: 'word', text: line.slice(at, i), quoted: true, at });
+    } else if (c === '(') {
+      // So is a command inside brackets: (Read-Host "New password" -AsSecureString)
+      const end = line.indexOf(')', i);
+      i = end < 0 ? line.length : end + 1;
+      found.push({ is: 'word', text: line.slice(at, i), quoted: true, at });
     } else {
       let text = '';
       let quoted = false;

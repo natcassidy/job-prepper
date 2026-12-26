@@ -4,7 +4,7 @@ import { need } from '../engine/need';
 import { ticket as folder } from '../tickets/missing-folder';
 import { ticket as uploads } from '../tickets/uploads-fail';
 import { perform } from './perform';
-import { byAge, copyOf, foldersAt, follow, free, noRoom, within } from './storage';
+import { byAge, copyOf, foldersAt, follow, free, missingFrom, noRoom, within } from './storage';
 
 // SPOILERS: this breaks things in the ways the ninth and tenth tickets do.
 
@@ -115,6 +115,79 @@ describe('copies', () => {
     expect(text(restored, 'files01', 'Test-Path "D:\\Restored\\First Aid"')).toBe('True');
     expect(text(restored, 'files01', 'Test-Path "D:\\Courses\\First Aid"')).toBe('False');
     expect(text(restored, 'caller', 'Test-Path "S:\\First Aid"')).toBe('False');
+  });
+});
+
+describe('a folder that’s back', () => {
+  const lost = 'D:\\Courses\\First Aid';
+  const backup = '\\\\nas01\\backups\\files01\\2027-10-27\\Courses\\First Aid';
+  const open = (world: World) => perform(world, { do: 'look', at: 'caller/open folder' }).observed;
+
+  it('surprises whoever saved something after the copy was made, unless they were told', () => {
+    const world = broken(folder, 'deleted-earlier');
+    const back = typed(world, 'files01', `robocopy "${backup}" "${lost}" /E`).world;
+    expect(missingFrom(server(back, 'files01'), lost)).toEqual(['Scenarios.docx']);
+    expect(open(back)).toMatchObject([{ ok: true, surprised: true }]);
+    const told = perform(back, {
+      ...{ do: 'set', thing: 'caller/told', control: 'copy', to: 'how old it is' },
+    }).world;
+    expect(open(told)).toMatchObject([{ ok: true, surprised: false }]);
+  });
+
+  it('surprises nobody when nothing was saved after the copy', () => {
+    const world = broken(folder, 'deleted-today');
+    const night = backup.replace('2027-10-27', '2027-09-14');
+    const back = typed(world, 'files01', `robocopy "${night}" "${lost}" /E`).world;
+    expect(open(back)).toMatchObject([{ ok: true, surprised: false }]);
+  });
+
+  it('has one of each file, however often it’s copied', () => {
+    const world = broken(folder, 'deleted-earlier');
+    const once = typed(world, 'files01', `robocopy "${backup}" "${lost}" /E`).world;
+    const twice = typed(once, 'files01', `robocopy "${backup}" "${lost}" /E`).world;
+    const names = twice.machines?.files01?.folders?.find(({ path }) => path === lost)?.files;
+    expect(names?.map(({ name }) => name).sort()).toEqual([
+      ...['Assessment.xlsx', 'Handout.pdf', 'Lesson plan.docx', 'Scenarios.docx'],
+    ]);
+  });
+
+  it('says what a move does to its permissions, when it wasn’t shared before', () => {
+    const world = broken(folder, 'deleted-today');
+    const out = perform(world, {
+      ...{ do: 'set', thing: 'files01/copies', control: 'snapshot', to: 'D:\\Restored' },
+    }).world;
+    const moved = typed(out, 'files01', 'Move-Item "D:\\Restored\\First Aid" "D:\\Courses"');
+    expect(moved.changed).toBe(true);
+    expect(moved.note).toContain('permissions');
+  });
+});
+
+describe('a search', () => {
+  const world = broken(folder, 'moved');
+  const found = (command: string, on = 'files01') =>
+    typed(world, on, command).observed.find(({ topic }) => topic === 'folder.searched')?.where;
+
+  it.each([
+    'dir D:\\Courses -Recurse',
+    'dir D:\\Courses -Recurse -Filter *First*',
+    'dir D:\\Courses -Recurse -Filter "First Aid" | Select-Object FullName',
+  ])('counts when it says where things are: %s', (command) => {
+    expect(found(command)).toBe('elsewhere');
+  });
+
+  it.each([
+    'dir D:\\Courses',
+    'dir D:\\Courses -Recurse -File',
+    'dir "D:\\Courses\\Fire Safety" -Recurse',
+    'dir D:\\Courses -Recurse -Filter "First Aid" | Select-Object Name',
+  ])('doesn’t when it leaves out where, or most of the drive: %s', (command) => {
+    expect(found(command)).toBeUndefined();
+  });
+
+  it('opens the shared drive when it’s typed on a laptop', () => {
+    expect(typed(world, 'caller', 'dir S:\\').observed).toContainEqual({
+      ...{ topic: 'share.opened', on: 'caller', ok: true },
+    });
   });
 });
 

@@ -187,13 +187,15 @@ function Judge({ step: at }: { step: Step }) {
         {refused && (
           <>
             <b>What tells you that?</b>{' '}
-            {refused.against
-              ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
-              : settles
-                ? `Nothing in your notes shows it yet. ${next ? 'Next:' : 'Try'} “${checkOf(ticket, settles).label}”.`
-                : at.checks.every(({ action }) => ran(run, action))
-                  ? 'Nothing in your notes shows it. These checks can’t settle this step by themselves, so follow what they told you to another one.'
-                  : 'Nothing in your notes shows it. The answer is in another step.'}
+            {refused.result
+              ? `“${fact(ticket, refused.result).note}” is true. But something before it made that happen, and that’s the broken step.`
+              : refused.against
+                ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
+                : settles
+                  ? `Nothing in your notes shows it yet. ${next ? 'Next:' : 'Try'} “${checkOf(ticket, settles).label}”.`
+                  : at.checks.every(({ action }) => ran(run, action))
+                    ? 'Nothing in your notes shows it. These checks can’t settle this step by themselves, so follow what they told you to another one.'
+                    : 'Nothing in your notes shows it. The answer is in another step.'}
           </>
         )}
       </p>

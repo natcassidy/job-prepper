@@ -163,9 +163,11 @@ function Amounts({ show, marks }: { show: Extract<Show, { as: 'amounts' }>; mark
             <p>
               <Marked text={name} marks={marks} />
             </p>
-            <p className={styles.says}>
-              <Marked text={says} marks={marks} />
-            </p>
+            {says && (
+              <p className={styles.says}>
+                <Marked text={says} marks={marks} />
+              </p>
+            )}
             {full !== undefined && (
               <span className={styles.bar} aria-hidden="true">
                 <span style={{ width: `${Math.min(100, full * 100)}%` }} />
