@@ -11,7 +11,9 @@ A caller has a problem. You see the chain of steps that have to work, and one of
 
 Each ticket comes back twice with a different fault and less help: first the app shows you the way, then it gives hints, then you're on your own. When it's done, a write-up in your own words goes in your Notebook.
 
-**Where it's at:** all twelve tickets can be played in all three rounds, and the app is ready to use every day. Next comes a shift with three calls at once. See [progress](docs/progress.md).
+When you've met three tickets, you can work a shift: three people call at once, and you decide who comes first.
+
+**Where it's at:** all twelve tickets can be played in all three rounds, and the app is ready to use every day. Everything that was planned is built. See [progress](docs/progress.md).
 
 Your progress stays in your browser. There are no accounts, no tracking and nothing to pay for.
 
@@ -45,7 +47,7 @@ They save a picture of every screen in `test-results/screens/`.
 
 ## Building it
 
-The app is built in 13 sessions with [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). Each session has a brief, builds one working piece, checks it and opens a pull request.
+The app was built in 13 sessions with [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). Each session had a brief, built one working piece, checked it and opened a pull request. To add to it, write a brief like the ones in [sessions](docs/sessions) and a line in [progress](docs/progress.md). Then:
 
 1. Open a terminal in this folder and start `claude`.
 2. Type `/next-session`.

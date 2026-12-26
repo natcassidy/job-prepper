@@ -8,7 +8,7 @@ Everything here is a **default** unless marked. Improve it when you have a reaso
 - Plain CSS with custom properties, in CSS modules. No component library: the interface is small and specific.
 - Vitest for the engine and tickets. Playwright with axe for the screens.
 - No state library. The engine is a reducer.
-- Hash routes: `#today`, `#ticket/<id>`, `#lab/<id>`, `#notebook`. The app has to work from any folder on any static host.
+- Hash routes: `#today`, `#ticket/<id>`, `#shift`, `#shift/<id>` for one of its calls, `#lab/<id>`, `#notebook`. The app has to work from any folder on any static host.
 
 ## Layout
 
@@ -21,6 +21,7 @@ src/
     moves.ts       What to do next, and the hints that lead there
     walk.ts        The walkthrough check
     review.ts      What the learner did, for the end of the run
+    shift.ts       Three runs on one clock, and the look back at their order
   world/       What the simulated machines do
     perform.ts     The one way in: an action goes in, output and observations come out
     console.ts     Finds and runs a typed command
@@ -38,7 +39,7 @@ src/
   tickets/     One file per ticket, fetched when it's needed. Spoilers.
     shared/        Cards for Today, and what more than one ticket uses
   terms/       Plain-language definitions, one file per subject
-  progress/    Saving, scheduling, status
+  progress/    Saving, scheduling, status, and which calls a shift gets
   ui/          Screens and parts
 e2e/           Browser tests. They save screenshots in test-results/screens/
 docs/          Specs. Nothing here ships.
@@ -67,6 +68,15 @@ Two ideas carry the design:
 
 1. **One path for clicking and typing.** A check button holds a command string and runs it through the same interpreter as the console. So the Guided round and the On your own round can't drift apart.
 2. **Explanations belong to facts, not to buttons.** An action returns observations, such as "a lookup from this PC returned this address". Facts match observations. So a learner who types an equivalent command we didn't think of still learns the fact and sees the explanation.
+
+## A mixed shift
+
+A shift is three ordinary runs and one clock. `engine/shift.ts` passes each event to the run it's for, works out how many story minutes it took, and adds them to the time the other two have waited. Nothing in a run knows about the others. It only has `elsewhere`, the minutes that went on other calls, which the class clock takes off.
+
+- `progress/draw.ts` picks the calls. It's a pure function of the finished runs and the moment the shift begins.
+- Every ticket has a `shift`: what it's about, so that two calls don't collide, the words of a caller who tries again, and the question that shows how many are stuck. Every cause has `stuck`: who couldn't work, how many, and how soon it mattered.
+- `judge` weighs those for the look back. It compares two calls only when the difference is clear.
+- The Ticket screen doesn't know where its run is kept. `ui/ticket/place.ts` has the two places: by itself, or in the shift.
 
 ## The contract
 
@@ -154,8 +164,8 @@ Test the check itself with planted mistakes, in `src/engine/walk.test.ts`. A che
 
 ## Saving [fixed: updates never lose progress]
 
-- One `localStorage` key, `job-prepper`, holding `{ version, runs, current, writeUps, settings }`. `current` has one unfinished run per ticket. The shape and its rules are in `src/progress/store.ts`, and the samples in `src/progress/samples/`.
-- Every change of shape bumps `version` and adds a migration. Keep a saved sample of each old version in the tests and prove it still loads. It's at version 2, which added the commands a run used.
+- One `localStorage` key, `job-prepper`, holding `{ version, runs, current, writeUps, settings }`. `current` has one unfinished run per ticket. An unfinished shift is under `shift`, with runs of its own, and the past ones are under `shifts`. The shape and its rules are in `src/progress/store.ts`, and the samples in `src/progress/samples/`.
+- Every change of shape bumps `version` and adds a migration. Keep a saved sample of each old version in the tests and prove it still loads. It's at version 2, which added the commands a run used. A new part that older data can do without, such as `shifts`, needs no new version.
 - The schedule isn't saved. `src/progress/schedule.ts` works it out from the finished runs and today's date, and `src/progress/notebook.ts` does the same for the Notebook.
 - If the data can't be read, copy it to `job-prepper-unreadable` before doing anything else, tell the learner, and offer it as a file. A second one goes to `job-prepper-unreadable-2`, and so on. If it can't be copied, nothing is saved over it.
 - When a ticket's world has changed since a run was left unfinished, `catchUp` in `src/engine/run.ts` plays its log again on today's ticket. Only when that can't be done does the ticket start over.
