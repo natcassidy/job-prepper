@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { checkOf, type Entry, spent, time } from '../../engine/run';
-import { partOf } from '../../world/room';
+import { partOf } from '../../world/classroom';
 import parts from '../parts/parts.module.css';
 import { Cost } from './Cost';
 import { usePlaying } from './context';
@@ -67,8 +67,10 @@ export function ClassClock() {
       {open && !began && (
         <div className={styles.ways}>
           <p>
-            Get something on the big screen first, and find the cause once people aren’t waiting.
-            Either of these might do it, and neither changes what you’ll find afterwards.
+            {clock.first}, and find the cause once people aren’t waiting.{' '}
+            {clock.ways.length > 1
+              ? 'Either of these might do it, and neither changes what you’ll find afterwards.'
+              : 'This doesn’t change what you’ll find afterwards.'}
           </p>
           <div className={parts.row}>
             {clock.ways.map((id) => (

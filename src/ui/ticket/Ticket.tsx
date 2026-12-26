@@ -18,7 +18,7 @@ import {
 } from '../../engine/run';
 import { nextRun } from '../../progress/schedule';
 import { discard, finish, keep } from '../../progress/store';
-import { type Part, partOf } from '../../world/room';
+import { type Part, partOf } from '../../world/classroom';
 import { Chain } from '../parts/Chain';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';

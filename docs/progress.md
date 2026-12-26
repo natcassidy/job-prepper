@@ -18,7 +18,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 9 | Login error, site not safe | Done, 2026-12-25, [PR 9](https://github.com/natcassidy/job-prepper/pull/9) | Play two more tickets |
 | 10 | Accounts, classroom PC | Done, 2026-12-26, [PR 10](https://github.com/natcassidy/job-prepper/pull/10) | Play two more tickets |
 | 11 | Broke overnight | Done, 2026-12-26, [PR 11](https://github.com/natcassidy/job-prepper/pull/11) | Play three more tickets |
-| 12 | Sound | Not started | Two more tickets, making twelve |
+| 12 | Sound | In progress | Two more tickets, making twelve |
 | 13 | The mixed shift | Not started | **Work three tickets at once** |
 
 Status is Not started, In progress or Done, with the date and pull request.

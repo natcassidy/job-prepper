@@ -83,6 +83,7 @@ export interface World {
   sockets?: Record<string, { live: boolean }>; // network sockets in the walls, by the number on them
   units?: Record<string, { signIn: string[] }>; // where the domain files its computers, and who may sign in on the ones there
   room?: VideoRoom;
+  sound?: SoundRoom;
   lost?: string; // the folder someone's looking for, by its path on the file server
   told?: string; // when the copy was made that they've been told about
 }
@@ -306,6 +307,25 @@ export interface Ticket {
   sources: { title: string; url: string; checks: string }[];
 }
 
+/** What a call can listen to, and play through. `Headset` is the owner's own. */
+export type SoundDevice = 'Room 12' | 'Laptop' | 'Headset';
+
+/** The same classroom's sound, and the call that goes with it. Levels go from 0 to 10. */
+export interface SoundRoom {
+  owner: string; // who's teaching. The call is on their laptop, and the clip-on mic is on them
+  mic: { battery: 'good' | 'flat'; muted: boolean };
+  mixer: {
+    speakers: { mic: number; call: number }; // what the room's speakers get
+    laptop: { mic: number; call: number }; // what goes back to the laptop, and so into the call
+    cancels: boolean; // takes the call's own sound out of what the mics hear
+  };
+  call: { mic: SoundDevice; speakers: 'Room 12' | 'Laptop' };
+  headset?: true; // the owner's own is connected to the laptop
+  guest?: { whose: string; sound: boolean }; // another laptop in the room, in the same call
+  back: string; // who's at the back, in the words of someone looking
+  studentsMuted?: true; // for the whole class
+}
+
 /** What the list of tickets needs to know, so a whole ticket is only fetched when it's opened. */
 export interface TicketCard
   extends Pick<Ticket, 'id' | 'number' | 'title' | 'group' | 'skills' | 'caller'> {
@@ -320,6 +340,7 @@ export interface TicketCard
 export interface Clock {
   minutes: number; // until the class starts
   running: Pattern[]; // the class can start once any of these is seen
+  first: string; // what to do about it: 'Get something on the big screen first'
   ways: string[]; // checks that might get it going. The same ones, whatever the cause.
   started: string; // the caller, when there's something on the wall
   late: string; // the caller, when the minutes run out

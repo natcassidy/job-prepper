@@ -507,7 +507,7 @@ function Does({ action }: { action: Action }) {
   return (
     <li>
       <span>{where}</span>
-      {run.world.room ? does : <code>{does}</code>}
+      {run.world.room || run.world.sound ? does : <code>{does}</code>}
     </li>
   );
 }

@@ -1,5 +1,5 @@
 import type { Step, Ticket } from '../../engine/contract';
-import { type Part, partOf } from '../../world/room';
+import { type Part, partOf } from '../../world/classroom';
 
 /** The step of the chain that a part of the room belongs to. */
 export function stepWith(ticket: Ticket, part: Part): Step | undefined {

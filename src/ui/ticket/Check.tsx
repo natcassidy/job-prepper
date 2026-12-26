@@ -1,7 +1,7 @@
 import type { Step, StepState } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import { checkOf, type Entry, ran, same, stepOf } from '../../engine/run';
-import { partOf } from '../../world/room';
+import { partOf } from '../../world/classroom';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
