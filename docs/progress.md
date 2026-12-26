@@ -2,8 +2,8 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** all twelve tickets can be played in all three rounds. Today says which one to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
-**Next:** Session 13, the last one planned. The owner asked for 10 to 13 in one go, one pull request each (D56).
+**Now:** all twelve tickets can be played in all three rounds, and three at once in a mixed shift. Today says what to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
+**Next:** nothing is planned. Every brief is built. What comes next is up to the owner: see the questions at the end.
 
 | # | Session | Status | What the owner can do afterwards |
 |---|---|---|---|
@@ -19,20 +19,19 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 10 | Accounts, classroom PC | Done, 2026-12-26, [PR 10](https://github.com/natcassidy/job-prepper/pull/10) | Play two more tickets |
 | 11 | Broke overnight | Done, 2026-12-26, [PR 11](https://github.com/natcassidy/job-prepper/pull/11) | Play three more tickets |
 | 12 | Sound | Done, 2026-12-26, [PR 12](https://github.com/natcassidy/job-prepper/pull/12) | Play two more tickets, making twelve |
-| 13 | The mixed shift | Not started | **Work three tickets at once** |
+| 13 | The mixed shift | Done, 2026-12-26, [PR 13](https://github.com/natcassidy/job-prepper/pull/13) | **Work three tickets at once** |
 
 Status is Not started, In progress or Done, with the date and pull request.
 
-**Order.** 1 to 8 go in order. 9 to 12 can go in any order, or side by side on separate branches: each adds its own tickets. Expect a small conflict in this file if they overlap. 13 comes last.
-
-Briefs are in `docs/sessions/`.
+Briefs are in `docs/sessions/`. To plan more, add one there and a line here. `/next-session` takes it from there.
 
 ## Notes for the next session
 
 - `/new-ticket` writes a ticket from its brief, and `docs/tickets/README.md` says when one is good enough. The models are `src/tickets/login-error.ts` for a server ticket, `blank-projector.ts` for a classroom one, and `account-keeps-locking.ts` for one whose steps are places to look and not a sequence (D54).
 - The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words. Hints come from `src/engine/moves.ts`, and the review from `src/engine/review.ts`.
 - What Today offers is decided in `src/progress/schedule.ts`, and what the Notebook shows in `notebook.ts` beside it. Both are pure functions of the finished runs and the date.
-- A ticket now needs `again`, the caller's words for a review, and `skills` from the list in `src/engine/skills.ts`.
+- A ticket needs `again`, the caller's words for a review, `skills` from the list in `src/engine/skills.ts`, and `shift`. Each cause needs `stuck`. A mixed shift uses both (D62).
+- A shift is `src/engine/shift.ts`, `src/progress/draw.ts` and `src/ui/shift/`. The Ticket screen doesn't know whether its run is in one: see `src/ui/ticket/place.ts`.
 - The Notebook's “Not covered yet” gets shorter by itself as tickets are added.
 - What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51, D52, D55, D59 and D61 have what later tickets changed for every ticket.
 - Changing a ticket's world is safe for unfinished runs: they're played again on the new one (D45). Renaming an id still means starting that ticket over.

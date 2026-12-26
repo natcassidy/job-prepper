@@ -506,7 +506,7 @@ Session 13.
 - It draws only causes the learner has met. A new one would use up a round that's still to come, and that round is worth more by itself.
 - With hints for a ticket that hasn't been through its rounds, On your own for one that has. Only the second kind counts as a review. The next round of a ticket never moves.
 - Waiting costs minutes, and nothing else. A check takes one and a change takes two, and a class clock runs while you're elsewhere. Asking is free, because finding out who's worst off is what we want people to do first.
-- A caller who has heard nothing for eight minutes tries again, once. They say how it's going, never what's wrong.
+- A caller who has heard nothing for eight minutes tries again. They say how it's going, never what's wrong.
 - Our order is a view, and comes after the learner has written theirs. It weighs how many people were stuck and how soon that mattered. It only speaks up when the difference is clear and at least three minutes went on something less pressing.
 - Each call is on a day of its own. Moving them all to one date would have meant changing what's on every machine.
 **Because:** triage is the skill here. A clock with a penalty would teach hurry, and a mark would teach guessing what we think.

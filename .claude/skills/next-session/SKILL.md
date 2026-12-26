@@ -8,7 +8,7 @@ Run one build session, start to finish.
 
 Session asked for: $ARGUMENTS
 
-If that's blank, resume the session marked In progress in `docs/progress.md`. If there isn't one, take the first that's Not started.
+If that's blank, resume the session marked In progress in `docs/progress.md`. If there isn't one, take the first that's Not started. If every session is done, say so, name the questions still open for the owner in that file, and stop.
 
 ## 1. Get your bearings
 
