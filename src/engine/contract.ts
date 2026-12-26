@@ -33,6 +33,7 @@ export type Show =
   | { as: 'document'; title: string; rows: Row[]; room?: VideoRoom }
   | { as: 'browser'; address: string; title: string; lines: string[]; code?: string }
   | { as: 'log'; title: string; events: LoggedEvent[] }
+  | { as: 'amounts'; title: string; about?: string; rows: Amount[] }
   | CertificateView;
 
 /** One line of an event log, newest first, with the parts of its message worth reading. */
@@ -42,6 +43,14 @@ export interface LoggedEvent {
   from: string; // the program that wrote it
   says: string;
   rows: Row[];
+}
+
+/** One line of a list where size or date is the point: a folder, a limit, a night's backup. */
+export interface Amount {
+  name: string;
+  says: string; // '164 GB'
+  full?: number; // 0 to 1, drawn as a bar
+  detail?: string; // 'Newest file: 2027-01-18'
 }
 
 /** A server's certificate beside what this computer would compare it with. */
@@ -74,6 +83,7 @@ export interface World {
   sockets?: Record<string, { live: boolean }>; // network sockets in the walls, by the number on them
   units?: Record<string, { signIn: string[] }>; // where the domain files its computers, and who may sign in on the ones there
   room?: VideoRoom;
+  lost?: string; // the folder someone's looking for, by its path on the file server
 }
 
 export interface Machine {
@@ -112,7 +122,71 @@ export interface Machine {
   sessions?: Session[]; // who's signed in to it now
   saved?: Saved[]; // passwords kept in Credential Manager
   phones?: { who: string; phone: string; since: string }[]; // on a mail server: when each phone was last given a password
+  off?: boolean; // switched off. It's on, if this is left out
+  appliance?: boolean; // doesn't run Windows, so nobody types commands on it
+  drives?: Record<string, Drive>; // by letter
+  folders?: Folder[]; // the ones on its drives that the story is about
+  went?: (Folder & { until: string })[]; // folders that were there once, and when they went
+  shares?: Record<string, string>; // folders that other computers can open, by the name they see
+  maps?: Record<string, string>; // shared folders it shows as drives: S to \\files01\Courses
+  limits?: Record<string, number>; // the most a folder may hold, in GB, by its path
+  snapshots?: string[]; // when Windows kept a copy of its shared folders, newest first
+  nightly?: Record<string, string[]>; // backups it holds, by the computer they're of: when each finished, newest first
+  tasks?: Record<string, { on: boolean; ran: string; at: string }>; // scheduled tasks: when each last ran, and its time of day
+  handIn?: HandIn; // a web site that people send files to
+  updates?: Update[]; // newest first
+  restarted?: string; // when it last started
+  runsAs?: Record<string, { who: string; since: string }>; // a service's own account, and when the password it was given was set
+  starts?: { at: string; service: string; failed?: StartFailure }[]; // each time a service was started, newest first
 }
+
+/** A drive, in GB. `other` is everything on it that no folder here accounts for. */
+export interface Drive {
+  size: number;
+  other: number;
+  tops: string[]; // the folders to add up when someone asks what's using the space
+}
+
+export interface Folder {
+  path: string;
+  files: FileSet[];
+  since?: string; // when it was put there, if that's part of the story
+  asOf?: string; // put back from a copy that was made then
+}
+
+/**
+ * A file, or a run of files so alike that one line says it all. `{date}` in the name stands for the
+ * day each one is from.
+ */
+export interface FileSet {
+  name: string;
+  gb: number; // all of them together
+  changed: string; // the newest
+  oldest?: string;
+  count?: number;
+}
+
+/** Where a site puts what people send it. Each course has a folder of its own in there. */
+export interface HandIn {
+  folder: string;
+  largest: number; // MB. The site turns away anything bigger
+  account: string; // who the site runs as
+  tried: string; // the course whose folder the last file was for
+}
+
+/** Something that was installed. */
+export interface Update {
+  id: string; // 'KB5990412', or a program's name
+  title: string;
+  at: string;
+  pack?: string; // what DISM calls it
+  unfinished?: boolean; // it needs a restart to finish
+  leaving?: boolean; // it's been taken off, and goes at the next restart
+  breaks?: string; // a service that can't run with it in place
+}
+
+/** Why a service didn't start: its account, a component that's half replaced, or a crash. */
+export type StartFailure = 'expired' | 'wrong password' | 'half installed' | 'crash';
 
 /** Someone's account in the domain. */
 export interface Account {
@@ -120,6 +194,7 @@ export interface Account {
   enabled: boolean;
   locked: boolean;
   passwords?: string[]; // when each password was set, newest first
+  forever?: boolean; // its password never expires
 }
 
 /** A line in one of Windows' own logs, by its number. `world/events.ts` has the words. */
@@ -183,6 +258,7 @@ export interface Listener {
   label: string;
   site?: string; // the web site served here, if any
   needs?: { name: string; port: number }; // the database it looks people up in
+  service?: string; // the service behind it, which has to be running
 }
 
 export type DisplayMode = 'PC screen only' | 'Duplicate' | 'Extend' | 'Second screen only';

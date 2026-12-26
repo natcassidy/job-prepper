@@ -59,12 +59,7 @@ export function type(world: World, on: string, typed: string): Ran {
     const elsewhere = find(first.name, all);
     // Never call a real command unknown. That would teach something false.
     if (!elsewhere && real.has(first.name.toLowerCase().replace(/\.exe$/, ''))) {
-      return {
-        text: '',
-        observed: [],
-        known: false,
-        note: `${first.name} is a real command, but this console doesn’t have it. Type help for what works here.`,
-      };
+      return missing(first.name);
     }
     return {
       text: notRecognized(first.name, line),
@@ -119,16 +114,22 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
 
   for (const pipe of pipes) {
     const kind = pipeKinds[pipe.name.toLowerCase()];
+    if (!kind && real.has(pipe.name.toLowerCase())) return missing(pipe.name);
     if (!kind) {
       return { text: notRecognized(pipe.name, line), observed: [], known: false, note: tryHelp };
     }
     if (!objects) {
       return { text: output.text ?? '', observed: plain(observed), known: true, ...extra };
     }
+    const { names: wanted, first, last, descending } = asked(pipe);
+    if (kind === 'sort') {
+      const by = realName(items[0], wanted[0] ?? '');
+      if (by) items = [...items].sort((a, b) => order(a[by], b[by]) * (descending ? -1 : 1));
+      continue;
+    }
     if (kind !== 'select') shape = kind;
-    const wanted = pipe.words
-      .filter((word) => word.quoted || !word.list[0]?.startsWith('-'))
-      .flatMap((word) => word.list);
+    if (first) items = items.slice(0, first);
+    if (last) items = items.slice(-last);
     if (wanted.length === 0) continue;
     columns = wanted.includes('*')
       ? Object.keys(items[0] ?? {})
@@ -153,7 +154,7 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
   const by = columns || shape ? undefined : objects.groupBy;
   const text = by
     ? groups(items, by)
-        .map((group) => `\n\n   ${by}: ${group[0]?.[by]}\n${drawn(group)}`)
+        .map((group) => `\n\n${heading(by, group[0]?.[by])}\n${drawn(group)}`)
         .join('')
     : drawn(items);
   const before = columns || shape ? '' : (objects.before ?? '');
@@ -176,11 +177,57 @@ function finish(output: Output, pipes: Stage[], line: string): Ran {
   };
 }
 
+/** PowerShell indents the heading for a folder one space further than the others. */
+const heading = (by: string, value = '') =>
+  by === 'Directory' ? `    Directory: ${value}\n` : `   ${by}: ${value}`;
+
 function plain(seen: Seen[]): Observation[] {
   return seen.map((one) => ('saw' in one ? one.saw : one) as Observation);
 }
 
-const pipeKinds: Record<string, 'select' | 'table' | 'list'> = {
+/** What a pipe was asked for: properties, and how many of the first or the last. */
+function asked(pipe: Stage) {
+  const names: string[] = [];
+  const counts: Record<string, number> = {};
+  let descending = false;
+  const words = [...pipe.words];
+  for (let word = words.shift(); word; word = words.shift()) {
+    const option = word.quoted ? undefined : /^-(\w+)/.exec(word.list[0] ?? '')?.[1]?.toLowerCase();
+    if (!option) names.push(...word.list);
+    else if (option === 'first' || option === 'last') {
+      counts[option] = Number(words.shift()?.list[0]) || 0;
+    } else if ('descending'.startsWith(option)) descending = true;
+  }
+  return { names, first: counts.first, last: counts.last, descending };
+}
+
+/** Numbers by size, dates by when they are, and anything else by its letters. */
+function order(a = '', b = ''): number {
+  const both = [a, b].map((each) => Number(each.replace(/,/g, '')));
+  if (!both.some(Number.isNaN)) return (both[0] ?? 0) - (both[1] ?? 0);
+  return sortable(a).localeCompare(sortable(b));
+}
+
+/** '2027-04-12 1:38:20 PM' as '2027-04-12 13:38:20', so its letters are in order too. */
+const sortable = (value: string) =>
+  value.replace(
+    /^(\S+)\s+(\d+)(:\S+) ([AP])M$/,
+    (_, day: string, hour: string, rest: string, half: string) =>
+      `${day} ${String((Number(hour) % 12) + (half === 'P' ? 12 : 0)).padStart(2, '0')}${rest}`,
+  );
+
+function missing(name: string): Ran {
+  return {
+    text: '',
+    observed: [],
+    known: false,
+    note: `${name} is a real command, but this console doesn’t have it. Type help for what works here.`,
+  };
+}
+
+const pipeKinds: Record<string, 'select' | 'table' | 'list' | 'sort'> = {
+  'sort-object': 'sort',
+  sort: 'sort',
   'select-object': 'select',
   select: 'select',
   'format-table': 'table',

@@ -29,7 +29,7 @@ export function Console() {
   const here = typed.filter((each) => each.on === on && each.at >= from);
   const last = typed.at(-1);
   const newest = last && last.at === run.log.length - 1 && last.on === on ? last.entry : null;
-  const machines = Object.entries(run.world.machines ?? {});
+  const machines = Object.entries(run.world.machines ?? {}).filter(([, each]) => !each.appliance);
   const host = run.world.machines?.[on]?.host;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new output, new place to scroll to

@@ -57,6 +57,16 @@ function words(show: Show): string {
           [`${at}, event ${id}: ${says}`, ...rows.map((row) => `  ${row.join(': ')}`)].join('\n'),
         ),
       ].join('\n');
+    case 'amounts':
+      return [
+        show.title,
+        show.about,
+        ...show.rows.map(
+          ({ name, says, detail }) => `${name}: ${says}${detail ? `. ${detail}` : ''}`,
+        ),
+      ]
+        .filter(Boolean)
+        .join('\n');
     case 'certificate':
       return [
         'The certificate a server shows, opened on this computer',

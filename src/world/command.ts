@@ -11,7 +11,7 @@ export interface Command {
   source: string; // where its syntax and output are documented
   on?: (machine: Machine, world: World) => boolean; // which machines have it. Default: all of them
   params?: Param[]; // leave out for old programs such as ping, which read their words themselves
-  paths?: string[]; // places it reads, which Tab completes one folder at a time
+  paths?: string[] | ((world: World, on: string) => string[]); // places it reads, which Tab completes one folder at a time
   errorId?: string; // the last part of PowerShell's error id
   run: (call: Call) => Output;
 }
