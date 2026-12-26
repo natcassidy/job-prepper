@@ -170,7 +170,7 @@ test('the echo, With hints: turning it down only makes it quieter', async ({ pag
   await press(/Turn the students down in the room’s speakers/);
   await press(/^Do it: Turn the students down/);
   await press(echoGoals[0] ?? '');
-  await expect(page.getByText('It’s quieter, and it’s still there.')).toBeVisible();
+  await expect(page.getByText('Less of it gets into the laptop’s mic, and that’s all.')).toBeVisible();
   await look('quieter');
   await press(/Turn the students down in the room’s speakers/);
   await press(/^Undo: /);

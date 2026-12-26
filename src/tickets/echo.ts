@@ -586,7 +586,7 @@ export const ticket: Ticket = {
         {
           after: 'speakers-down',
           undo: true,
-          says: 'It’s quieter, and it’s still there. And now the back row can’t follow the students. Turn them back up.',
+          says: 'Less of it gets into the laptop’s mic, and that’s all. And now the back row can’t follow the students. Turn them back up.',
         },
       ],
       writeUp: {

@@ -251,41 +251,41 @@ button.part:hover .name {
 
   /* The sound comes down the left, and goes back up the right to the call. */
   .room[data-kind="sound"] .scene {
-    height: 32rem;
+    height: 34rem;
   }
 
   .room[data-kind="sound"] .part[data-part="mic"] {
-    top: 12%;
+    top: 14%;
     left: 25%;
   }
 
   .room[data-kind="sound"] .part[data-part="receiver"] {
-    top: 37%;
+    top: 38%;
     left: 25%;
   }
 
   .room[data-kind="sound"] .part[data-part="mixer"] {
-    top: 63%;
+    top: 62%;
     left: 25%;
   }
 
   .room[data-kind="sound"] .part[data-part="speakers"] {
-    top: 88%;
+    top: 86%;
     left: 25%;
   }
 
   .room[data-kind="sound"] .part[data-part="students"] {
-    top: 12%;
+    top: 14%;
     left: 77%;
   }
 
   .room[data-kind="sound"] .part[data-part="laptop"] {
-    top: 37%;
+    top: 38%;
     left: 77%;
   }
 
   .room[data-kind="sound"] .part[data-part="back"] {
-    top: 88%;
+    top: 86%;
     left: 77%;
   }
 }
