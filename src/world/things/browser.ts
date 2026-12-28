@@ -4,6 +4,8 @@ import type { Thing } from '../thing';
 import { shownBy, tests, timeOn } from '../trust';
 import { answering, resolve } from '../vpn';
 
+type Page = Extract<Show, { as: 'browser' }>;
+
 /**
  * Opening a site on someone's computer: 'caller/browser/lms.centre.test' types the address, and
  * 'caller/link/welcome email' follows a link. Change: 'link/welcome email' has an address, and
@@ -71,11 +73,17 @@ export const thing: Thing = {
   },
 };
 
+/** The same in one line, for a list of what somebody did. */
+export function opens(world: World, machine: Machine, host: string): { ok: boolean; says: string } {
+  const { show, ok } = open(world, machine, host);
+  return { ok, says: ok ? show.lines.join(' ') : [show.title, show.code].join('. ') };
+}
+
 /** What stops every site on a computer, whichever one is asked for. */
 function beforeAnySite(world: World, machine: Machine, host: string) {
   const address = `https://${host}`;
   if (!plugged(world, machine)) {
-    const show: Show = {
+    const show: Page = {
       as: 'browser',
       address,
       title: 'No internet',
@@ -93,7 +101,7 @@ function beforeAnySite(world: World, machine: Machine, host: string) {
     timeStyle: 'medium',
     timeZone: 'UTC',
   });
-  const show: Show = {
+  const show: Page = {
     as: 'browser',
     address,
     title: 'Your clock is behind',
@@ -115,7 +123,7 @@ function open(world: World, machine: Machine, host: string) {
   const found = ip && answering(world, machine, ip, 443);
   if (!found) {
     const missing = addresses.length === 0;
-    const show: Show = {
+    const show: Page = {
       as: 'browser',
       address,
       title: 'This site can’t be reached',
@@ -129,7 +137,7 @@ function open(world: World, machine: Machine, host: string) {
 
   const problem = warning(world, machine, ip, host);
   if (problem) {
-    const show: Show = {
+    const show: Page = {
       as: 'browser',
       address,
       title: 'Your connection is not private',
@@ -142,7 +150,7 @@ function open(world: World, machine: Machine, host: string) {
     };
     return { show, ok: false, answered: true, error: problem.code };
   }
-  const show: Show = {
+  const show: Page = {
     as: 'browser',
     address,
     title: found.label,

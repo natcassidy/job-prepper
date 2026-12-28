@@ -31,7 +31,7 @@ export function WriteUp({ onFinish }: { onFinish: () => void }) {
       {!compared && (
         <p className={parts.quiet}>
           A sentence in each box, for whoever sees this next. It goes in your Notebook. Once all
-          three are filled, you can hold them against a good answer.
+          three are filled, you can compare them with a good answer.
         </p>
       )}
       <form

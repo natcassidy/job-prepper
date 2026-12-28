@@ -118,6 +118,7 @@ export const commands: Command[] = [
               LinkSpeed: connected ? '1 Gbps' : '0 bps',
             },
           ],
+          layout: ['Name', 'InterfaceDescription', 'ifIndex', 'Status', 'MacAddress', 'LinkSpeed'],
         },
         observed: [{ saw: link(on, connected), in: ['Status'] }],
       };
@@ -208,7 +209,10 @@ export const commands: Command[] = [
           observed,
         };
       }
-      const way = { InterfaceAlias: adapter(machine).name, SourceAddress: machine.ip };
+      const way = {
+        InterfaceAlias: adapter(machine).name,
+        SourceAddress: plugged(world, machine) ? machine.ip : '',
+      };
       const ping = (ok: boolean) => ({
         PingSucceeded: ok ? 'True' : 'False',
         'PingReplyDetails (RTT)': ok ? `${adapter(machine).ms} ms` : '0 ms',

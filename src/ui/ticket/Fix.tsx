@@ -235,7 +235,7 @@ function RepairReply() {
   const { ticket, run } = usePlaying();
   const reply = run.log.at(-1)?.reply.is;
   const states = goals(ticket, run);
-  const left = states.includes('passing') && ticket.goal.find((_, i) => states[i] !== 'passing');
+  const left = states[0] === 'passing' && ticket.goal.find((_, i) => states[i] !== 'passing');
   if (reply !== 'undone' && reply !== 'not-proven' && reply !== 'harm') return null;
   return (
     <div className={styles.message} tabIndex={-1} data-focus="reply">

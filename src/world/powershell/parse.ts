@@ -47,9 +47,9 @@ function tokens(line: string): (Token & { at: number })[] {
     } else if (c === '|') {
       found.push({ is: 'pipe', at });
       i++;
-    } else if (line.startsWith('@{', i)) {
-      // A hashtable is one value, spaces and all: @{LogName='Security'; Id=4740}
-      const end = line.indexOf('}', i);
+    } else if (line.startsWith('@{', i) || (c === '(' && at > 0)) {
+      // One value, spaces and all: @{LogName='Security'; Id=4740} and (Read-Host -AsSecureString)
+      const end = line.indexOf(c === '(' ? ')' : '}', i);
       i = end < 0 ? line.length : end + 1;
       found.push({ is: 'word', text: line.slice(at, i), quoted: true, at });
     } else {

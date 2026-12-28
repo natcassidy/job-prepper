@@ -67,6 +67,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A long line of help goes on further in, so that the names stand out. */
+.screen pre[data-wrap="true"] > span {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
+
 /* Our words, not the machine's, so they never look like output. */
 .screen p {
   padding-left: 10px;

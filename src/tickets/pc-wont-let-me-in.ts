@@ -15,8 +15,8 @@ const DNS = '10.20.0.10';
 const TIME = 'W32Time';
 
 const accountFine: RuledOut = {
-  says: 'Dana gets in elsewhere with the same name and password, so her account is fine.',
-  facts: ['fine-elsewhere', 'dana-on-9'],
+  says: 'The domain has her account turned on, and it isn’t locked.',
+  facts: ['account-on'],
 };
 const domainUp: RuledOut = {
   says: 'It’s up. It answers when you ask it something.',
@@ -54,7 +54,7 @@ export const ticket: Ticket = {
             command: 'Get-NetAdapter | Format-List Name, Status, LinkSpeed',
           },
           hint: 'Is the PC talking to anything at all?',
-          why: 'You’ve signed in with the PC’s own administrator account, which doesn’t need the network. Up means there’s a signal on the cable. Disconnected means there’s none.',
+          why: 'You use the PC’s own administrator account for this, because that works without the domain. Up means there’s a signal on the cable. Disconnected means there’s none.',
         },
         {
           id: 'cable',
@@ -110,11 +110,49 @@ export const ticket: Ticket = {
       ],
     },
     {
+      id: 'person',
+      label: 'Accept the person',
+      term: 'User account',
+      about:
+        'Then comes the person: an account that’s turned on, that isn’t locked, and the right password.',
+      checks: [
+        {
+          id: 'dana-here',
+          label: 'Watch Dana sign in on the PC',
+          action: { do: 'look', at: 'room12/windows/dana' },
+          hint: 'What exactly does Windows say when she tries?',
+          why: 'Read the message on the screen yourself, word for word. Windows says something different for each kind of refusal.',
+        },
+        {
+          id: 'priya-here',
+          label: 'Ask Priya to sign in on the PC',
+          action: { do: 'look', at: 'room12/windows/priya' },
+          why: 'If someone else gets in, find out what’s different about them. It may not be their account.',
+        },
+        {
+          id: 'dana-on-9',
+          label: 'Ask Dana to sign in on the Room 9 PC',
+          action: { do: 'look', at: 'room9/windows/dana' },
+          why: 'It’s the same person and password on another PC. If it works there, leave her account alone.',
+        },
+        {
+          id: 'account',
+          label: 'Look at Dana’s account',
+          action: {
+            do: 'run',
+            on: 'dc01',
+            command: 'Get-ADUser dana -Properties LockedOut | Format-List Name, Enabled, LockedOut',
+          },
+          why: 'An account that’s locked or turned off stops one person on every PC. It’s quick to rule out.',
+        },
+      ],
+    },
+    {
       id: 'time',
-      label: 'Agree on the time',
+      label: 'Have the right time',
       term: 'Clock',
       about:
-        'A secure site proves itself with a certificate that has a first and a last day. If the PC’s clock is years out, no certificate looks right.',
+        'Windows can let people in with the wrong time, but a browser can’t open a secure site. The site’s certificate has a first and a last day, and with the clock years out, none looks right.',
       checks: [
         {
           id: 'clock',
@@ -146,44 +184,6 @@ export const ticket: Ticket = {
           label: 'Open a different secure site on the PC',
           action: { do: 'look', at: 'room12/browser/any-other-site' },
           why: 'If every site has the same trouble, it’s the PC. If only one does, it’s that site.',
-        },
-      ],
-    },
-    {
-      id: 'person',
-      label: 'Accept the person',
-      term: 'User account',
-      about:
-        'Last comes the person: an account that’s turned on, that isn’t locked, and the right password.',
-      checks: [
-        {
-          id: 'dana-here',
-          label: 'Watch Dana sign in on the PC',
-          action: { do: 'look', at: 'room12/windows/dana' },
-          hint: 'What exactly does Windows say when she tries?',
-          why: 'Read the message on the screen yourself, word for word. Windows says something different for each kind of refusal.',
-        },
-        {
-          id: 'priya-here',
-          label: 'Ask Priya to sign in on the PC',
-          action: { do: 'look', at: 'room12/windows/priya' },
-          why: 'If someone else gets in, find out what’s different about them. It may not be their account.',
-        },
-        {
-          id: 'dana-on-9',
-          label: 'Ask Dana to sign in on the Room 9 PC',
-          action: { do: 'look', at: 'room9/windows/dana' },
-          why: 'It’s the same person and password on another PC. If it works there, leave her account alone.',
-        },
-        {
-          id: 'account',
-          label: 'Look at Dana’s account',
-          action: {
-            do: 'run',
-            on: 'dc01',
-            command: 'Get-ADUser dana -Properties LockedOut | Format-List Name, Enabled, LockedOut',
-          },
-          why: 'An account that’s locked or turned off stops one person on every PC. It’s quick to rule out.',
         },
       ],
     },
@@ -232,7 +232,7 @@ export const ticket: Ticket = {
     {
       id: 'fine-elsewhere',
       note: 'Dana has no trouble on another computer',
-      means: 'So her account and password are fine. Whatever it is, it’s about this PC.',
+      means: 'So it’s probably about this PC, and not her account. Check the account to be sure.',
     },
     {
       id: 'new-here',
@@ -276,7 +276,7 @@ export const ticket: Ticket = {
     {
       id: 'dana-in',
       note: 'Dana can sign in to Windows on the PC',
-      means: 'So the domain accepts the PC, and it accepts her.',
+      means: 'So it isn’t Windows that’s refusing her.',
       highlight: 'the desktop opens',
       when: [{ topic: 'windows.signed-in', on: 'room12', who: 'dana', ok: true }],
       shows: { step: 'person', state: 'working' },
@@ -292,14 +292,14 @@ export const ticket: Ticket = {
     {
       id: 'priya-in',
       note: 'Priya can sign in to Windows on the PC',
-      means: 'The domain was asked, and said yes.',
+      means: 'So Windows isn’t what stops her.',
       highlight: 'the desktop opens',
       when: [{ topic: 'windows.signed-in', on: 'room12', who: 'priya', ok: true, saved: false }],
     },
     {
       id: 'dana-on-9',
       note: 'Dana can sign in on the PC in Room 9',
-      means: 'So her account and password are fine, and the domain says so.',
+      means: 'The same name and password work there. So look at what’s different about this PC.',
       highlight: 'the desktop opens',
       when: [{ topic: 'windows.signed-in', on: 'room9', who: 'dana', ok: true }],
       shows: { step: 'person', state: 'working' },
@@ -326,7 +326,7 @@ export const ticket: Ticket = {
       note: 'The PC’s network card has no connection',
       means:
         'Disconnected means there’s no signal on the cable at all. It could be the cable, the socket in the wall, or what’s behind it.',
-      highlight: 'isconnected',
+      highlight: ['Disconnected', 'disconnected'],
       when: [{ topic: 'adapter.read', on: 'room12', up: false }],
       shows: { step: 'network', state: 'broken' },
     },
@@ -398,7 +398,7 @@ export const ticket: Ticket = {
       id: 'refused',
       note: 'The PC reaches the domain, and the domain doesn’t accept it',
       means:
-        'The password the PC has for itself isn’t the one the domain has. So the domain won’t answer it about anybody.',
+        'It got a reply to its ping, so this False isn’t about the network. Most likely the PC has an old password for itself. Until that’s right, the domain won’t answer it about anybody.',
       from: ['not-accepted', 'dc-answers'],
       shows: { step: 'trust', state: 'broken' },
     },
@@ -414,7 +414,7 @@ export const ticket: Ticket = {
       id: 'clock-wrong',
       note: 'The PC thinks it’s January 2019',
       means:
-        'Every certificate in use today starts years after that. To this PC none of them is valid yet.',
+        'Every public site’s certificate in use today starts years after that, so to this PC none is valid yet. A small battery keeps a PC’s clock going while the power is off. When it’s flat, the clock starts again from an old date.',
       highlight: '2019',
       when: [{ topic: 'clock.read', on: 'room12', right: false }],
       shows: { step: 'time', state: 'broken' },
@@ -430,7 +430,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'every-site',
-      note: 'Other secure sites get the same page on the PC',
+      note: 'A different secure site won’t open on the PC, because of its clock',
       means: 'So it isn’t the learning site, or its certificate.',
       highlight: 'Your clock is behind',
       when: [{ topic: 'site.opened', on: 'room12', site: 'any-other-site', error: 'clock' }],
@@ -460,9 +460,17 @@ export const ticket: Ticket = {
       shows: { step: 'time', state: 'broken' },
     },
     {
+      id: 'time-stopped',
+      note: 'The PC’s time service isn’t running',
+      means: 'Nothing is correcting the clock now. Is the service set to start with Windows?',
+      highlight: ['Stopped', 'has not been started'],
+      when: [{ topic: 'service.read', on: 'room12', name: TIME, status: 'Stopped' }],
+    },
+    {
       id: 'time-on',
-      note: 'The PC’s time service is running, and starts with Windows',
-      means: 'So the clock is corrected from the domain, if the PC can reach it.',
+      note: 'The PC’s time service is set to start with Windows',
+      means:
+        'So the domain corrects the clock, if the PC can reach it and the domain accepts the PC.',
       highlight: 'Automatic',
       when: [{ topic: 'service.start', on: 'room12', name: TIME, type: 'Automatic' }],
     },
@@ -539,7 +547,14 @@ export const ticket: Ticket = {
     {
       id: 'new-password',
       label: 'Give Dana a new password',
-      actions: [{ do: 'run', on: 'dc01', command: 'Set-ADAccountPassword -Identity dana -Reset' }],
+      actions: [
+        {
+          do: 'run',
+          on: 'dc01',
+          command:
+            'Set-ADAccountPassword -Identity dana -Reset -NewPassword (Read-Host -AsSecureString)',
+        },
+      ],
       risk: 'Her phone, her laptop and anything else that has the old one needs the new one.',
       undo: 'You can’t bring the old one back. She has to choose another.',
     },
@@ -581,6 +596,7 @@ export const ticket: Ticket = {
         accounts: {
           dana: { name: 'Dana', enabled: true, locked: false, passwords: ['2026-08-31T09:12'] },
           priya: { name: 'Priya', enabled: true, locked: false, passwords: ['2026-07-06T13:40'] },
+          marcus: { name: 'Marcus', enabled: true, locked: false, passwords: ['2026-06-08T16:20'] },
         },
       },
     },
@@ -609,21 +625,15 @@ export const ticket: Ticket = {
 
   goal: [
     {
-      label: 'Watch Dana sign in on the PC',
-      why: 'Read what the screen says this time. It’s the first thing anyone does there.',
-      action: { do: 'look', at: 'room12/windows/dana' },
-      expect: { topic: 'windows.signed-in', on: 'room12', who: 'dana', ok: true },
+      label: 'Watch Dana sign in and open the learning site',
+      why: 'It’s the whole of what she came to do, in the order she does it.',
+      action: { do: 'look', at: `room12/start/dana/${SITE}` },
+      expect: { topic: 'pc.used', on: 'room12', who: 'dana', ok: true },
     },
     {
-      label: 'Open the learning site on the PC',
-      why: 'It’s what she came to do. Getting in to Windows is only half of it.',
-      action: { do: 'look', at: `room12/browser/${SITE}` },
-      expect: { topic: 'site.opened', on: 'room12', site: SITE, ok: true },
-    },
-    {
-      label: 'Turn the PC off at the wall and on again, then have Priya sign in',
-      why: 'It has to come up right by itself, for whoever teaches there tomorrow.',
-      action: { do: 'look', at: 'room12/restart' },
+      label: 'Turn the PC off at the wall and on again, then have Marcus sign in',
+      why: 'It has to come up right by itself, for whoever teaches there tomorrow. Marcus has never used this PC, so Windows has no sign-in saved for him, and has to ask the domain.',
+      action: { do: 'look', at: 'room12/restart/marcus' },
       expect: { topic: 'pc.restarted', on: 'room12', ok: true },
     },
   ],
@@ -694,14 +704,14 @@ export const ticket: Ticket = {
       solvedBy: [['repair']],
       writeUp: {
         cause:
-          'The PC was put back to how it was in June. It had changed its own password for the domain since then, so the two no longer matched, and the domain wouldn’t let anyone sign in on that PC.',
-        fix: 'Gave the PC and the domain a new password for each other. Dana and Priya have both signed in since.',
+          'The PC was put back to how it was in June. It had changed its own password for the domain since then, so the two no longer matched, and the domain wouldn’t let anyone sign in on that PC. Dana’s own account was fine.',
+        fix: 'Gave the PC and the domain a new password for each other, and restarted the PC. Dana and Marcus have both signed in since.',
         prevent:
           'Add a step to the notes for putting a PC back from an image: test the PC’s trust with the domain, repair it if it’s False, and sign in as somebody before it goes back to the room.',
         mention: [
-          'The message was about the PC, not about Dana',
-          'Nobody could sign in there, and Dana could sign in elsewhere',
-          'No need to reset anyone’s password',
+          'The PC’s own password no longer matched the domain’s',
+          'It went wrong when the PC was put back from an old image',
+          'It was nobody’s account, so nobody needed a new password',
         ],
       },
     },
@@ -767,13 +777,13 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'After the desks were moved, the PC’s network cable went into a wall socket that isn’t connected to anything. The PC couldn’t ask the domain about Dana. It let Priya in because she’d signed in there before, and Windows remembers.',
-        fix: 'Moved the cable to socket 12-A, which is live. Dana signed in, and the learning site opened.',
+        fix: 'Moved the cable to socket 12-A, which is live. Dana signed in and opened the learning site, and so did Marcus, who’d never used that PC.',
         prevent:
           'Put a blank cover on socket 12-B, or label it. And after moving a room, sign in with an account that has never used that PC, because one that has can hide this.',
         mention: [
-          '“It works for Priya” pointed at Dana’s account, and that was wrong',
-          'Windows saves sign-ins, so getting in doesn’t prove there’s a network',
-          'A test with an account that’s new to the PC',
+          'The wall socket wasn’t connected to anything',
+          'Priya got in only because Windows remembered her',
+          'Test with an account that’s new to the PC',
         ],
       },
     },
@@ -838,8 +848,8 @@ export const ticket: Ticket = {
       },
       notThese: {
         'lost-trust': {
-          says: 'Dana is signed in to Windows. The domain wouldn’t have let her in on a PC it doesn’t accept.',
-          facts: ['dana-in', 'accepted'],
+          says: 'The domain accepts the PC. It passed the test.',
+          facts: ['accepted'],
         },
         'cable-out': {
           says: 'The PC has a live connection.',
@@ -864,14 +874,14 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'When the power was off at the weekend, the PC lost the time, because the small battery that keeps its clock going is flat. The service that would have corrected it had been turned off in October. With the date in 2019, no secure site’s certificate looked valid.',
-        fix: 'Turned the Windows Time service back on and had it correct the clock. Turned the PC off at the wall and on again, and the time was right. Asked for a new battery.',
+          'When the power was off at the weekend, the PC lost the time, most likely because the small battery that keeps its clock going is flat. The service that would have corrected it had been turned off in October. With the date in 2019, no secure site’s certificate looked valid.',
+        fix: 'Turned the Windows Time service back on and had it correct the clock. Turned the PC off at the wall and on again, and the time was right. Setting the clock by hand would only have lasted until the next power cut. Asked for a new battery.',
         prevent:
           'Take the time service off the list of services that may be turned off, and check the clock of every PC in that wing after the power has been off.',
         mention: [
-          'Windows had let her in. It was the site that wouldn’t open',
-          'Setting the clock by hand lasts until the power goes off again',
-          'The flat battery and the service both had to happen',
+          'The PC lost the time when the power was off',
+          'The service that corrects the clock had been turned off',
+          'Setting the clock by hand wouldn’t have lasted',
         ],
       },
     },
@@ -912,7 +922,7 @@ export const ticket: Ticket = {
         ],
       },
       {
-        do: 'Close every Edge window, open Edge again, and go to the same page.',
+        do: 'Close every Edge window. Open a new InPrivate window, so that Edge doesn’t show a saved copy, and go to the same page.',
         expect:
           'A page that says your clock is behind, instead of the usual warning about a certificate. Edge may word it differently.',
       },
@@ -939,16 +949,16 @@ export const ticket: Ticket = {
           'Get-Date',
         ],
         expect:
-          'The clock is still years behind. On a computer that isn’t in a domain, the service won’t make a change of more than 15 hours. In a domain there’s no such limit.',
+          'On Windows Server 2025 the clock is still years behind. Outside a domain, the service won’t change it by more than 15 hours. In a domain there’s no such limit. Windows 11 may have corrected it already, with times it learns from secure connections.',
       },
       {
-        do: 'So set the date and time by hand, close to right. Type today’s in place of these. Then ask again.',
+        do: 'If it’s still wrong, set the date and time by hand, close to right. Type today’s in place of these. Then ask again.',
         type: ["Set-Date '2026-12-31 14:05'", 'w32tm /resync', 'Get-Date'],
         expect:
           'It says that the command completed successfully, and the time is right to the second. If it says that no time data was available, wait a minute and try again.',
       },
       {
-        do: 'Open the page in Edge once more. Then set the time service’s start type to what you wrote down, and turn the host’s time synchronization on again.',
+        do: 'Open the page in Edge once more. Then put the time service back to the start type and status you wrote down, and turn the host’s time synchronization on again.',
         expect: 'The page opens, with no warning.',
       },
     ],
@@ -979,6 +989,17 @@ export const ticket: Ticket = {
       title: 'Windows Time service tools and settings',
       url: 'https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings',
       checks: 'Where a PC in a domain gets its time, and w32tm /resync',
+    },
+    {
+      title: 'Secure Time Seeding recommendations for Windows Server',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/sts-recommendations-for-windows-server',
+      checks:
+        'Windows 11 also learns the time from secure connections, and Windows Server 2025 doesn’t',
+    },
+    {
+      title: 'Active Directory has a newer password than the client device',
+      url: 'https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/active-directory-has-newer-password-value-than-client-device',
+      checks: 'Putting back an old copy of a PC as a cause, and a restart after the repair',
     },
     {
       title: 'Chromium: how a browser decides that the clock is wrong',

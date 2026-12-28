@@ -1,19 +1,21 @@
-import type { Machine, World } from '../../engine/contract';
-import { clockAfterPowerCut, type SignIn, signIn } from '../domain';
+import type { Machine, Row, World } from '../../engine/contract';
+import { clockAfterPowerCut, controller, type SignIn, signIn } from '../domain';
 import { plugged } from '../names';
 import type { Thing } from '../thing';
+import { opens } from './browser';
 
 /**
  * A PC you can walk up to.
  *
  * Look: 'room12/windows/dana' is Dana signing in to Windows there, 'room12/cable' is where its
- * network cable goes, and 'room12/restart' switches it off at the wall and on again.
+ * network cable goes. 'room12/start/dana/lms.centre.test' is Dana signing in and opening that site,
+ * and 'room12/restart/marcus' switches it off at the wall and on again before he signs in.
  * Set: 'room12/cable' has a socket, 'room12/clock' a time, and 'room12/administrator' someone to
  * tell its password to.
  */
 export const thing: Thing = {
   look: (world, at) => {
-    const [on = '', what, who] = at.split('/');
+    const [on = '', what, who = '', site = ''] = at.split('/');
     const machine = world.machines?.[on];
     if (!machine) return undefined;
 
@@ -56,9 +58,25 @@ export const thing: Thing = {
       };
     }
 
-    if (what === 'restart' && machine.socket) {
+    if (what === 'start' && who && site) {
+      const windows = signIn(world, machine, who);
+      const page = opens(world, machine, site);
+      return {
+        show: {
+          as: 'document',
+          title: `${machine.label}: ${name(world, who)} starts work`,
+          rows: [
+            ['Signing in', arrives(windows)],
+            ...(windows.ok ? [[`https://${site}`, page.says] satisfies Row] : []),
+          ],
+        },
+        observed: [{ topic: 'pc.used', on, who, ok: windows.ok && page.ok }],
+      };
+    }
+
+    if (what === 'restart' && who) {
       const clock = clockAfterPowerCut(world, machine);
-      const next = signIn(world, machine, 'priya');
+      const next = signIn(world, machine, who);
       const right = clock === world.now;
       return {
         show: {
@@ -66,7 +84,7 @@ export const thing: Thing = {
           title: `${machine.label}, after the power has been off`,
           rows: [
             ['Its clock', inFull(clock)],
-            ['Priya signs in', arrives(next)],
+            [`${name(world, who)} signs in`, arrives(next)],
           ],
         },
         observed: [{ topic: 'pc.restarted', on, right, ok: right && next.ok && !next.saved }],
@@ -128,6 +146,10 @@ export const thing: Thing = {
     return undefined;
   },
 };
+
+function name(world: World, who: string): string {
+  return controller(world)?.accounts?.[who]?.name ?? who;
+}
 
 function arrives(result: SignIn): string {
   return result.ok ? 'The desktop opens' : result.says;

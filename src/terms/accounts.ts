@@ -11,7 +11,7 @@ export const terms: Term[] = [
     name: 'Computer account',
     words: ['computer account'],
     means:
-      'A computer’s own account in the domain, with a password that it chooses and changes by itself. It signs in with that before anybody can sign in on it.',
+      'A computer’s own account in the domain, with a password that it chooses and changes by itself. It has to sign in with that before the domain will answer it about anybody.',
   },
   {
     name: 'Saved sign-in',

@@ -408,7 +408,14 @@ export const ticket: Ticket = {
     {
       id: 'reset',
       label: 'Give her another new password',
-      actions: [{ do: 'run', on: 'dc01', command: 'Set-ADAccountPassword -Identity priya -Reset' }],
+      actions: [
+        {
+          do: 'run',
+          on: 'dc01',
+          command:
+            'Set-ADAccountPassword -Identity priya -Reset -NewPassword (Read-Host -AsSecureString)',
+        },
+      ],
       risk: 'Every place that has the current one is now out of date as well.',
       undo: 'You can’t bring the old one back. She has to choose another.',
     },

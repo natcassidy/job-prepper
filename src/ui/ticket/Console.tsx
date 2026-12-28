@@ -58,6 +58,12 @@ export function Console() {
   }
 
   function keys(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      event.preventDefault();
+      const by = (screen.current?.clientHeight ?? 0) * 0.8;
+      screen.current?.scrollBy({ top: event.key === 'PageUp' ? -by : by });
+      return;
+    }
     const plain = !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
     if (!plain) return;
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

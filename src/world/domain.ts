@@ -76,7 +76,9 @@ export const TIME = 'W32Time';
  * https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings
  */
 function corrects(world: World, machine: Machine): boolean {
-  return startType(machine, TIME) === 'Automatic' && isTrusted(world, machine);
+  // Manual is enough: in a domain, joining it is what starts the service.
+  // https://learn.microsoft.com/en-us/troubleshoot/windows-client/active-directory/w32time-not-start-on-workgroup
+  return startType(machine, TIME) !== 'Disabled' && isTrusted(world, machine);
 }
 
 /** What a PC's clock starts from when nothing kept it going. */

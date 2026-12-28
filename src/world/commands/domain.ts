@@ -1,6 +1,7 @@
 import type { Machine } from '../../engine/contract';
 import type { Command } from '../command';
 import { controller, isTrusted, reachesDomain, TIME } from '../domain';
+import { psError } from '../powershell/errors';
 
 const learn = 'https://learn.microsoft.com';
 const joined = (machine: Machine) => machine.joined !== false && !machine.accounts;
@@ -20,7 +21,7 @@ export const commands: Command[] = [
       { name: 'Verbose', isSwitch: true },
     ],
     errorId: 'Microsoft.PowerShell.Commands.TestComputerSecureChannelCommand',
-    run: ({ world, on, machine, get, has }) => {
+    run: ({ world, on, machine, line, get, has }) => {
       const ok = isTrusted(world, machine);
       if (!has('Repair') || ok) {
         return {
@@ -35,11 +36,22 @@ export const commands: Command[] = [
         };
       }
       if (!reachesDomain(world, machine)) {
-        return { text: 'False', observed: [{ topic: 'computer.trusted', on, ok }] };
+        // https://github.com/PowerShell/PowerShell/blob/v6.0.0-alpha.9/src/Microsoft.PowerShell.Commands.Management/resources/ComputerResources.resx
+        return {
+          text: psError({
+            from: 'Test-ComputerSecureChannel',
+            message:
+              'Cannot reset the secure channel password for the computer account in the domain. Operation failed with the following exception: The specified domain either does not exist or could not be contacted.',
+            line,
+            about: `OperationStopped: (${machine.host}:String) [Test-ComputerSecureChannel], InvalidOperationException`,
+            id: 'FailToResetPasswordOnDomain,Microsoft.PowerShell.Commands.TestComputerSecureChannelCommand',
+          }),
+          observed: [{ topic: 'computer.trusted', on, ok }],
+        };
       }
       return {
         text: 'True',
-        note: 'It asks for that account’s password in a window of its own.',
+        note: 'It asks for that account’s password in a window of its own. Microsoft’s steps end with a restart, so do that before you hand the PC back.',
         change: (draft) => {
           delete draft.machines?.[on]?.trustLost;
         },
@@ -86,7 +98,7 @@ export const commands: Command[] = [
   {
     name: 'Set-ADAccountPassword',
     summary: 'Give someone a new password',
-    example: 'Set-ADAccountPassword -Identity dana -Reset',
+    example: 'Set-ADAccountPassword -Identity dana -Reset -NewPassword (Read-Host -AsSecureString)',
     source: `${learn}/powershell/module/activedirectory/set-adaccountpassword`,
     on: (machine) => !!machine.accounts,
     params: [
@@ -106,9 +118,15 @@ export const commands: Command[] = [
           note: 'Without -Reset it asks for the old password, which only they know.',
         };
       }
+      if (!get('NewPassword')) {
+        return {
+          text: '',
+          note: 'Give it a new one: -NewPassword (Read-Host -AsSecureString). That asks you for it.',
+        };
+      }
       return {
         text: '',
-        note: 'It asks for the new password, and doesn’t show it as you type.',
+        note: 'Read-Host asks for the new password, and doesn’t show it as you type.',
         change: (draft) => {
           const account = draft.machines?.[on]?.accounts?.[who];
           if (account) account.passwords = [...(account.passwords ?? []), world.now];
