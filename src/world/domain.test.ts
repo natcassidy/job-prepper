@@ -24,6 +24,16 @@ describe('signing in to Windows', () => {
     expect(say(world, 'Test-ComputerSecureChannel').text).toBe('False');
   });
 
+  it('counts as working only if she gets as far as the site', () => {
+    const starts = (change: Partial<Machine>) =>
+      perform(worldWith(change), { do: 'look', at: 'room12/start/dana/lms.centre.test' });
+    expect(starts({}).observed).toMatchObject([{ ok: true }]);
+    expect(starts({ trustLost: true }).observed).toMatchObject([{ ok: false }]);
+    const clock = starts({ clock: '2019-01-01T00:21' });
+    expect(clock.observed).toMatchObject([{ ok: false }]);
+    expect(JSON.stringify(clock.show)).toContain('Your clock is behind');
+  });
+
   it('lets in only people it has seen before, without the network', () => {
     const world = worldWith({ socket: '12-B' });
     expect(signIn(world, on(world), 'priya')).toMatchObject({ ok: true, saved: true });
@@ -44,6 +54,9 @@ describe('a cable in a dead socket', () => {
     expect(say(world, 'ping dc01.centre.test').text).toContain('could not find host');
     expect(say(world, 'tnc 10.20.4.32 -Port 443').text).toMatch(/TcpTestSucceeded\s+: False/);
     expect(say(world, 'w32tm /resync').text).toContain('no time data was available');
+    const repair = say(world, 'Test-ComputerSecureChannel -Repair -Credential CENTRE\\support');
+    expect(repair.text).toContain('could not be contacted');
+    expect(repair.change).toBeUndefined();
   });
 
   it('stops every site', () => {
@@ -71,6 +84,7 @@ describe('the clock', () => {
     };
     expect(restarted({ battery: 'flat' })).toBe(now);
     expect(restarted(off)).toBe(now);
+    expect(restarted({ battery: 'flat', startup: { W32Time: 'Manual' } })).toBe(now);
     expect(restarted({ battery: 'flat', ...off })).toBe('2019-01-01T00:00');
     expect(restarted({ battery: 'flat', trustLost: true })).toBe('2019-01-01T00:00');
   });

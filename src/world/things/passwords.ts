@@ -117,7 +117,7 @@ function phone(world: World, who: string) {
  * https://learn.microsoft.com/en-us/archive/blogs/praveenkumar/how-to-use-logparser-to-analyze-iis-logs-wrt-activesync-troubleshooting
  */
 function phoneLog(world: World, on: string, { label }: Machine) {
-  const tries = quarters(world.now);
+  const tries = lastTries(world.now);
   const rows = Object.entries(world.phones ?? {}).map(([who, { kind, since }]): Row => {
     const { locked, lockouts = [] } = account(world, who) ?? {};
     const old = behind(world, who, since) > 0;
@@ -126,7 +126,7 @@ function phoneLog(world: World, on: string, { label }: Machine) {
     return [
       `User=${who}  DeviceType=${kind}`,
       (lately.length ? lately : [world.now])
-        .map((at) => `${at.slice(11, 16)}  ${old || (locked && at > lockedAt) ? '401' : '200'}`)
+        .map((at) => `${at.slice(11, 16)}: ${old || (locked && at > lockedAt) ? '401' : '200'}`)
         .join(', '),
     ];
   });
@@ -160,10 +160,10 @@ function later(world: World, on: string, who: string) {
   };
 }
 
-/** The last four quarter hours before a time. */
-function quarters(now: string): string[] {
-  const last = Math.floor(Date.parse(`${now.slice(0, 16)}:00Z`) / 900_000);
-  return [0, 1, 2, 3].map((back) => new Date((last - back) * 900_000).toISOString().slice(0, 16));
+/** A phone asks every five minutes. These are its last four tries. */
+function lastTries(now: string): string[] {
+  const last = Math.floor(Date.parse(`${now.slice(0, 16)}:00Z`) / 300_000);
+  return [1, 2, 3, 4].map((back) => new Date((last - back) * 300_000).toISOString().slice(0, 16));
 }
 
 function day(time: string): string {

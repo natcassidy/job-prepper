@@ -2,6 +2,30 @@ import type { Term } from '.';
 
 export const terms: Term[] = [
   {
+    name: 'Active Directory',
+    words: ['Active Directory'],
+    means:
+      'Where a Windows domain keeps its people, computers and groups. Think of it as the user table that every service in the building shares, with a server of its own in front.',
+  },
+  {
+    name: 'Lockout',
+    words: ['lockout', 'lockouts'],
+    means:
+      'When an account has had too many wrong passwords, the domain refuses it, even with the right one. It’s like a rate limit, except that an administrator may have to lift it.',
+  },
+  {
+    name: 'Open session',
+    words: ['open session', 'open sessions'],
+    means:
+      'Somebody’s sign-in on a computer, with the programs they left running. It goes on until they sign out, even if they lock the screen and walk away.',
+  },
+  {
+    name: 'Credential Manager',
+    words: ['Credential Manager'],
+    means:
+      'Where Windows keeps saved passwords for shared folders and sites. Every person on a computer has a list of their own.',
+  },
+  {
     name: 'Domain controller',
     words: ['domain controller', 'domain controllers'],
     means:

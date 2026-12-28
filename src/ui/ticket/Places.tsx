@@ -12,7 +12,7 @@ const windows: Record<string, string> = {
   phone: 'Mail on her phone',
   'phone log': 'Its web log, phones only',
   cable: 'Where its network cable goes',
-  restart: 'Turn it off at the wall and on again, and have Priya sign in',
+  restart: 'Turn it off at the wall and on again',
 };
 
 /**
@@ -61,7 +61,9 @@ export function Places() {
             return label ? [open(`${on}/${kind}/${site}`, label)] : [];
           }),
         )}
-        {onOne(on).map((window) => open(`${on}/${window}`, windows[window] ?? window))}
+        {onOne(on).map(([window = '', ...rest]) =>
+          open([on, window, ...rest].join('/'), windows[window] ?? window),
+        )}
         {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
       </div>
     </fieldset>
@@ -81,7 +83,9 @@ function places(ticket: Ticket) {
       ...new Set(parted.flatMap(([, what, site]) => (what === kind && site ? [site] : []))),
     ],
     onOne: (on: string) =>
-      parted.flatMap(([where, what = '']) => (where === on && windows[what] ? [what] : [])),
+      parted.flatMap(([where, what = '', ...rest]) =>
+        where === on && windows[what] ? [[what, ...rest]] : [],
+      ),
     documents: Object.keys(ticket.healthy.documents ?? {}).filter((id) => looks.includes(id)),
   };
 }

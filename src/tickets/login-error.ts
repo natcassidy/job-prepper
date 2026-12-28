@@ -618,7 +618,7 @@ export const ticket: Ticket = {
         prevent:
           'Add this rule to the standard set, or the next change drops it again. After any firewall change, test each port that one server needs on another, from the server that needs it.',
         mention: [
-          'The same test passed on the database server and failed from the web server',
+          'No rule let the web server reach the database',
           'The new rule lets in one server, on one port',
           'The standard set needs the rule too',
         ],
@@ -694,8 +694,8 @@ export const ticket: Ticket = {
         prevent:
           'Put “start types back as they were” on the maintenance checklist, and end every update by signing in to what runs on that server. An alert when a key service stops would have found this before anyone called.',
         mention: [
-          'The port failed on the database server itself, so it wasn’t the firewall',
-          'Starting it wasn’t enough. It was set never to start',
+          'The database service was stopped, and nobody set it back',
+          'Starting it wasn’t enough. Its start type had to change too',
           'A step at the end of maintenance that would catch it',
         ],
       },
@@ -766,8 +766,8 @@ export const ticket: Ticket = {
         prevent:
           'Keep people out by stopping the site, not by changing the database. And end maintenance with a test of the port from the web server.',
         mention: [
-          'The service was running, and still nothing answered on 1433',
-          'The log names the port it’s really using',
+          'The site was asking on 1433, and the database was on 14330',
+          'It was moved for Saturday’s maintenance, and never moved back',
           'The port changes only when the service restarts',
         ],
       },

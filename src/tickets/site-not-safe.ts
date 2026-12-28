@@ -759,9 +759,9 @@ export const ticket: Ticket = {
         prevent:
           'Give the site’s full address in one place that everyone copies from, and click each link in an email before it goes out. If people will keep typing lms, ask for both names on the next certificate.',
         mention: [
-          'The code, COMMON_NAME_INVALID, named the test that failed',
-          'The site was fine by its full name',
-          'Nobody should click past a warning like this until someone knows why it’s there',
+          'The link had a name that isn’t on the certificate',
+          'The link was what had to change, and the site was fine',
+          'Click each link in an email before it goes out',
         ],
       },
     },
@@ -850,7 +850,7 @@ export const ticket: Ticket = {
           'A renewal isn’t finished until the site shows the new certificate. Put “open the site and read the end date” as the last line of the renewal steps, and watch the date that visitors get, not the one in the file.',
         mention: [
           'The new certificate was on the server, and unused',
-          'Renewing it again wouldn’t have helped',
+          'Nobody had told the site to use it',
           'Checking what the site shows is part of renewing it',
         ],
       },
@@ -944,7 +944,7 @@ export const ticket: Ticket = {
           'When you move a site or renew its certificate, bring the ones in between as well. Then test from a laptop that trusts Centre CA and isn’t in the domain, because the centre’s own computers can hide the gap.',
         mention: [
           'It worked on the centre’s laptops because they had the missing certificate',
-          'Fixing the server fixes everyone, and fixing a laptop fixes one',
+          'The missing certificate went on the server, not on anyone’s laptop',
           'The next test has to be on a laptop that isn’t in the domain',
         ],
       },

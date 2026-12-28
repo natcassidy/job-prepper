@@ -37,9 +37,8 @@ test('the classroom PC, Guided: it’s the PC that isn’t let in', async ({ pag
   await press('Name the cause');
   await press(/^Do it: Give the PC and the domain a new password/);
   await look('fix');
-  await press('Watch Dana sign in on the PC');
-  await press('Open the learning site on the PC');
-  await press('Turn the PC off at the wall and on again, then have Priya sign in');
+  await press('Watch Dana sign in and open the learning site');
+  await press(/^Turn the PC off at the wall and on again/);
   await look('works');
   await press('Close the ticket');
   await writeUp(page);
@@ -70,14 +69,13 @@ test('the classroom PC, With hints: it lets one person in', async ({ page }) => 
   await press('Name the cause');
   await press(/Give Dana a new password/);
   await press(/^Do it: Give Dana a new password/);
-  await press('Watch Dana sign in on the PC');
+  await press('Watch Dana sign in and open the learning site');
   await expect(page.getByRole('button', { name: /^Still fails: Watch Dana/ })).toBeVisible();
   await look('not-her');
   await press(/Move the PC’s network cable/);
   await press(/^Do it: Move the PC’s network cable/);
-  await press('Watch Dana sign in on the PC');
-  await press('Open the learning site on the PC');
-  await press('Turn the PC off at the wall and on again, then have Priya sign in');
+  await press(/Watch Dana sign in and open the learning site$/);
+  await press(/Turn the PC off at the wall and on again/);
   await press('Close the ticket');
   await writeUp(page);
   await look('review');
@@ -109,7 +107,7 @@ test('the classroom PC, On your own: right until the power goes', async ({ page 
     page.getByText(/^In your notes now: The PC’s time service is set never to start/),
   ).toBeVisible();
   await look('console');
-  await press(/^Agree on the time/);
+  await press(/^Have the right time/);
   await press('Broken');
   await press('Name the cause');
   await page.getByLabel('The PC’s clock is wrong, and nothing puts it right').check();
@@ -118,15 +116,14 @@ test('the classroom PC, On your own: right until the power goes', async ({ page 
   await press('Name the cause');
   await press(/Set the PC’s date and time by hand/);
   await press(/^Do it: Set the PC’s date and time by hand/);
-  await press('Open the learning site on the PC');
-  await press('Turn the PC off at the wall and on again, then have Priya sign in');
+  await press('Watch Dana sign in and open the learning site');
+  await press(/^Turn the PC off at the wall and on again/);
   await expect(page.getByRole('button', { name: /^Still fails: Turn the PC off/ })).toBeVisible();
   await look('not-yet');
   await press(/Turn the time service back on/);
   await press(/^Do it: Turn the time service back on/);
-  await press('Watch Dana sign in on the PC');
-  await press('Open the learning site on the PC');
-  await press('Turn the PC off at the wall and on again, then have Priya sign in');
+  await press(/Watch Dana sign in and open the learning site$/);
+  await press(/Turn the PC off at the wall and on again/);
   await press('Close the ticket');
   await writeUp(page);
   await expect(page.getByText('Done alone.')).toBeVisible();

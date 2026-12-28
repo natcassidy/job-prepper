@@ -944,7 +944,7 @@ export const ticket: Ticket = {
           'Write the exact name into the steps for replacing a certificate, and finish them with one connection from outside the centre.',
         mention: [
           'The name on the certificate wasn’t the name people use',
-          'A new certificate still has to pass every test',
+          'The VPN server needed another one, made out to the right name',
           'Testing from outside after a new certificate',
         ],
       },

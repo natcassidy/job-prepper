@@ -44,7 +44,7 @@ A ticket is done when all of these are true. `/new-ticket` goes through them in 
 8. **Nothing claims more than it shows.** A second screen turning up makes a bad cable unlikely, not impossible. Most of what the fact-checker finds is of this kind.
 9. **Every line is true whenever it can appear:** in all three rounds, and again after the fix, when the learner checks their work.
 10. **One fault, worked out once.** A message, a log and a certificate about the same fault come from the same rule in `src/world/`, so they can't disagree.
-11. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
+11. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful". The good answer says everything that “Which of these did yours say?” asks about.
 
 **The check**
 
@@ -88,7 +88,8 @@ Reuse these, so the place feels consistent. Nothing here is real. `.test` names 
 | `vpn01` | 203.0.113.10 | VPN server, `vpn.centre.test`. Known by both names on the internet |
 | Laptops at home | 192.168.x.x | Elena 192.168.1.23, Marcus 192.168.0.14 |
 | Staff laptops | 10.20.8.x | Dana .51, Priya .64, Marcus .70. Elena's own is .93 when she brings it in |
-| Room 12 | 10.20.12.x | Teaching PC .5, student PCs from .20 |
+| Room 12 | 10.20.12.x | Teaching PC `RM12-TEACH` .5, student PCs from .21: PC 3 is `RM12-PC03`, .23. The teaching PC is on wall socket 12-A. Socket 12-B isn't connected |
+| Room 9 | 10.20.9.x | Teaching PC `RM09-TEACH` .5 |
 
 **Certificates:** `Centre CA` is the root. It signs `Centre Issuing CA`, which signs the learning site's certificate. The VPN server's comes straight from the root. A computer in the domain has both. Both are in `src/world/centre.ts`.
 

@@ -10,7 +10,7 @@ import { lockOut } from '../world/passwords';
  */
 
 const READ_LOCKOUTS =
-  "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4740} | Format-List TimeCreated, Message";
+  "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4740} -MaxEvents 2 | Format-List TimeCreated, Message";
 
 const mistyping: RuledOut = {
   says: 'She wasn’t typing anything when it locked.',
@@ -45,8 +45,10 @@ function week(
   const { monday, tuesday, today } = days;
   world.now = `${today}T10:20`;
   const { priya } = need(world.machines?.dc01?.accounts, 'accounts');
+  // Passwords last for 180 days here, which is why the first one ran out on the Monday.
+  const first = new Date(Date.parse(`${monday}T08:20Z`) - 181 * 86_400_000);
   need(priya, 'priya').passwords = [
-    '2026-03-17T08:20',
+    first.toISOString().slice(0, 16),
     `${monday}T08:47`,
     `${tuesday}T09:05`,
     `${tuesday}T09:09`,
@@ -91,7 +93,7 @@ export const ticket: Ticket = {
         },
         {
           id: 'lockouts',
-          label: 'Find the lockouts in the domain controller’s log',
+          label: 'Find the last two lockouts in the domain controller’s log',
           action: { do: 'run', on: 'dc01', command: READ_LOCKOUTS },
           hint: 'The domain controller writes down each lockout. What does it say about where they came from?',
           why: 'A domain controller writes event 4740 each time it locks an account. The last line, Caller Computer Name, is the computer that passed on the wrong password. It’s the best clue there is to where to look.',
@@ -217,7 +219,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'room12-friday',
-      note: 'She used a PC in Room 12 on Friday, before any of this',
+      note: 'She used a PC in Room 12 on Friday, before she changed her password',
       means: 'That was with her old password. Did she sign out?',
     },
     {
@@ -250,15 +252,15 @@ export const ticket: Ticket = {
     },
     {
       id: 'ten',
-      note: 'It takes ten wrong passwords within half an hour to lock an account',
+      note: 'It takes ten wrong passwords to lock an account',
       means:
-        'Nobody mistypes a password ten times over coffee. It looks like something that tries by itself.',
+        'The count goes back to 0 after half an hour without a wrong one. Nobody mistypes a password ten times over coffee, so it looks like something that tries by itself.',
       highlight: '10',
       when: [{ topic: 'policy.read', on: 'dc01', after: 10 }],
     },
     {
       id: 'from-pc',
-      note: 'Every lockout came from RM12-PC03',
+      note: 'The lockouts came from RM12-PC03',
       means:
         'It’s a PC in Room 12, so look at who is signed in there. If nobody recognised the name, that would be a reason to stop and tell Sam: somebody could be trying to get in.',
       highlight: 'RM12-PC03',
@@ -266,7 +268,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'from-laptop',
-      note: 'Every lockout came from her own laptop, LT-PRIYA',
+      note: 'The lockouts came from her own laptop, LT-PRIYA',
       means:
         'She signed in there with the new password. So something else on the laptop must be using another one.',
       highlight: 'LT-PRIYA',
@@ -274,7 +276,7 @@ export const ticket: Ticket = {
     },
     {
       id: 'from-mail',
-      note: 'Every lockout came from MAIL01',
+      note: 'The lockouts came from MAIL01',
       means:
         'Nobody works at that computer. The log names the last one to pass the password on, and that may not be where it started. So find out what signs in through this one.',
       highlight: 'MAIL01',
@@ -336,9 +338,9 @@ export const ticket: Ticket = {
 
     {
       id: 'phone-refused',
-      note: 'The mail server turns away an iPhone that signs in as Priya, every quarter of an hour',
+      note: 'The mail server turns away an iPhone that signs in as Priya, every five minutes',
       means:
-        '401 means that the password was wrong. A person doesn’t try on the quarter hour, but a phone does.',
+        '401 means that the password was wrong. A person wouldn’t try that often all morning, but a phone does.',
       highlight: '401',
       when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', old: true }],
       shows: { step: 'phone', state: 'broken' },
@@ -599,9 +601,9 @@ export const ticket: Ticket = {
         prevent:
           'Have the PCs in the classrooms sign people out by themselves after an hour without use. And give people a short list for when they change a password: other PCs, saved passwords, phone.',
         mention: [
-          'Unlocking it again would only have given an hour',
-          'The log on the domain controller named the PC',
-          'She wasn’t typing anything when it locked',
+          'She was still signed in on a PC in Room 12',
+          'That PC went on using her old password',
+          'Signing her out came first, and then unlocking',
         ],
       },
     },
@@ -679,9 +681,9 @@ export const ticket: Ticket = {
         prevent:
           'People who are signed in to the domain don’t need a saved password for the shared folders. Turn saving them off for the centre’s laptops, and check for old ones when someone calls about a lockout.',
         mention: [
-          'She was signed in with the new password, and the laptop still used an old one',
-          'The date on the saved password gave it away',
-          'Another new password wouldn’t have helped',
+          'The password saved on her laptop was an old one',
+          'Windows went on trying it by itself',
+          'The saved one had to go first, and then she could be unlocked',
         ],
       },
     },
@@ -739,7 +741,7 @@ export const ticket: Ticket = {
         'saved-password': laptopFine,
         mistyping,
         guessing: {
-          says: 'Her own phone has had the wrong password since Monday, and it tries every quarter of an hour. That accounts for it.',
+          says: 'Her own phone has had the wrong password since Monday, and it tries every five minutes. That accounts for it.',
           facts: ['phone-stuck'],
         },
         'domain-old': domainHasIt,
@@ -761,18 +763,156 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'Priya’s phone still had last week’s password for her mail. It tried every quarter of an hour, and after ten wrong tries the domain locked her account. The log named the mail server, because the phone signs in through it.',
+          'Priya’s phone still had last week’s password for her mail. It tried every five minutes, and after ten wrong tries the domain locked her account. The log named the mail server, because the phone signs in through it.',
         fix: 'Priya typed the new password on her phone, and I unlocked her account. It was still open an hour later.',
         prevent:
           'Put the phone first on the list people get when they change a password. And write in our own notes that MAIL01 in a lockout means a phone, or something else that reads mail.',
         mention: [
-          'The log names the last computer to pass the password on, and not always the first',
-          'The mail server’s own log showed which phone',
-          'The phone had been asking for a password since Monday',
+          'Her phone still had an old password',
+          'The log named the mail server because the phone signs in through it',
+          'A note for next time about what that name can mean',
         ],
       },
     },
   ],
 
-  sources: [],
+  lab: {
+    title: 'Lock an account with a password you’ve forgotten',
+    about:
+      'You save a password in Windows and then change it. You watch Windows lock the account all by itself, and find out from the log where it came from. Then you unlock it once too early, on purpose.',
+    minutes: 25,
+    tried: false,
+    needs: [
+      'A Windows virtual machine that isn’t in a domain. It keeps accounts of its own, and locks them in the same way',
+      'An administrator account on it',
+      'A copy of the machine from before you start, in case you’d like to go back: Hyper-V calls it a checkpoint',
+    ],
+    setUp: [
+      {
+        do: 'Open Windows PowerShell as administrator. See how many wrong passwords lock an account now, and write it down. You’ll put it back at the end.',
+        type: ['net accounts'],
+        expect: 'A line that says Lockout threshold, with a number or Never.',
+      },
+      {
+        do: 'Make it three, so this doesn’t take long. Then add an account to lock. It asks you for a password: choose one, and write it down.',
+        type: ['net accounts /lockoutthreshold:3', 'net user learner * /add'],
+        expect: 'The command completed successfully, both times.',
+      },
+      {
+        do: 'Share a folder, so that there’s something to open over the network.',
+        type: [
+          'New-Item C:\\Lab -ItemType Directory',
+          'New-SmbShare -Name Lab -Path C:\\Lab -ReadAccess Everyone',
+        ],
+        expect: 'The share is listed, with its path.',
+      },
+      {
+        do: 'Save the password for that account, for the address 127.0.0.1. That’s this same computer, by a name that Windows treats as another one. It asks you for the password you chose.',
+        type: ['cmdkey /add:127.0.0.1 /user:learner /pass', 'cmdkey /list:127.0.0.1'],
+        expect:
+          'The list shows 127.0.0.1 and learner. It doesn’t show the password, or how old it is.',
+      },
+    ],
+    breakIt: [
+      {
+        do: 'Change the account’s password three times, to a different one each time. That’s what Priya’s week was like.',
+        type: ['net user learner *', 'net user learner *', 'net user learner *'],
+      },
+      {
+        do: 'Now open the shared folder a few times. Windows uses the password it saved, without asking you.',
+        type: ['1..4 | ForEach-Object { Get-ChildItem \\\\127.0.0.1\\Lab }'],
+        expect:
+          'First an error that says the user name or password is incorrect. Then a different one: the account is locked.',
+      },
+    ],
+    findIt: [
+      {
+        do: 'Look at the account.',
+        type: ['net user learner'],
+        expect: 'Account active says Locked.',
+      },
+      {
+        do: 'Find the lockout in the log. Without a domain controller, the computer writes it in its own.',
+        type: [
+          "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4740} -MaxEvents 1 | Format-List TimeCreated, Message",
+        ],
+        expect: 'The account’s name, and this computer’s own name after Caller Computer Name.',
+      },
+      {
+        do: 'Unlock it, and change nothing else. Then open the folder a few times more.',
+        type: [
+          'net user learner /active:yes',
+          '1..4 | ForEach-Object { Get-ChildItem \\\\127.0.0.1\\Lab }',
+          'net user learner',
+        ],
+        expect: 'It’s locked again.',
+      },
+    ],
+    putItBack: [
+      {
+        do: 'Remove the saved password, unlock the account, and open the folder again.',
+        type: [
+          'cmdkey /delete:127.0.0.1',
+          'net user learner /active:yes',
+          '1..4 | ForEach-Object { Get-ChildItem \\\\127.0.0.1\\Lab }',
+          'net user learner',
+        ],
+        expect:
+          'No errors, because Windows now uses the account you’re signed in with. The folder is empty, so nothing is listed. Account active says Yes, and it stays that way.',
+      },
+      {
+        do: 'Tidy up. In place of 10, type the number you wrote down. If it said Never, type 0.',
+        type: [
+          'Remove-SmbShare -Name Lab -Force',
+          'Remove-Item C:\\Lab',
+          'net user learner /delete',
+          'net accounts /lockoutthreshold:10',
+        ],
+      },
+    ],
+  },
+
+  sources: [
+    {
+      title: 'Event 4740: A user account was locked out',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740',
+      checks:
+        'What the event says, line by line, and that it names the computer the attempt came from',
+    },
+    {
+      title: 'Maintaining and monitoring account lockout',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc773155(v=ws.10)',
+      checks: 'Open sessions, saved passwords and programs that keep an old one, as common causes',
+    },
+    {
+      title: 'How account lockout works',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc780271(v=ws.10)',
+      checks: 'The last two passwords are refused, and don’t count towards a lockout',
+    },
+    {
+      title: 'The source of my account lockouts are my domain controllers',
+      url: 'https://learn.microsoft.com/en-us/archive/blogs/pie/the-source-of-my-account-lockouts-are-my-domain-controllers',
+      checks: 'The name in the event can be a go-between, and not where it started',
+    },
+    {
+      title: 'quser',
+      url: 'https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/quser',
+      checks: 'Who’s signed in on a computer, for how long, and which sessions are disconnected',
+    },
+    {
+      title: 'cmdkey',
+      url: 'https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmdkey',
+      checks: 'Listing and removing the passwords that Windows has saved',
+    },
+    {
+      title: 'Unlock-ADAccount',
+      url: 'https://learn.microsoft.com/en-us/powershell/module/activedirectory/unlock-adaccount',
+      checks: 'It lets the account sign in again, and leaves the password as it was',
+    },
+    {
+      title: 'Account lockout threshold',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold',
+      checks: 'With 0, accounts never lock, and somebody can go on guessing',
+    },
+  ],
 };
