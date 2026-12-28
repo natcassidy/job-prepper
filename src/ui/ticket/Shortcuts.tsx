@@ -20,7 +20,7 @@ export function Shortcuts(props: {
     const listen = (event: KeyboardEvent) => {
       const at = event.target as HTMLElement;
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (at.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, dialog')) {
+      if (at.closest('input:not([type="checkbox"], [type="radio"]), textarea, dialog')) {
         return;
       }
       if (event.key === '?') dialog.current?.showModal();

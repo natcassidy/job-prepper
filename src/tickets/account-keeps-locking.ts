@@ -69,6 +69,7 @@ export const ticket: Ticket = {
   skills: ['Accounts and Active Directory', 'Windows desktops'],
   caller: { name: 'Priya', role: 'Instructor' },
   again: 'My account has locked again. That’s three times since yesterday.',
+  apart: true,
   chainIntro: 'For her account to stay open, the right password has to be in use',
 
   steps: [
@@ -245,16 +246,21 @@ export const ticket: Ticket = {
       id: 'domain-new',
       note: 'The domain has the password she chose on Tuesday',
       means:
-        'PasswordLastSet is the time to compare everything else with. Any place that was given her password before that has an old one.',
+        'So this one works. It has the right password, and locking an account is what it’s for. PasswordLastSet is the time to compare every other place with: whatever was given her password before that has an old one.',
       highlight: '9:09:00 AM',
-      when: [{ topic: 'password.set', on: 'dc01', who: 'priya' }],
+      when: ['2026-09-15T09:09', '2026-11-10T09:09', '2027-02-09T09:09'].map((at) => ({
+        topic: 'password.set',
+        on: 'dc01',
+        who: 'priya',
+        at,
+      })),
       shows: { step: 'domain', state: 'working' },
     },
     {
       id: 'ten',
       note: 'It takes ten wrong passwords to lock an account',
       means:
-        'The count goes back to 0 after half an hour without a wrong one. Nobody mistypes a password ten times over coffee, so it looks like something that tries by itself.',
+        'The count goes back to 0 after half an hour without a wrong one, and each time the right one is used. Nobody mistypes a password ten times in a row, so it looks like something that tries by itself.',
       highlight: '10',
       when: [{ topic: 'policy.read', on: 'dc01', after: 10 }],
     },
@@ -303,17 +309,17 @@ export const ticket: Ticket = {
       id: 'saved-old',
       note: 'The password saved on her laptop is from before Monday',
       means:
-        'So it’s an old one. Windows tries it each time anything opens the shared folders, and that happens all day.',
-      highlight: 'Modified',
-      when: [{ topic: 'saved.read', on: 'caller', target: 'files01', old: true }],
+        'So it’s an old one. Windows tries it when anything opens the shared folders, and programs do that all day.',
+      highlight: 'Modified 2026-08-20',
+      when: [{ topic: 'saved.read', on: 'caller', target: 'files01', has: 'old' }],
       shows: { step: 'laptop', state: 'broken' },
     },
     {
       id: 'saved-new',
       note: 'The password saved on her laptop was updated on Tuesday',
       means: 'That was after her last change. She must have typed the new one when it asked.',
-      highlight: 'Modified',
-      when: [{ topic: 'saved.read', on: 'caller', target: 'files01', old: false }],
+      highlight: ['Modified 2026-09-15', 'Modified 2026-11-10', 'Modified 2027-02-09'],
+      when: [{ topic: 'saved.read', on: 'caller', target: 'files01', has: 'new' }],
       shows: { step: 'laptop', state: 'working' },
     },
 
@@ -321,9 +327,9 @@ export const ticket: Ticket = {
       id: 'session-old',
       note: 'Priya has been signed in on PC 3 in Room 12 since Friday',
       means:
-        'That’s before all three changes. Her programs there still have last week’s password, and use it each time they need something from a server.',
+        'That’s before all three changes, so her programs there still have last week’s password. They try it when they need something from a server. “Disc” means that nobody is at the screen: the session goes on without her.',
       highlight: 'priya',
-      when: [{ topic: 'session.read', on: 'pc03', who: 'priya', old: true }],
+      when: [{ topic: 'session.read', on: 'pc03', who: 'priya', has: 'old' }],
       shows: { step: 'others', state: 'broken' },
     },
     {
@@ -332,25 +338,33 @@ export const ticket: Ticket = {
       means:
         'It’s an open session, but it began after her last change. So it has the new password.',
       highlight: 'priya',
-      when: [{ topic: 'session.read', on: 'pc03', who: 'priya', old: false }],
+      when: [{ topic: 'session.read', on: 'pc03', who: 'priya', has: 'new' }],
       shows: { step: 'others', state: 'working' },
     },
 
     {
       id: 'phone-refused',
-      note: 'The mail server turns away an iPhone that signs in as Priya, every five minutes',
+      note: 'The mail server turns away an iPhone that signs in as Priya, every few minutes',
       means:
-        '401 means that the password was wrong. A person wouldn’t try that often all morning, but a phone does.',
+        '401 means that it wasn’t let in. It was happening before the account locked, so the lock isn’t the reason: its password is wrong.',
       highlight: '401',
-      when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', old: true }],
+      when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', has: 'old' }],
       shows: { step: 'phone', state: 'broken' },
     },
     {
       id: 'phone-accepted',
       note: 'The mail server let her phone in until her account locked',
-      means: 'So the phone has the new password. The 401 at the end is because of the lock.',
+      means: 'So the phone has the new password. Each 401 is from after the lock, and that’s why.',
       highlight: '200',
-      when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', old: false }],
+      when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', has: 'new' }],
+      shows: { step: 'phone', state: 'working' },
+    },
+    {
+      id: 'phone-in',
+      note: 'The mail server lets her phone in now',
+      means: 'The last line is a 200. So the phone has stopped using up her ten tries.',
+      highlight: '200',
+      when: [{ topic: 'phone.logged', on: 'mail01', who: 'priya', has: 'just now', locked: false }],
       shows: { step: 'phone', state: 'working' },
     },
     {
@@ -359,15 +373,16 @@ export const ticket: Ticket = {
       means:
         'Monday is when she first changed it. She closes the question and carries on, and the phone goes on trying with the one it has.',
       highlight: 'asks for her password',
-      when: [{ topic: 'phone.read', who: 'priya', old: true }],
+      when: [{ topic: 'phone.read', who: 'priya', has: 'old' }],
       shows: { step: 'phone', state: 'broken' },
     },
     {
       id: 'phone-fine',
       note: 'Her phone had new mail today',
-      means: 'It could only get that with the right password.',
+      means:
+        'It’s more than a day since her last change, so the phone must have the new password. A phone that stays connected can go on with an old one for a while, but not for that long.',
       highlight: 'Came in today',
-      when: [{ topic: 'phone.read', who: 'priya', old: false }],
+      when: [{ topic: 'phone.read', who: 'priya', has: 'new' }],
       shows: { step: 'phone', state: 'working' },
     },
   ],
@@ -383,7 +398,7 @@ export const ticket: Ticket = {
       id: 'sign-out',
       label: 'Sign Priya out of the PC in Room 12',
       actions: [{ do: 'run', on: 'pc03', command: 'logoff 2' }],
-      risk: 'Anything she left open there closes, and what wasn’t saved is lost. Ask her first.',
+      risk: 'Anything she left open there closes, and what wasn’t saved is lost. So ask her first. She says there’s nothing she needs.',
       undo: 'You can’t bring the session back. She can sign in again.',
     },
     {
@@ -391,14 +406,14 @@ export const ticket: Ticket = {
       label: 'Remove the password saved on her laptop',
       actions: [{ do: 'run', on: 'caller', command: 'cmdkey /delete:files01' }],
       risk: 'Very little. Windows uses the password she signed in with instead, and that’s the right one.',
-      undo: 'Save it again, by opening the folder and ticking the box to remember it.',
+      undo: 'Save it again in Credential Manager, with the password she has now. She shouldn’t need to.',
     },
     {
       id: 'update-phone',
       label: 'Have her type the new password on her phone',
       actions: [{ do: 'set', thing: 'phone/priya', control: 'password', to: 'the new one' }],
       risk: 'Very little. Let her type it herself, so that you never see it.',
-      undo: 'Nothing to undo. The old one didn’t work.',
+      undo: 'Nothing to undo. It’s the password she uses everywhere else.',
     },
     {
       id: 'unlock',
@@ -510,8 +525,8 @@ export const ticket: Ticket = {
       expect: { topic: 'files.opened', on: 'caller', ok: true },
     },
     {
-      label: 'Wait an hour, and look at her account again',
-      why: 'It worked for an hour the last times too. What you want to know is whether it stays open.',
+      label: 'Look at her account again this afternoon',
+      why: 'It lasted an hour or two the last times as well, so being open now proves nothing yet.',
       action: { do: 'look', at: 'dc01/later/priya' },
       expect: { topic: 'account.later', on: 'dc01', who: 'priya', ok: true },
     },
@@ -597,9 +612,9 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'Priya was still signed in on PC 3 in Room 12, from Friday. She has changed her password three times since. Her programs there went on using the old one, and after ten wrong tries the domain locked her account.',
-        fix: 'Signed her out of that PC, then unlocked her account. It was still open an hour later.',
+        fix: 'Signed her out of that PC, then unlocked her account. It was still open that afternoon.',
         prevent:
-          'Have the PCs in the classrooms sign people out by themselves after an hour without use. And give people a short list for when they change a password: other PCs, saved passwords, phone.',
+          'Restart the classroom PCs by themselves every evening, which signs everyone out. And give people a short list for when they change a password: other PCs, saved passwords, phone.',
         mention: [
           'She was still signed in on a PC in Room 12',
           'That PC went on using her old password',
@@ -613,7 +628,8 @@ export const ticket: Ticket = {
       label: 'Her laptop has an old password saved for the shared folders',
       breaks: 'laptop',
       says: 'You unlocked my account this morning, and I’m locked out again already.',
-      thanks: 'It’s been open all morning. I didn’t know the laptop kept a password of its own.',
+      thanks:
+        'Still open, and it’s nearly time to go home! I didn’t know the laptop kept a password of its own.',
       answers: {
         changed: {
           says: 'I’ve had a bad week with passwords. The old one ran out on Monday, I forgot the new one, Sam gave me one for the day on Tuesday, and then I had to choose again.',
@@ -677,7 +693,7 @@ export const ticket: Ticket = {
       writeUp: {
         cause:
           'Priya’s laptop had her password from August saved for the shared folders. She has changed it three times this week, and Windows went on trying the saved one until the domain locked her account.',
-        fix: 'Removed the saved password, so Windows uses the one she signs in with. Then unlocked her account. It was still open an hour later.',
+        fix: 'Removed the saved password, so Windows uses the one she signs in with. Then unlocked her account. It was still open that afternoon.',
         prevent:
           'People who are signed in to the domain don’t need a saved password for the shared folders. Turn saving them off for the centre’s laptops, and check for old ones when someone calls about a lockout.',
         mention: [
@@ -707,7 +723,7 @@ export const ticket: Ticket = {
           says: 'My laptop, and Room 12 on Tuesday afternoon. That’s everywhere, I think.',
           facts: ['room12-tuesday'],
         },
-        unlocked: { says: 'About an hour, every time.', facts: ['comes-back'] },
+        unlocked: { says: 'An hour. Two, if I’m lucky.', facts: ['comes-back'] },
       },
       change: (world) =>
         week(
@@ -763,8 +779,8 @@ export const ticket: Ticket = {
       ],
       writeUp: {
         cause:
-          'Priya’s phone still had last week’s password for her mail. It tried every five minutes, and after ten wrong tries the domain locked her account. The log named the mail server, because the phone signs in through it.',
-        fix: 'Priya typed the new password on her phone, and I unlocked her account. It was still open an hour later.',
+          'Priya’s phone still had last week’s password for her mail. It tried again every few minutes, and after ten wrong tries the domain locked her account. The log named the mail server, because the phone signs in through it.',
+        fix: 'Priya typed the new password on her phone, and I unlocked her account. It was still open that afternoon.',
         prevent:
           'Put the phone first on the list people get when they change a password. And write in our own notes that MAIL01 in a lockout means a phone, or something else that reads mail.',
         mention: [
@@ -822,14 +838,15 @@ export const ticket: Ticket = {
         do: 'Now open the shared folder a few times. Windows uses the password it saved, without asking you.',
         type: ['1..4 | ForEach-Object { Get-ChildItem \\\\127.0.0.1\\Lab }'],
         expect:
-          'First an error that says the user name or password is incorrect. Then a different one: the account is locked.',
+          'Errors in red, each time. PowerShell may say no more than that it can’t find the path. The next step shows what happened. Newer versions of Windows wait two seconds after each wrong password, so it can seem slow.',
       },
     ],
     findIt: [
       {
         do: 'Look at the account.',
         type: ['net user learner'],
-        expect: 'Account active says Locked.',
+        expect:
+          'Account active says Locked. On a new Windows 11 it unlocks by itself after ten minutes, so don’t stop here for coffee.',
       },
       {
         do: 'Find the lockout in the log. Without a domain controller, the computer writes it in its own.',

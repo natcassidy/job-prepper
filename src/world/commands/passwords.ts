@@ -1,5 +1,5 @@
 import type { Command } from '../command';
-import { behind } from '../passwords';
+import { has } from '../passwords';
 import { psError } from '../powershell/errors';
 import { when } from '../powershell/format';
 
@@ -39,7 +39,7 @@ export const commands: Command[] = [
           topic: 'session.read',
           on,
           who: name,
-          old: behind(world, name, since) > 0,
+          has: has(world, name, since),
         })),
       };
     },

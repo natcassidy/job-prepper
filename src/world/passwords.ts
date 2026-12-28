@@ -22,6 +22,12 @@ export function behind(world: World, who: string, since: string): number {
   return (account(world, who)?.passwords ?? []).filter((set) => set > since).length;
 }
 
+/** Which password a place has. The domain refuses a recent one too, but only counts an old one. */
+export function has(world: World, who: string, since: string): 'new' | 'recent' | 'old' {
+  const count = behind(world, who, since);
+  return count === 0 ? 'new' : count > 2 ? 'old' : 'recent';
+}
+
 export function places(world: World, who: string): Place[] {
   const machines = Object.values(world.machines ?? {});
   const phone = world.phones?.[who];
@@ -47,7 +53,7 @@ export function places(world: World, who: string): Place[] {
  */
 export function locks(world: World, who: string): Place | undefined {
   if (controller(world)?.locksAfter === 0) return undefined;
-  return places(world, who).find(({ since }) => behind(world, who, since) > 2);
+  return places(world, who).find(({ since }) => has(world, who, since) === 'old');
 }
 
 /** For setting up a ticket: the account is locked now, by whatever has an old password. */

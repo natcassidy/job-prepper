@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ticket as locking } from '../tickets/account-keeps-locking';
 import { ticket as database } from '../tickets/login-error';
 import { ticket } from '../tickets/site-wont-open';
 import { forClaude } from './claude';
@@ -134,5 +135,27 @@ describe('the text for Claude', () => {
       expect(text).toContain(cause.says);
       expect(text).toContain('Why?');
     }
+  });
+});
+
+describe('looking back at the changes', () => {
+  // SPOILERS: this names a cause of the fifth ticket.
+  const asides = (...fixes: string[]) => {
+    const run = fixes.reduce((now, fix) => play(locking, now, { do: 'fix', fix }), {
+      ...start(locking, 'saved-password', 'hints'),
+      named: { proof: [] },
+    } as unknown as Run);
+    return review(locking, run).lines.map((line) => line.aside);
+  };
+
+  it('says what was missing only while something was', () => {
+    expect(asides('delete-saved', 'unlock')).toEqual([
+      expect.stringContaining('still locked'),
+      undefined,
+    ]);
+    expect(asides('unlock', 'delete-saved')).toEqual([
+      expect.stringContaining('still offers'),
+      undefined,
+    ]);
   });
 });

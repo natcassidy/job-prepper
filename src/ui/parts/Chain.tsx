@@ -32,8 +32,10 @@ export function Chain(props: {
   inside?: ReactNode;
   /** True when a fix has just been proven, so the cable fills from one end to the other. */
   live?: boolean;
+  /** True when the steps are places and not a path. Then no cable joins them. */
+  apart?: boolean;
 }) {
-  const { caption, steps, open, next, onOpen, inside, live } = props;
+  const { caption, steps, open, next, onOpen, inside, live, apart } = props;
   const id = useId();
 
   function move(event: KeyboardEvent<HTMLOListElement>) {
@@ -53,6 +55,7 @@ export function Chain(props: {
       <ol
         className={styles.chain}
         aria-labelledby={id}
+        data-apart={apart}
         onKeyDown={move}
         style={{ '--live': live ? 1 : 0 } as CSSProperties}
       >
@@ -80,7 +83,7 @@ export function Chain(props: {
               className={classes.filter(Boolean).join(' ')}
               style={{ '--place': i } as CSSProperties}
             >
-              {i < steps.length - 1 && <span className={styles.cable} />}
+              {!apart && i < steps.length - 1 && <span className={styles.cable} />}
               {onOpen ? (
                 <button
                   type="button"

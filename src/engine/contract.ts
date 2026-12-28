@@ -59,7 +59,7 @@ export interface World {
   machines?: Record<string, Machine>;
   dnsServers?: Record<string, DnsServer>; // by IP address
   listeners?: Listener[]; // what answers on the network
-  phones?: Record<string, { kind: string; since: string }>; // by person. When its mail password was typed in
+  phones?: Record<string, { kind: string; since: string; was?: string }>; // by person. When its mail password was typed in, and the one before it
   sockets?: Record<string, boolean>; // network sockets in the walls, and whether they lead anywhere
   links?: Record<string, { label: string; host: string }>; // an https link someone was sent, by where it is
   documents?: Record<string, { title: string; rows: Row[]; proves?: string }>; // `proves` tells facts apart when a cause changes what a document says
@@ -180,6 +180,7 @@ export interface Ticket {
   clock?: Clock; // classroom tickets only
   caller: { name: string; role: string };
   again: string; // the caller's opening words once every round is done. They fit all the causes
+  apart?: boolean; // the steps are places and not a path, so no cable joins them
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
   steps: Step[];
   questions: { id: string; text: string; why: string }[]; // `why` is what asking it tells you

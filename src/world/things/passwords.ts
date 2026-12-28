@@ -1,5 +1,5 @@
 import type { Machine, Row, World } from '../../engine/contract';
-import { account, behind, locks } from '../passwords';
+import { account, behind, has, locks } from '../passwords';
 import type { Thing } from '../thing';
 
 /**
@@ -7,7 +7,7 @@ import type { Thing } from '../thing';
  *
  * Look: 'caller/files' opens the shared folder, 'caller/credentials' is Credential Manager,
  * 'caller/phone' is that person's phone, 'mail01/phone log' is what phones asked the mail server,
- * and 'dc01/later/priya' is the account an hour from now.
+ * and 'dc01/later/priya' is the account that afternoon.
  * Set: 'phone/priya' has a password.
  */
 export const thing: Thing = {
@@ -32,10 +32,22 @@ export const thing: Thing = {
         where: `${name}’s phone, in the settings for its mail account`,
         does: 'have her type the password she uses now',
       },
-      show: { as: 'document', title: `${name}’s phone`, rows: [['Mail password', 'Changed']] },
+      show: {
+        as: 'document',
+        title: `${name}’s phone`,
+        rows: [
+          ['Mail password', 'Changed'],
+          [
+            'New mail',
+            account(world, who)?.locked ? 'None yet. Her account is still locked' : 'Coming in now',
+          ],
+        ],
+      },
       change: (draft) => {
         const theirs = draft.phones?.[who];
-        if (theirs) theirs.since = draft.now;
+        if (!theirs) return;
+        theirs.was = theirs.since;
+        theirs.since = draft.now;
       },
     };
   },
@@ -80,7 +92,7 @@ function credentials(world: World, on: string, { label, savedPasswords = [] }: M
       on,
       target,
       who,
-      old: behind(world, who, since) > 0,
+      has: has(world, who, since),
     })),
   };
 }
@@ -91,13 +103,17 @@ function phone(world: World, who: string) {
   const { name = who, passwords = [], locked, lockouts = [] } = account(world, who) ?? {};
   const old = behind(world, who, theirs.since) > 0;
   const stopped = passwords.find((set) => set > theirs.since) ?? '';
+  const fixed = theirs.since === world.now;
   const rows: Row[] = old
     ? [
         ['New mail', `None since ${day(stopped)}`],
         ['When she opens Mail', 'It asks for her password'],
       ]
     : [
-        ['New mail', 'Came in today'],
+        [
+          'New mail',
+          !fixed ? 'Came in today' : locked ? 'None yet. Her account is locked' : 'Coming in now',
+        ],
         [
           'When she opens Mail',
           locked
@@ -107,7 +123,7 @@ function phone(world: World, who: string) {
       ];
   return {
     show: { as: 'document' as const, title: `${name}’s ${theirs.kind}`, rows },
-    observed: [{ topic: 'phone.read', who, old }],
+    observed: fixed ? [] : [{ topic: 'phone.read', who, has: has(world, who, theirs.since) }],
   };
 }
 
@@ -117,28 +133,38 @@ function phone(world: World, who: string) {
  * https://learn.microsoft.com/en-us/archive/blogs/praveenkumar/how-to-use-logparser-to-analyze-iis-logs-wrt-activesync-troubleshooting
  */
 function phoneLog(world: World, on: string, { label }: Machine) {
-  const tries = lastTries(world.now);
-  const rows = Object.entries(world.phones ?? {}).map(([who, { kind, since }]): Row => {
-    const { locked, lockouts = [] } = account(world, who) ?? {};
-    const old = behind(world, who, since) > 0;
-    const lockedAt = lockouts.at(-1)?.at ?? '';
-    const lately = tries.filter((at) => at > since);
-    return [
-      `User=${who}  DeviceType=${kind}`,
-      (lately.length ? lately : [world.now])
-        .map((at) => `${at.slice(11, 16)}: ${old || (locked && at > lockedAt) ? '401' : '200'}`)
-        .join(', '),
-    ];
-  });
+  const phones = Object.entries(world.phones ?? {});
   return {
-    show: { as: 'document' as const, title: `${label}: its web log, phones only`, rows },
-    observed: Object.entries(world.phones ?? {}).map(([who, { since }]) => ({
+    show: {
+      as: 'document' as const,
+      title: `${label}: its web log, phones only`,
+      rows: phones.map(
+        ([who, each]): Row => [
+          `User=${who}  DeviceType=${each.kind}`,
+          lastTries(world.now)
+            .map((at) => `${at.slice(11, 16)}: ${letIn(world, who, each, at) ? '200' : '401'}`)
+            .join(', '),
+        ],
+      ),
+    },
+    observed: phones.map(([who, { since }]) => ({
       topic: 'phone.logged',
       on,
       who,
-      old: behind(world, who, since) > 0,
+      // A phone that was put right just now has both kinds of line, so it proves something else.
+      has: since === world.now ? 'just now' : has(world, who, since),
+      locked: account(world, who)?.locked ?? false,
     })),
   };
+}
+
+/** Whether a phone's try went through at the time, with the password it had then. */
+function letIn(world: World, who: string, phone: { since: string; was?: string }, at: string) {
+  const { passwords = [], locked, lockouts = [] } = account(world, who) ?? {};
+  const had = at < phone.since ? (phone.was ?? '') : phone.since;
+  const lockedAt = lockouts.at(-1)?.at;
+  const shut = !!lockedAt && at > lockedAt && (locked || at < world.now);
+  return !shut && !passwords.some((set) => set > had && set <= at);
 }
 
 function later(world: World, on: string, who: string) {
@@ -155,15 +181,17 @@ function later(world: World, on: string, who: string) {
           ['Caller Computer Name', again?.from ?? ''],
         ];
   return {
-    show: { as: 'document' as const, title: `${theirs.name}’s account, an hour later`, rows },
+    show: { as: 'document' as const, title: `${theirs.name}’s account, that afternoon`, rows },
     observed: [{ topic: 'account.later', on, who, ok }],
   };
 }
 
-/** A phone asks every five minutes. These are its last four tries. */
+/** A phone asks every five minutes. These are its last five tries. */
 function lastTries(now: string): string[] {
   const last = Math.floor(Date.parse(`${now.slice(0, 16)}:00Z`) / 300_000);
-  return [1, 2, 3, 4].map((back) => new Date((last - back) * 300_000).toISOString().slice(0, 16));
+  return [0, 1, 2, 3, 4].map((back) =>
+    new Date((last - back) * 300_000).toISOString().slice(0, 16),
+  );
 }
 
 function day(time: string): string {

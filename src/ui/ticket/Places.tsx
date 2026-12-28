@@ -9,7 +9,6 @@ const windows: Record<string, string> = {
   'site log': 'The site’s own log',
   files: 'The shared files',
   credentials: 'Credential Manager',
-  phone: 'Mail on her phone',
   'phone log': 'Its web log, phones only',
   cable: 'Where its network cable goes',
   restart: 'Turn it off at the wall and on again',
@@ -22,7 +21,7 @@ const windows: Record<string, string> = {
  */
 export function Places() {
   const { ticket, run, send, on } = usePlaying();
-  const { onAny, onOne, documents } = places(ticket);
+  const { onAny, onOne, phone, documents } = places(ticket);
   const machine = run.world.machines?.[on];
   const open = (at: string, label: string) => (
     <button
@@ -48,25 +47,35 @@ export function Places() {
   };
 
   return (
-    <fieldset className={styles.group}>
-      <legend>Or open something on {machine?.label}</legend>
-      <div className={parts.row}>
-        {onAny('browser').map((site) =>
-          open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
-        )}
-        {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
-        {['windows', 'link', 'certificate', 'sign-in'].flatMap((kind) =>
-          onAny(kind).flatMap((site) => {
-            const label = labels[kind]?.(site);
-            return label ? [open(`${on}/${kind}/${site}`, label)] : [];
-          }),
-        )}
-        {onOne(on).map(([window = '', ...rest]) =>
-          open([on, window, ...rest].join('/'), windows[window] ?? window),
-        )}
-        {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
-      </div>
-    </fieldset>
+    <>
+      <fieldset className={styles.group}>
+        <legend>Or open something on {machine?.label}</legend>
+        <div className={parts.row}>
+          {onAny('browser').map((site) =>
+            open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
+          )}
+          {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
+          {['windows', 'link', 'certificate', 'sign-in'].flatMap((kind) =>
+            onAny(kind).flatMap((site) => {
+              const label = labels[kind]?.(site);
+              return label ? [open(`${on}/${kind}/${site}`, label)] : [];
+            }),
+          )}
+          {onOne(on).map(([window = '', ...rest]) =>
+            open([on, window, ...rest].join('/'), windows[window] ?? window),
+          )}
+        </div>
+      </fieldset>
+      {(phone || documents.length > 0) && (
+        <fieldset className={styles.group}>
+          <legend>Or look somewhere else</legend>
+          <div className={parts.row}>
+            {phone && open(phone, `Mail on ${ticket.caller.name}’s phone`)}
+            {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
+          </div>
+        </fieldset>
+      )}
+    </>
   );
 }
 
@@ -86,6 +95,7 @@ function places(ticket: Ticket) {
       parted.flatMap(([where, what = '', ...rest]) =>
         where === on && windows[what] ? [[what, ...rest]] : [],
       ),
+    phone: looks.find((at) => at === 'caller/phone'),
     documents: Object.keys(ticket.healthy.documents ?? {}).filter((id) => looks.includes(id)),
   };
 }

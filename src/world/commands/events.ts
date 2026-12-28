@@ -7,7 +7,8 @@ import { when } from '../powershell/format';
 export const commands: Command[] = [
   {
     name: 'Get-WinEvent',
-    summary: 'Read an event log, newest first. -ProviderName is the program that wrote it',
+    summary:
+      'Read an event log, newest first: Application, Security or System. -ProviderName is the program that wrote it',
     example: 'Get-WinEvent -LogName Application -MaxEvents 5 | Format-List TimeCreated, Message',
     source:
       'https://learn.microsoft.com/powershell/module/microsoft.powershell.diagnostics/get-winevent',

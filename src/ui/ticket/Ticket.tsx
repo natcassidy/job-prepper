@@ -185,6 +185,7 @@ function Playthrough({ ticket, run }: { ticket: TicketData; run: Run }) {
 
   const chain = (
     <Chain
+      {...(ticket.apart && { apart: true })}
       caption={ticket.chainIntro}
       steps={ticket.steps.map(({ id, label, term }) => ({
         id,

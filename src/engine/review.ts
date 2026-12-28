@@ -129,7 +129,11 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === event.fix);
       if (reply.is !== 'fixed') return null;
-      const short = causeOf(ticket, run.cause).notYet?.find(({ after }) => after === fix?.id)?.says;
+      const { notYet, solvedBy } = causeOf(ticket, run.cause);
+      const made = inPlace(run, at);
+      // Once everything that's needed is in place, nothing was missing any more.
+      const done = solvedBy.some((set) => set.every((each) => made.includes(each)));
+      const short = done ? undefined : notYet?.find(({ after }) => after === fix?.id)?.says;
       const aside = fix?.harm ?? short;
       return { did: `Changed: ${fix?.label}`, learned, ...(aside && { aside }) };
     }
@@ -148,6 +152,16 @@ function describe(ticket: Ticket, run: Run, entry: Entry, at: number): Said | nu
     default:
       return null;
   }
+}
+
+/** The ticket's own fixes that were in place after this entry. */
+function inPlace(run: Run, at: number): string[] {
+  const made = new Map<number, string>();
+  run.log.slice(0, at + 1).forEach(({ event, reply }, i) => {
+    if (event.do === 'fix' && reply.is === 'fixed') made.set(i, event.fix);
+    if (event.do === 'undo') made.delete(event.entry);
+  });
+  return [...made.values()];
 }
 
 function named(

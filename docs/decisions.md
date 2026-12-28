@@ -395,3 +395,23 @@ Session 9. One blind playtest of all three rounds. All three were finished.
 **Because:** the tester lost count of checks to paths they were guessing at, and nothing on screen said which ones exist.
 **Not changed:** each result still replaces the last one on the page, and reloading forgets what was picked under “Name the cause” until it's sent.
 **To undo:** each is a few lines.
+
+## D53. Ticket 5 is a set of places, so its steps have no cable
+Session 10. The brief asks whether a chain is the right picture for a set of places.
+**Decided:** it's still the chain, with four steps that show what works, what's broken and what isn't known yet. Only the cable between them is gone, because they can be tested in any order. The Guided round says so when it skips one. The brief's fifth step, “nobody else is trying”, is now one of the causes on offer.
+**Because:** a cable that fills up from the left told the playtester to work from left to right, and the text said the opposite. The chain itself is on the fixed list, so it stays.
+**Instead of:** a map of places, or a checklist.
+**To undo:** one line in the ticket.
+
+## D54. What the checks of tickets 5 and 6 changed everywhere
+Session 10. Two fact-checks, and two blind playtests of all three rounds. All six rounds were finished, and every cause was named.
+**Decided:**
+- After a write-up, “Which of these did yours say?” asks only about things that the good answer beside it says. Three older tickets asked for more. The quality bar has a line about it now.
+- The review said what was missing after each change, even when nothing was. Now it says so only while something was.
+- “Nearly. It works where it failed” appears only when the first test has passed.
+- Page Up and Page Down scroll the console. `/` works from the list of computers too.
+- Events of several lines are shown whole in a list, and cut to the first line in a table, as PowerShell does. The console says how to read the rest.
+- On your own, documents and phones are under “Or look somewhere else”, and not under the computer that happens to be chosen.
+- What a check says can change after a fix. Both fact-checks found notes that were true before it and not after, so each note is tied to the state it's about.
+- The Guided round can give its reason for going to a step that isn't the next one.
+**To undo:** easy, one at a time.

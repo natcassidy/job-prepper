@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { World } from '../engine/contract';
+import type { Action, World } from '../engine/contract';
 import { ticket } from '../tickets/account-keeps-locking';
 import { type } from './console';
 import { behind, locks } from './passwords';
@@ -54,7 +54,7 @@ describe('an old password that something still uses', () => {
     );
   });
 
-  it('locks it again within an hour of unlocking, until that place is put right', () => {
+  it('locks it again after unlocking, until that place is put right', () => {
     const world = worldWith({ session: friday });
     const later = () => look(world, 'dc01/later/priya').observed;
     expect(later()).toMatchObject([{ ok: false }]);
@@ -95,8 +95,22 @@ describe('the ways to see it', () => {
     const world = structuredClone(ticket.healthy);
     ticket.causes[0]?.change(world);
     const log = JSON.stringify(look(world, 'mail01/phone log').show);
-    expect(log).toContain('10:15: 401, 10:10: 401, 10:05: 200, 10:00: 200');
+    expect(log).toContain('10:20: 401, 10:15: 401, 10:10: 401, 10:05: 200, 10:00: 200');
     expect(log).toContain('User=marcus');
+  });
+
+  it('keeps what the log said about a phone, and adds that it’s let in now', () => {
+    let world = structuredClone(ticket.healthy);
+    ticket.causes[2]?.change(world);
+    const log = () => JSON.stringify(look(world, 'mail01/phone log').show);
+    expect(log()).toContain('10:20: 401, 10:15: 401, 10:10: 401, 10:05: 401, 10:00: 401');
+    const typed = { do: 'set', thing: 'phone/priya', control: 'password', to: 'the new one' };
+    world = perform(world, typed as Action).world;
+    expect(log()).toContain('10:20: 401, 10:15: 401');
+    expect(JSON.stringify(look(world, 'caller/phone').show)).toContain('None yet');
+    say(world, 'dc01', 'Unlock-ADAccount priya').change?.(world);
+    expect(log()).toContain('10:20: 200, 10:15: 401');
+    expect(look(world, 'mail01/phone log').observed[0]).toMatchObject({ has: 'just now' });
   });
 
   it('unlocks an account, finds locked ones, and asks for a new password when it’s reset', () => {

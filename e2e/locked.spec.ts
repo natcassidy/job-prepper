@@ -40,7 +40,7 @@ test('the locked account, Guided: the log names a PC', async ({ page }) => {
   await look('still-locked');
   await press(/^Do it: Unlock her account/);
   await press('Have Priya open the shared folders on her laptop');
-  await press('Wait an hour, and look at her account again');
+  await press('Look at her account again this afternoon');
   await look('works');
   await press('Close the ticket');
   await writeUp(page);
@@ -71,13 +71,15 @@ test('the locked account, With hints: unlocking alone doesn’t last', async ({ 
   await press('Name the cause');
   await press(/Unlock her account/);
   await press(/^Do it: Unlock her account/);
-  await press('Wait an hour, and look at her account again');
-  await expect(page.getByRole('button', { name: /^Still fails: Wait an hour/ })).toBeVisible();
+  await press('Look at her account again this afternoon');
+  await expect(
+    page.getByRole('button', { name: /^Still fails: Look at her account/ }),
+  ).toBeVisible();
   await look('not-yet');
   await press(/Remove the password saved on her laptop/);
   await press(/^Do it: Remove the password saved/);
   await press(/Have Priya open the shared folders on her laptop$/);
-  await press(/Wait an hour, and look at her account again$/);
+  await press(/Look at her account again this afternoon$/);
   await press('Close the ticket');
   await writeUp(page);
   await look('review');
@@ -111,8 +113,7 @@ test('the locked account, On your own: the log names a go-between', async ({ pag
   await page.getByLabel('Computer').selectOption('Mail server');
   await press('Its web log, phones only');
   await look('phones');
-  await page.getByLabel('Computer').selectOption('Priya’s laptop');
-  await press('Mail on her phone');
+  await press('Mail on Priya’s phone');
   await press(/^On her phone/);
   await press('Broken');
   await press('Name the cause');
@@ -125,7 +126,7 @@ test('the locked account, On your own: the log names a go-between', async ({ pag
   await press(/Unlock her account/);
   await press(/^Do it: Unlock her account/);
   await press(/Have Priya open the shared folders on her laptop$/);
-  await press(/Wait an hour, and look at her account again$/);
+  await press(/Look at her account again this afternoon$/);
   await press('Close the ticket');
   await writeUp(page);
   await expect(page.getByText('Done alone.')).toBeVisible();

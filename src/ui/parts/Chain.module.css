@@ -87,6 +87,11 @@
   pointer-events: none;
 }
 
+/* Places to look in, in any order. */
+.chain[data-apart="true"] li::after {
+  content: none;
+}
+
 .cable {
   position: absolute;
   z-index: 1;
