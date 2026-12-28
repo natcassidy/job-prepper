@@ -4,15 +4,15 @@
 
 **Teaches:** a lockout is a symptom. Something is still using the old password, and unlocking the account doesn't stop it.
 
-**Caller:** Priya. "You unlocked me an hour ago and it's happened again." She changed her password yesterday, and says so only if asked what changed.
+**Caller:** Priya. "You unlocked me an hour ago and it's happened again." Her password has changed three times since Monday, and she says so only if asked what changed.
 
-**Chain:** every place that signs in as Priya has to use the new password. Account is open (Active Directory) → Her laptop (Saved passwords) → Other PCs (Open sessions) → Her phone (Mail) → Nobody else is trying (Security)
+**Chain:** For her account to stay open, the right password has to be in use: In the domain (Active Directory) → On her laptop (Saved passwords) → On other computers (Open sessions) → On her phone (Mail)
 
-This is a set of places more than a sequence. How the chain shows that is **your call**. Proving steps out of order should feel normal here.
+It's a set of places more than a sequence. The picture is still a chain (D53), and the Guided round says why it jumps.
 
 | Round | Cause | Deciding check |
 |---|---|---|
-| Guided | She's still signed in on a Room 12 PC, with a drive connected using the old password | The lockout event names that PC |
+| Guided | She's still signed in on a Room 12 PC since Friday, before the changes | The lockout event names that PC |
 | With hints | Her own laptop has the old password saved for a shared folder | The event names her laptop, and the saved password is listed there |
 | On your own | Her phone's mail app still has the old password | The event names the *mail server*, not the phone |
 
@@ -24,17 +24,16 @@ This is a set of places more than a sequence. How the chain shows that is **your
 
 **Prevention:** a short list to work through when changing a password: phone, saved passwords, other PCs.
 
-**Escalate** if the event names a computer nobody recognises. That could be an attack. Include this as a cause that's offered but not true here.
+**Escalate** if the event names a computer nobody recognises. That could be an attack. It's offered as a cause and isn't true here.
 
-## Checked
+## Why three changes
 
-- Lockouts are logged as event 4740 on a domain controller, with a "Caller Computer Name". [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740)
-- That name isn't always the real source. [Microsoft archive](https://learn.microsoft.com/en-us/archive/blogs/pie/the-source-of-my-account-lockouts-are-my-domain-controllers) When it's blank or unexpected, sign-in is coming through another system. [Petri](https://petri.com/?p=774221)
-- `Search-ADAccount -LockedOut` lists locked accounts. `Unlock-ADAccount` unlocks one. [TechTarget](https://www.techtarget.com/searchwindowsserver/tip/How-to-fix-Active-Directory-account-lockouts-with-PowerShell)
+A domain controller refuses a wrong password that matches one of the last two, and doesn't count it. So a single change of password doesn't lock anyone out, whatever most guides say. [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc780271(v=ws.10)) Here the old one ran out on Monday, Priya forgot the new one, Sam gave her another on Tuesday, and she had to change that at once. Anything that still has last week's is three behind. The rule is in `src/world/passwords.ts`.
 
-## Check before building
+@@CHECKED@@
 
-- Which domain controller records 4740, and the event's exact layout
-- That an open session with an old password really does cause lockouts, and through what
-- What the event shows for a phone, given how mail is set up in our world
-- The output of `cmdkey /list`
+## How it plays
+
+- The Guided round goes from the log straight to the PC it names, which is the third place. It says why.
+- Unlocking first is offered, and it works for an hour. The second test at the end is the account an hour later, so that nobody can close the ticket on it.
+- Every place exists in every round and has a date. Comparing that date with the last change of password is the whole skill.
