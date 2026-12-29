@@ -13,6 +13,7 @@ import {
   remember,
   using,
 } from './flow';
+import { names } from './names';
 import {
   type DeviceId,
   desks,
@@ -82,17 +83,6 @@ export type Do =
   | { do: 'record'; name: string; ip: string }
   | { do: 'heard' } // what was said about the last change
   | { do: 'hint' };
-
-export const names: Record<DeviceId, string> = {
-  teach: 'RM12-TEACH',
-  student: 'RM12-01',
-  dana: 'LT-DANA',
-  sw01: 'sw01',
-  rt01: 'rt01',
-  fw01: 'fw01',
-  dns01: 'dns01',
-  lms01: 'lms01',
-};
 
 export interface Drawn {
   kind: string;

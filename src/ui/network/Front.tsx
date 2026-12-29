@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cableIn, lit } from '../../network/flow';
+import { names } from '../../network/names';
 import { type DeviceId, type End, healthy, isHost, socketsOf } from '../../network/net';
-import { names } from '../../network/play';
 import parts from '../parts/parts.module.css';
 import type { Opened } from './Device';
 import styles from './Network.module.css';

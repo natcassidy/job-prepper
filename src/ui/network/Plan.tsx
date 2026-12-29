@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { names } from '../../network/names';
 import { type DeviceId, desks } from '../../network/net';
-import { type Mark, marks, names, type Play } from '../../network/play';
+import { type Mark, marks, type Play } from '../../network/play';
 import { Icon, type IconName } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
 import styles from './Network.module.css';

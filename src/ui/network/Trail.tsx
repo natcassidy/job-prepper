@@ -1,5 +1,5 @@
 import type { Fault } from '../../network/faults';
-import { names } from '../../network/play';
+import { names } from '../../network/names';
 import { Command } from '../ticket/Command';
 import styles from './Network.module.css';
 

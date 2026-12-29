@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { arpTable, routes, unused } from '../../network/flow';
+import { names } from '../../network/names';
 import type { RouterId } from '../../network/net';
-import { names } from '../../network/play';
 import parts from '../parts/parts.module.css';
 import type { Opened } from './Device';
 import { Field } from './Field';

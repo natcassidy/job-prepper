@@ -42,7 +42,7 @@ Briefs are in `docs/sessions/`. To plan more, add one there and a line here. `/n
 - The Notebook's “Not covered yet” gets shorter by itself as tickets are added.
 - What each playtest changed is in `docs/decisions.md`, from D21 on. D48 has the nine of session 8, and what was left alone. D51, D52, D55, D59, D61, D64 and D72 have what later sessions changed for every ticket.
 - Changing a ticket's world is safe for unfinished runs: they're played again on the new one (D45). Renaming an id still means starting that ticket over.
-- Tickets are fetched when they're opened (D57). **Run `npm run cards` after adding one, or after changing a title, caller, round, skill or lab title.** Screens get a ticket with `useTicket` from `src/ui/tickets.ts`, and tests import from `src/tickets/shared/all.ts`. The first page weighs about 165 kB of the 300 it may.
+- Tickets are fetched when they're opened (D57). **Run `npm run cards` after adding one, or after changing a title, caller, round, skill or lab title.** Screens get a ticket with `useTicket` from `src/ui/tickets.ts`, and tests import from `src/tickets/shared/all.ts`. The first page weighs about 190 kB of the 300 it may. The simulation of the network isn't in that: don't import `src/network/play.ts` from a screen that opens first.
 - `npm run e2e` reuses a preview already running on port 4317. Stop one left over from another branch first.
 - Whether learn.microsoft.com opens depends on the build machine. When it doesn't, the source of its pages is on GitHub: `MicrosoftDocs/windowsserverdocs`, `SupportArticles-docs`, `win32` and `PowerShell-Docs`. Each ticket's brief says what's still open.
 - When there's no real example of what a command prints, the console says so in a note. It never makes one up.

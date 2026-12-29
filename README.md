@@ -4,7 +4,7 @@ Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/ticket-dark.png">
-  <img src="docs/images/ticket-light.png" width="760" alt="A ticket called Nothing on the projector. Class starts in 10 minutes. Four steps run along the top, none of them checked yet: send a picture, carry it, pass it on, show it. Below is a drawing of the classroom, with No signal on the big screen.">
+  <img src="docs/images/ticket-light.png" width="760" alt="A ticket called Nothing on the projector. Class starts in 10 minutes. Four steps run along the top, none of them checked yet: send a picture, carry it, pass it on, show it. Below is a drawing of the classroom, with No signal on the big screen. Beside it is what can be checked and changed on the laptop.">
 </picture>
 
 A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You pick a computer, type the command, say what the result means, name the cause, fix it and prove it.

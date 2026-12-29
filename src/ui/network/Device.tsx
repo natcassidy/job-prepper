@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react';
+import { names } from '../../network/names';
 import { type DeviceId, type HostId, isHost, type RouterId } from '../../network/net';
-import { type Do, names, type Play } from '../../network/play';
+import type { Do, Play } from '../../network/play';
 import { TermText } from '../parts/TermText';
 import { Browser, NetworkSettings } from './Computer';
 import { Front } from './Front';
