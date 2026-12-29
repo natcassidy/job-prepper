@@ -374,6 +374,12 @@ function find(typed: string): Command | undefined {
   );
 }
 
+/** The command a line runs, or nothing when there's no such one. `help` isn't worth keeping. */
+export function knownAs(line: string): Pick<Command, 'name' | 'summary' | 'source'> | undefined {
+  const command = find(/^\s*(\S+)/.exec(line)?.[1] ?? '');
+  return command?.name === 'help' ? undefined : command;
+}
+
 /** Types one line on one computer. */
 export function type(net: Net, on: HostId, typed: string): Printed {
   const { line, stages } = parse(typed);

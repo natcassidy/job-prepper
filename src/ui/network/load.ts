@@ -12,6 +12,17 @@ export function fetchNetwork() {
   return coming;
 }
 
+let notes: Promise<typeof import('../../network/notes')> | undefined;
+
+/** What the Notebook keeps of it, which is only fetched once there's something to keep. */
+export function fetchNotes() {
+  notes ??= import('../../network/notes').catch((error: unknown) => {
+    notes = undefined;
+    throw new NotLoaded(`network: ${error instanceof Error ? error.message : error}`);
+  });
+  return notes;
+}
+
 export function useNetwork() {
   return use(fetchNetwork());
 }

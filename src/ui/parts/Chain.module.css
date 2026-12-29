@@ -58,6 +58,10 @@
   cursor: pointer;
 }
 
+.step .name {
+  color: var(--cable);
+}
+
 .step:hover .name {
   text-decoration: underline;
 }

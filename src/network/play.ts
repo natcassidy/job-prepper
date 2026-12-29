@@ -1,5 +1,5 @@
 import { isAddress, isIn, lastOf, networkOf, number } from './address';
-import { calls, lookAround } from './calls';
+import { another, calls, lookAround } from './calls';
 import { type Fault, faults } from './faults';
 import {
   ask,
@@ -31,6 +31,8 @@ import { type Test, type, unsent } from './windows';
 /** One call on the Network screen, from the first look to the site opening again. */
 export interface Play {
   call: string;
+  kind?: string; // the call that introduces its fault. The same as `call`, except in “Another call”
+  fault?: Fault;
   net: Net;
   cutOff: HostId[]; // the computers the site didn't open on at first. Any of them can end the call
   tests: Test[]; // since the last change, because a change can make any of them untrue
@@ -78,6 +80,7 @@ export type Do =
   | { do: 'range'; scope: string; first: string; last: string }
   | { do: 'remove lease'; ip: string }
   | { do: 'record'; name: string; ip: string }
+  | { do: 'heard' } // what was said about the last change
   | { do: 'hint' };
 
 export const names: Record<DeviceId, string> = {
@@ -91,17 +94,51 @@ export const names: Record<DeviceId, string> = {
   lms01: 'lms01',
 };
 
-export function faultOf(call: string): Fault | undefined {
-  return faults.find(({ id }) => id === call);
+export interface Drawn {
+  kind: string;
+  fault: Fault;
 }
 
-export function begin(call: string): Play {
+/** The fault of a call, in the place that its line on the list describes. */
+export function first(call: string): Drawn | undefined {
+  const fault = faults[call]?.[0];
+  return fault && { kind: call, fault };
+}
+
+const any = <T>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+
+/** The same kind of fault, in another place than last time. */
+export function elsewhere(kind: string, last?: Fault): Drawn | undefined {
+  const fault = any((faults[kind] ?? []).filter((each) => each !== last)) ?? last;
+  return fault && { kind, fault };
+}
+
+/** One of the kinds they've found before, and not the one they've just had. */
+export function draw(found: string[], last?: Fault): Drawn | undefined {
+  const known = found.filter((kind) => faults[kind]);
+  const fresh = known.filter((kind) => !last || !faults[kind]?.includes(last));
+  const kind = any(fresh.length > 0 ? fresh : known);
+  return kind ? elsewhere(kind, last) : undefined;
+}
+
+export function begin(call: string, drawn = first(call)): Play {
   const net = healthy();
-  faultOf(call)?.change(net);
+  drawn?.fault.change(net);
   // People have been trying the site before they called, and that leaves traces.
   for (const desk of desks) visit(net, desk);
   const cutOff = desks.filter((desk) => !opens(net, desk, site));
-  return { call, net, cutOff, tests: [], typed: {}, pages: {}, pings: {}, changed: [], hints: 0 };
+  return {
+    call,
+    ...drawn,
+    net,
+    cutOff,
+    tests: [],
+    typed: {},
+    pages: {},
+    pings: {},
+    changed: [],
+    hints: 0,
+  };
 }
 
 /** The call after this one, for the button at the end. */
@@ -112,6 +149,10 @@ export function nextAfter(call: string, done: (id: string) => boolean) {
 
 export function act(before: Play, action: Do): Play {
   if (action.do === 'hint') return { ...before, hints: Math.min(3, before.hints + 1) };
+  if (action.do === 'heard') {
+    const { says: _, ...rest } = before;
+    return rest;
+  }
   if (action.do === 'clear') return { ...before, typed: { ...before.typed, [action.on]: [] } };
   const net = structuredClone(before.net);
   // What was said about the last change has been read once something is tested.
@@ -139,7 +180,7 @@ export function act(before: Play, action: Do): Play {
   }
 }
 
-type Change = Exclude<Do, { do: 'hint' | 'clear' | 'type' | 'browse' | 'ping' }>;
+type Change = Exclude<Do, { do: 'hint' | 'heard' | 'clear' | 'type' | 'browse' | 'ping' }>;
 
 function change(play: Play, net: Net, action: Change): Play {
   const result = apply(net, action);
@@ -493,13 +534,15 @@ export function leftOver(net: Net): string[] {
   }
   const block = net.rules.find((rule) => rule.on && !rule.allow);
   if (block) said.push(`The rule “${block.name}” is still on fw01, and still turned on.`);
-  const strays = net.routers.fw01.routes.filter(
-    ({ to }) => !usual.routers.fw01.routes.some((each) => each.to === to),
-  );
-  for (const { to, length } of strays) {
-    said.push(`fw01 still has a route to ${to}/${length}, which nothing here uses.`);
+  for (const router of ['rt01', 'fw01'] as const) {
+    const strays = net.routers[router].routes.filter(
+      ({ to }) => !usual.routers[router].routes.some((each) => each.to === to),
+    );
+    for (const { to, length } of strays) {
+      said.push(`${router} still has a route to ${to}/${length}, which nothing here uses.`);
+    }
   }
   return said;
 }
 
-export { lookAround };
+export { another, lookAround };

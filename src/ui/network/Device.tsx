@@ -144,15 +144,19 @@ function tabsOf(id: DeviceId, opened: Opened): Tab[] {
 
 /** One device, open: the box itself, and everything it would show on your own screen. */
 export function Device(
-  props: Opened & { id: DeviceId; tab: string | undefined; setTab: (tab: string) => void },
+  props: Opened & {
+    id: DeviceId;
+    tab: string | undefined;
+    setTab: (tab: string) => void;
+    says: ReactNode; // about the last change, when there's no better place for it
+  },
 ) {
-  const { id, tab, setTab, ...opened } = props;
+  const { id, tab, setTab, says, ...opened } = props;
   const key = useId();
   const list = useRef<HTMLDivElement>(null);
   const tabs = tabsOf(id, opened);
   const now = tabs.find((each) => each.id === tab) ?? tabs[0];
   if (!now) return null;
-  const { says } = opened.play;
 
   function keys(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -195,19 +199,11 @@ export function Device(
         className={styles.panel}
       >
         <p className={styles.about}>
-          <TermText>{now.about}</TermText>
+          <TermText not="Port">{now.about}</TermText>
         </p>
         {now.body}
       </div>
-      <p id="says" tabIndex={-1} role="status" className={styles.says} data-ok={says?.ok}>
-        {says && (
-          <>
-            <b>{says.ok ? 'Done.' : 'Not changed.'}</b> {says.text}
-            {!/[.?!]$/.test(says.text) && '.'}
-            {says.ok && ' Now test again.'}
-          </>
-        )}
-      </p>
+      {says}
     </section>
   );
 }

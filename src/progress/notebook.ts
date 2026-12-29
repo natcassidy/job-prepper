@@ -1,8 +1,8 @@
 import type { Ticket, TicketCard } from '../engine/contract';
 import { causeOf, checkOf, commandsUsed, type Run } from '../engine/run';
 import { type Skill, skills } from '../engine/skills';
+import type { Found, NotedCommand } from '../network/notes';
 import { findTerms, type Term, terms } from '../terms';
-import type { Command } from '../world/command';
 import { commandFor } from '../world/console';
 import { type Status, standing } from './schedule';
 import type { Finished } from './store';
@@ -39,13 +39,30 @@ export function withoutTicket(tickets: TicketCard[]): Skill[] {
 }
 
 export interface CommandLine {
-  command: Command;
-  used: { line: string; tickets: Ticket[] }[]; // as they ran it, and where
+  command: NotedCommand;
+  used: { line: string; tickets: Pick<Ticket, 'title'>[] }[]; // as they ran it, and where
 }
 
-/** Every command they've run, by name. */
+/** The same list, with what they typed on the network. */
+export function withCalls(lines: CommandLine[], calls: Found[]): CommandLine[] {
+  const all = lines.map(({ command, used }) => ({ command, used: [...used] }));
+  for (const { title, commands } of calls) {
+    for (const { line, command } of commands) {
+      const known = all.find((each) => each.command.name === command.name);
+      const mine: CommandLine = known ?? { command, used: [] };
+      if (!known) all.push(mine);
+      const at = mine.used.findIndex((each) => each.line === line);
+      const before = mine.used[at];
+      if (before) mine.used[at] = { line, tickets: [...before.tickets, { title }] };
+      else mine.used.push({ line, tickets: [{ title }] });
+    }
+  }
+  return all.sort((a, b) => a.command.name.localeCompare(b.command.name));
+}
+
+/** Every command they've run in a ticket, by name. */
 export function commandLines(tickets: Ticket[], saved: Progress): CommandLine[] {
-  const found = new Map<Command, Map<string, Set<Ticket>>>();
+  const found = new Map<NotedCommand, Map<string, Set<Ticket>>>();
   const note = (id: string, lines: string[]) => {
     const ticket = tickets.find((each) => each.id === id);
     if (!ticket) return;
@@ -83,12 +100,16 @@ function example(ticket: Ticket, id: string): string[] {
   ].flatMap((action) => (action.do === 'run' ? [action.command] : []));
 }
 
-/** Every term in what they've read so far: the steps, what they found out, and the model answer. */
-export function termsMet(tickets: Ticket[], saved: Progress): Term[] {
+/**
+ * Every term in what they've read so far: the steps, what they found out, the model answer, and
+ * what was wrong in the calls on the network.
+ */
+export function termsMet(tickets: Ticket[], saved: Progress, calls: string[] = []): Term[] {
   const met = new Set<Term>();
-  const read = (text: string) => {
-    for (const part of findTerms(text)) if (typeof part !== 'string') met.add(part.term);
+  const read = (text: string, not?: string) => {
+    for (const part of findTerms(text, not)) if (typeof part !== 'string') met.add(part.term);
   };
+  for (const call of calls) read(call, 'Port');
   const causes = [...saved.runs, ...Object.values(saved.current)];
   for (const ticket of tickets) {
     const mine = causes.filter((run) => run.ticket === ticket.id);

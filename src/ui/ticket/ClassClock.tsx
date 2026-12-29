@@ -53,7 +53,7 @@ export function ClassClock() {
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            Get the class going
+            Start the class another way
           </button>
         )}
       </div>

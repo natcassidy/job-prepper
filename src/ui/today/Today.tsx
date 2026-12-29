@@ -1,4 +1,4 @@
-import type { Group, Round, TicketCard } from '../../engine/contract';
+import type { Group, Round } from '../../engine/contract';
 import type { Shift } from '../../engine/shift';
 import { calls } from '../../network/calls';
 import { opener } from '../../progress/draw';
@@ -136,6 +136,8 @@ function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
 
 /** The network, to open up and work on directly. It has no rounds, so it's never due. */
 function Wires() {
+  const { network = {} } = useProgress().saved;
+  const found = calls.filter(({ id }) => id in network).length;
   return (
     <section aria-labelledby="wires" className={parts.others}>
       <h2 id="wires">Hands on</h2>
@@ -143,8 +145,12 @@ function Wires() {
         <li>
           <a href="#network">The network</a>
           <span className={parts.quiet}>
-            Open the devices, read their tables, type on them and move the cables. {calls.length}{' '}
-            faults to find.
+            Open the devices, read their tables, type on them and move the cables.{' '}
+            {found === 0
+              ? `${calls.length} faults to find.`
+              : found < calls.length
+                ? `You’ve found ${found} of the ${calls.length} faults.`
+                : `You’ve found all ${calls.length} faults. Each comes back in other places.`}
           </span>
         </li>
       </ul>
@@ -174,8 +180,8 @@ function Mixed() {
 }
 
 const enough = {
-  title: 'That’s enough for today',
-  says: 'You’ve closed a ticket, and one a day is plenty. This is what comes next, tomorrow or now.',
+  title: 'One done today',
+  says: 'What you’ve practised sticks better with a night in between. If you’d like to go on now, this comes next, and the network always has another fault.',
 };
 
 function words(first: Offer, early: Stands | null, today: number) {
@@ -205,10 +211,10 @@ function words(first: Offer, early: Stands | null, today: number) {
 
 const after: Record<Round, string> = {
   guided:
-    'Someone new is calling, about something new. You decide what to check, and what you find is explained.',
+    'Someone new is calling, about something new. You test it by hand, and what you find is explained once you’ve read it.',
   hints:
     'This round has the same caller and a different fault. This time nothing is explained unless you ask. There are hints if you want them.',
-  solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',
+  solo: 'This round has the same caller and a different fault again. Nothing is explained until the end. Hints are still there.',
 };
 
 /** 'tomorrow', 'on Thursday'. */
@@ -231,14 +237,11 @@ function named({ round, again }: NextRun): string {
   }[round];
 }
 
-function about(ticket: TicketCard, round: Round): string {
-  if (round === 'guided') return 'Round 1: you choose the checks, and every result is explained.';
-  if (round === 'hints')
-    return 'Round 2: you choose the checks, and nothing is explained unless you ask.';
-  return ticket.group === 'classroom'
-    ? 'On your own: you work with the room itself.'
-    : 'On your own: you type the checks.';
-}
+const rounds: Record<Round, string> = {
+  guided: 'Round 1: you test by hand, and what you find is explained once you’ve read it.',
+  hints: 'Round 2: you test by hand, and nothing is explained unless you ask.',
+  solo: 'On your own: nothing is explained until the end.',
+};
 
 function Card({ offer, quiet = false }: { offer: Offer; quiet?: boolean }) {
   const { ticket, next, reason } = offer;
@@ -250,7 +253,7 @@ function Card({ offer, quiet = false }: { offer: Offer; quiet?: boolean }) {
         <h2>{ticket.title}</h2>
         <p className={parts.quiet}>
           {ticket.caller.name}, {ticket.caller.role.toLowerCase()}. About 20 minutes.{' '}
-          {about(ticket, round)}
+          {rounds[round]}
         </p>
       </div>
       <a className={quiet ? parts.button : parts.mainButton} href={`#ticket/${ticket.id}`}>

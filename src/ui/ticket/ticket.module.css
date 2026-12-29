@@ -222,35 +222,6 @@
   font-size: var(--text-small);
 }
 
-.way {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: var(--gap-1);
-}
-
-.way summary {
-  min-height: 24px;
-  font-size: var(--text-small);
-  cursor: pointer;
-}
-
-.way summary code {
-  font: 600 var(--text-small) / 1.55 var(--mono);
-}
-
-.way summary span {
-  color: var(--ink-2);
-}
-
-.way p {
-  margin-top: 4px;
-  font-size: var(--text-small);
-}
-
-.way p code {
-  font: var(--text-small) / 1.55 var(--mono);
-  overflow-wrap: anywhere;
-}
-
 .starts {
   display: flex;
   flex-wrap: wrap;
@@ -304,6 +275,10 @@
   margin: 0;
   font-size: var(--text-body);
   font-weight: 600;
+}
+
+.commands button {
+  margin-top: var(--gap-1);
 }
 
 .card h4 button {
@@ -367,10 +342,6 @@
   margin-block: 4px;
   color: var(--ink-2);
   font-size: var(--text-small);
-}
-
-.commands button {
-  margin-top: var(--gap-1);
 }
 
 .commands code {
@@ -564,6 +535,35 @@
   display: block;
   font: var(--text-small) / 1.55 var(--mono);
   overflow-wrap: anywhere;
+}
+
+.way {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--gap-1);
+}
+
+.way p code {
+  font: var(--text-small) / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.way > :first-child {
+  min-height: 24px;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.way > :first-child code {
+  font: 600 var(--text-small) / 1.55 var(--mono);
+}
+
+.way > :first-child span {
+  color: var(--ink-2);
+}
+
+.way p {
+  margin-top: 4px;
+  font-size: var(--text-small);
 }
 
 .dialog {

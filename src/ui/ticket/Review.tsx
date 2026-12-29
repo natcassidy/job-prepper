@@ -24,8 +24,8 @@ export function Review() {
       )}
       <p>
         {checks > enough
-          ? `You ran ${checks} checks before you named the cause. The shortest way takes ${enough === 1 ? 'one' : enough}.`
-          : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
+          ? `You ran ${checks} checks before you named the cause. If you knew just where to look, ${enough === 1 ? 'one' : enough} could prove it.`
+          : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and nobody could prove it with fewer.`}{' '}
         What decided it is marked.
       </p>
       {time && (

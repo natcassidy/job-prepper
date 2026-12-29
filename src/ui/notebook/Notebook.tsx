@@ -1,23 +1,43 @@
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, use, useId, useState } from 'react';
 import { notCovered } from '../../engine/skills';
-import { commandLines, finds, skillLines, termsMet, withoutTicket } from '../../progress/notebook';
+import {
+  commandLines,
+  finds,
+  skillLines,
+  termsMet,
+  withCalls,
+  withoutTicket,
+} from '../../progress/notebook';
+import { fetchNotes } from '../network/load';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { Standing } from '../parts/Standing';
-import { useProgress } from '../progress';
+import { store, useProgress } from '../progress';
 import { Command } from '../ticket/Command';
 import { useTickets } from '../tickets';
+import { Calls } from './Calls';
 import { Keeping } from './Keeping';
 import styles from './Notebook.module.css';
 import { Shifts } from './Shifts';
 import { WriteUps } from './WriteUps';
 
-const parted = ['Write-ups', 'Shifts', 'Commands', 'Terms', 'Skills', 'Your progress'] as const;
+const parted = [
+  'Write-ups',
+  'Network',
+  'Shifts',
+  'Commands',
+  'Terms',
+  'Skills',
+  'Your progress',
+] as const;
 type Part = (typeof parted)[number];
 
 /** What the learner has collected. One part at a time, or everything that matches a search. */
 export function Notebook() {
-  const [part, setPart] = useState<Part>('Write-ups');
+  const [part, setPart] = useState<Part>(() => {
+    const { writeUps, network } = store.get().saved;
+    return writeUps.length === 0 && network ? 'Network' : 'Write-ups';
+  });
   const [search, setSearch] = useState('');
   const id = useId();
   const searching = search.trim() !== '';
@@ -115,11 +135,15 @@ function useFound(search: string): Found[] {
   const shifts = (saved.shifts ?? [])
     .filter(({ words, order }) => finds(search, words, ...order.map((each) => title(each.ticket))))
     .toReversed();
-  const commands = commandLines(tickets, saved).filter(({ command, used }) =>
+  // Fetched only when there's something in it, so an empty Notebook stays light.
+  const notes = saved.network && use(fetchNotes());
+  const solved = notes?.foundFaults(saved.network) ?? [];
+  const calls = solved.filter((call) => finds(search, call.title, notes?.wordsOf(call)));
+  const commands = withCalls(commandLines(tickets, saved), solved).filter(({ command, used }) =>
     finds(search, command.name, command.summary, ...used.map(({ line }) => line)),
   );
-  const terms = termsMet(tickets, saved).filter(({ name, words, means }) =>
-    finds(search, name, ...words, means),
+  const terms = termsMet(tickets, saved, notes ? solved.map(notes.wordsOf) : []).filter(
+    ({ name, words, means }) => finds(search, name, ...words, means),
   );
   const skills = skillLines(tickets, saved.runs).filter(({ skill }) => finds(search, skill));
 
@@ -132,6 +156,17 @@ function useFound(search: string): Found[] {
         <Empty>
           Nothing here yet. Each ticket you close adds your write-up, until this is a cheat sheet in
           your own words.
+        </Empty>
+      ),
+    },
+    {
+      part: 'Network',
+      count: calls.length,
+      list: <Calls calls={calls} />,
+      empty: (
+        <Empty to="#network" says="Open the network">
+          Nothing here yet. Each fault you find on the network is kept here: what was wrong, a short
+          way to it, and what would stop it happening again.
         </Empty>
       ),
     },
@@ -256,13 +291,14 @@ function small(name: string): string {
     : name.charAt(0).toLowerCase() + name.slice(1);
 }
 
-function Empty({ children }: { children: ReactNode }) {
+function Empty(props: { children: ReactNode; to?: string; says?: string }) {
+  const { children, to = '#today', says = 'Go to Today' } = props;
   return (
     <>
       <p className={parts.reading}>{children}</p>
       <div>
-        <a className={parts.mainButton} href="#today">
-          Go to Today
+        <a className={parts.mainButton} href={to}>
+          {says}
         </a>
       </div>
     </>
