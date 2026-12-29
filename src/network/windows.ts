@@ -4,7 +4,7 @@ import { notRecognized } from '../world/powershell/errors';
 import { list } from '../world/powershell/format';
 import { parse } from '../world/powershell/parse';
 import { real } from '../world/real';
-import { isAddress, lastOf, mask, networkOf } from './address';
+import { isAddress, lastOf, mask, networkOf, number } from './address';
 import {
   type Asked,
   arpTable,
@@ -74,7 +74,12 @@ const commands: Command[] = [
         }[done];
         return { text: [...head, why].join('\n') };
       }
-      if (option === '/all') return { text: [...head, ...everything(net, on)].join('\n') };
+      if (option === '/all') {
+        return {
+          text: [...head, ...everything(net, on)].join('\n'),
+          note: 'We’ve left out the IPv6 lines, and when a lease began and runs out.',
+        };
+      }
       if (option) return { text: '', note: 'This console knows /all and /renew.' };
       return { text: [...head, ...brief(net, on)].join('\n') };
     },
@@ -89,6 +94,7 @@ const commands: Command[] = [
         net,
         on,
         words,
+        'This one takes only a name or an address, and always sends four.',
         (name) => `Ping request could not find host ${name}. Please check the name and try again.`,
       );
       if ('text' in found) return found;
@@ -120,7 +126,8 @@ const commands: Command[] = [
       const found = target(
         net,
         on,
-        words,
+        words.filter((word) => !/^[-/]d$/i.test(word)), // it never shows names
+        'This one takes only a name or an address.',
         (name) => `Unable to resolve target system name ${name}.`,
       );
       if ('text' in found) return found;
@@ -146,7 +153,9 @@ const commands: Command[] = [
           '',
           `Interface: ${settings.ip} --- 0x6`,
           '  Internet Address      Physical Address      Type',
-          ...arpTable(net, on).map(({ ip, mac }) => row(ip, mac, 'dynamic')),
+          ...arpTable(net, on)
+            .sort((a, b) => number(a.ip) - number(b.ip))
+            .map(({ ip, mac }) => row(ip, mac, 'dynamic')),
           row(all, 'ff-ff-ff-ff-ff-ff', 'static'),
           row('224.0.0.22', '01-00-5e-00-00-16', 'static'),
         ].join('\n'),
@@ -160,7 +169,10 @@ const commands: Command[] = [
     source: `${docs}/route_ws2008`,
     run: ({ net, on, words }) =>
       words[0]?.toLowerCase() === 'print'
-        ? { text: routeTable(net, on) }
+        ? {
+            text: routeTable(net, on),
+            note: 'This is the IPv4 half. A real one goes on with IPv6.',
+          }
         : { text: '', note: 'This console knows route print.' },
   },
   {
@@ -169,7 +181,13 @@ const commands: Command[] = [
     example: 'nslookup lms.centre.test',
     source: `${docs}/nslookup`,
     run: ({ net, on, words }) => {
-      const [name, server] = words.filter((word) => !word.startsWith('-'));
+      if (words.some((word) => word.startsWith('-'))) {
+        return {
+          text: '',
+          note: 'This one has no options. It takes a name, and a server after it.',
+        };
+      }
+      const [name, server] = words;
       if (!name) {
         return { text: '', note: 'Give it a name to look up. Its own prompt isn’t part of this.' };
       }
@@ -193,9 +211,16 @@ const commands: Command[] = [
             'Server:  UnKnown',
             `Address:  ${asked}`,
             '',
-            ...[...wait, ...wait],
+            ...[...wait, ...wait, ...wait, ...wait],
             '*** Request to UnKnown timed-out',
           ].join('\n'),
+          tests,
+        };
+      }
+      if (!found.ip && !fullName(name).endsWith('.centre.test')) {
+        return {
+          text: '',
+          note: 'This network isn’t connected to the internet, so dns01 can only answer for names in centre.test.',
           tests,
         };
       }
@@ -239,6 +264,13 @@ const commands: Command[] = [
       }
       const { ip } = found;
       const ping = pingOnce(net, on, ip);
+      if (ping.reply === failed) {
+        return {
+          text: '',
+          note: 'This computer has no way to send that at all. ipconfig shows why.',
+          tests,
+        };
+      }
       const port = Number(get('Port') ?? common[get('CommonTCPPort')?.toUpperCase() ?? ''] ?? 0);
       const way = {
         InterfaceAlias: settings ? 'Ethernet' : '',
@@ -362,9 +394,12 @@ function target(
   net: Net,
   on: HostId,
   words: string[],
+  usage: string, // what to say about an option
   unknown: (name: string) => string,
 ): Printed | { name: string; ip: string; tests: Test[] } {
-  const name = words.find((word) => !/^[-/]/.test(word));
+  // An option can have a value after it, and that isn't the target.
+  if (words.some((word) => /^[-/]/.test(word))) return { text: '', note: usage };
+  const [name] = words;
   if (!name) return { text: '', note: 'Give it a name or an address.' };
   if (isAddress(name)) return { name, ip: name, tests: [] };
   const found = lookUp(net, on, name);
@@ -431,7 +466,7 @@ function pingOnce(net: Net, on: HostId, ip: string): Pinged {
   };
   const { end, hops, source } = there;
   if (end.is === 'offline' || (end.is === 'no route' && hops.length === 0)) {
-    return { ...silence, reply: failed, status: 'General failure' };
+    return { ...silence, reply: failed };
   }
   const last = hops.at(-1);
   if (end.is === 'no neighbour' && !last) {
@@ -454,7 +489,12 @@ function pingOnce(net: Net, on: HostId, ip: string): Pinged {
       reply: `Reply from ${last.ip}: ${says}`,
       received: true,
       path: there.path,
-      status: end.is === 'loop' ? 'TtlExpired' : 'DestinationHostUnreachable',
+      status:
+        end.is === 'loop'
+          ? 'TtlExpired'
+          : end.is === 'no route'
+            ? 'DestinationNetworkUnreachable'
+            : 'DestinationHostUnreachable',
     };
   }
   return silence;
@@ -525,9 +565,11 @@ function trace(
   }
   return {
     text: [...head, ...rows, ...(complete ? ['', 'Trace complete.'] : ['^C'])].join('\n'),
-    ...(!complete && {
-      note: 'It would go on like this to 30. We’ve stopped it here, as Ctrl+C does.',
-    }),
+    ...(!complete
+      ? { note: 'It would go on like this to 30. We’ve stopped it here, as Ctrl+C does.' }
+      : found.some(({ to, ok }) => to === 'fw01' && ok) && {
+          note: 'fw01 answers a trace. Many firewalls don’t, and show up as a row of stars.',
+        }),
     tests: [...tests, ...found],
   };
 }
@@ -608,6 +650,17 @@ function routeTable(net: Net, on: HostId): string {
   const single = '255.255.255.255';
   const mac = net.hosts[on].mac.toLowerCase().replaceAll('-', ' ');
   const out = routes(net, on).find(({ via }) => via);
+  const mine = settings
+    ? [
+        own(networkOf(settings.ip, settings.length), mask(settings.length)),
+        own(settings.ip, single),
+        own(lastOf(settings.ip, settings.length), single),
+      ]
+    : [];
+  // Rows go by address, so one that Windows made up comes after 127.
+  const late = !!settings && number(settings.ip) > number('127.255.255.255');
+  // One that was typed in counts as further away than one from the DHCP server.
+  const far = net.hosts[on].typed ? 281 : 25;
   return [
     line,
     'Interface List',
@@ -619,17 +672,12 @@ function routeTable(net: Net, on: HostId): string {
     line,
     'Active Routes:',
     'Network Destination        Netmask          Gateway       Interface  Metric',
-    ...(out && settings ? [row('0.0.0.0', '0.0.0.0', out.via ?? '', settings.ip, 25)] : []),
-    ...(settings
-      ? [
-          own(networkOf(settings.ip, settings.length), mask(settings.length)),
-          own(settings.ip, single),
-          own(lastOf(settings.ip, settings.length), single),
-        ]
-      : []),
+    ...(out && settings ? [row('0.0.0.0', '0.0.0.0', out.via ?? '', settings.ip, far)] : []),
+    ...(late ? [] : mine),
     loop('127.0.0.0', '255.0.0.0'),
     loop('127.0.0.1', single),
     loop('127.255.255.255', single),
+    ...(late ? mine : []),
     loop('224.0.0.0', '240.0.0.0'),
     ...(settings ? [own('224.0.0.0', '240.0.0.0')] : []),
     loop(single, single),

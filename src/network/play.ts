@@ -308,6 +308,16 @@ export function sayVlans(list: number[]): string {
 
 export const vlanNames = Object.entries(vlans).map(([id, name]) => ({ id: Number(id), name }));
 
+const noInternet = {
+  title: 'No internet',
+  lines: [
+    'Try:',
+    'Checking the network cables, modem, and router',
+    'Reconnecting to Wi-Fi',
+    'Running Windows Network Diagnostics',
+  ],
+};
+
 /** Opens the site, and leaves the traces that doing so would. */
 function visit(net: Net, on: HostId): { page: WebPage; tests: Test[] } {
   const settings = using(net, on);
@@ -315,8 +325,7 @@ function visit(net: Net, on: HostId): { page: WebPage; tests: Test[] } {
     return {
       page: {
         ok: false,
-        title: 'No internet',
-        lines: ['Try:', 'Checking the network cables, modem, and router', 'Reconnecting to Wi-Fi'],
+        ...noInternet,
         code: 'ERR_INTERNET_DISCONNECTED',
       },
       tests: [],
@@ -333,11 +342,8 @@ function visit(net: Net, on: HostId): { page: WebPage; tests: Test[] } {
   const failed = { ok: false, title: 'This site can’t be reached' };
   if (!found.ip) {
     return {
-      page: {
-        ...failed,
-        lines: [`${site}’s server IP address could not be found.`],
-        code: 'ERR_NAME_NOT_RESOLVED',
-      },
+      // The browser then tries a public DNS server itself, and there's no way out to one here.
+      page: { ok: false, ...noInternet, code: 'DNS_PROBE_FINISHED_NO_INTERNET' },
       tests,
     };
   }

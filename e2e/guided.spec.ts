@@ -196,7 +196,7 @@ test('a note opens the output it came from', async ({ page, viewport }) => {
   await page.getByRole('button', { name: /^Get online/ }).click();
   await page.getByRole('button', { name: 'Open a different site' }).click();
   await page.getByRole('button', { name: /^Get through/ }).click();
-  if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (1)').click();
+  if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (4)').click();
   await page.getByRole('button', { name: 'Other sites open normally' }).click();
   await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
 });

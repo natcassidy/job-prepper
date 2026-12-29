@@ -27,6 +27,23 @@
   color: var(--cable);
 }
 
+/* What the caller said. It stays in sight above the plan, on a phone too. */
+.caller {
+  max-width: 68ch;
+  margin: 0;
+}
+
+.caller blockquote {
+  margin: 0;
+  font-size: var(--text-step);
+  line-height: 1.4;
+}
+
+.caller figcaption {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+
 /* The plan. Devices are buttons placed by percentages, and the wires stretch with the box. */
 .plan {
   width: 100%;

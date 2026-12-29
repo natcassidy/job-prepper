@@ -94,9 +94,13 @@ export const commands: Command[] = [
     example: 'nslookup lms.centre.test 10.20.0.10',
     source: 'https://learn.microsoft.com/windows-server/administration/windows-commands/nslookup',
     run: ({ world, on, machine, words }) => {
-      const [name, server = dnsServers(machine)[0] ?? ''] = words.filter(
-        (word) => !word.startsWith('-'),
-      );
+      if (words.some((word) => word.startsWith('-'))) {
+        return {
+          text: '',
+          note: 'Here it has no options. It takes a name, and a server after it.',
+        };
+      }
+      const [name, server = dnsServers(machine)[0] ?? ''] = words;
       if (!name)
         return {
           text: '',
@@ -114,7 +118,7 @@ export const commands: Command[] = [
             `Server:  ${label}`,
             `Address:  ${ip}`,
             '',
-            ...[...wait, ...wait],
+            ...[...wait, ...wait, ...wait, ...wait],
             `*** Request to ${label} timed-out`,
             '',
           ].join('\n'),

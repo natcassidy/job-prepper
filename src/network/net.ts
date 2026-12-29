@@ -243,8 +243,9 @@ export function healthy(): Net {
         on: true,
       },
       {
-        name: 'DHCP relay',
-        from: ['10.20.8.1/32', '10.20.12.1/32'],
+        name: 'DHCP',
+        // The router passes on the first request, and computers renew by asking the server themselves.
+        from: ['10.20.8.0/24', '10.20.12.0/24'],
         to: ['10.20.0.10/32'],
         service: 'DHCP',
         allow: true,

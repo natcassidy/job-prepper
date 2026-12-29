@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Call, calls, isCall, lookAround } from '../../network/calls';
+import { calls, isCall, lookAround } from '../../network/calls';
 import type { DeviceId } from '../../network/net';
 import { act, begin, type Do, faultOf, leftOver, nextAfter, type Play } from '../../network/play';
 import { keepCall } from '../../progress/store';
@@ -103,6 +103,7 @@ function Playing({ call }: { call: string }) {
   }
 
   const info = calls.find(({ id }) => id === call);
+  const fault = faultOf(call);
   const again = () => {
     put(begin(call));
     setDevice(null);
@@ -116,6 +117,12 @@ function Playing({ call }: { call: string }) {
         </a>
       }
     >
+      {info && fault && (
+        <figure className={styles.caller}>
+          <blockquote>“{fault.says}”</blockquote>
+          <figcaption>{info.who}</figcaption>
+        </figure>
+      )}
       {play.closed && <Closed play={play} />}
       <Plan play={play} chosen={device} open={show} />
       <div className={styles.under}>
@@ -137,28 +144,17 @@ function Playing({ call }: { call: string }) {
             </p>
           )}
         </div>
-        <Aside play={play} info={info} send={send} again={again} />
+        <Aside play={play} send={send} again={again} />
       </div>
     </Page>
   );
 }
 
-function Aside(props: {
-  play: Play;
-  info: Call | undefined;
-  send: (action: Do) => void;
-  again: () => void;
-}) {
-  const { play, info, send, again } = props;
+function Aside(props: { play: Play; send: (action: Do) => void; again: () => void }) {
+  const { play, send, again } = props;
   const fault = faultOf(play.call);
   return (
-    <aside className={styles.aside} aria-label="The call">
-      {fault && info && (
-        <section>
-          <h2>{info.who}</h2>
-          <p>“{fault.says}”</p>
-        </section>
-      )}
+    <aside className={styles.aside} aria-label="Help and changes">
       <p role="status" className={styles.still}>
         {play.still}
       </p>
@@ -208,7 +204,10 @@ const method: { ask: string; how: string }[] = [
     ask: 'Has it got a proper address, and a gateway?',
     how: 'ipconfig. Compare it with a computer that works.',
   },
-  { ask: 'Do its neighbour and its gateway answer?', how: 'ping, one after the other.' },
+  {
+    ask: 'Do its neighbour and its gateway answer?',
+    how: 'ping, one after the other. PCs answer here. Elsewhere, Windows’ own firewall often stops that.',
+  },
   {
     ask: 'How far does it get after that?',
     how: 'tracert. Then the route table where the replies stop, and the one after it.',
@@ -231,7 +230,7 @@ function Method() {
           </li>
         ))}
       </ol>
-      <p className={parts.quiet}>The first no is where the trouble is.</p>
+      <p className={parts.quiet}>The first no is the one to follow.</p>
     </details>
   );
 }

@@ -66,14 +66,14 @@ function tabsOf(id: DeviceId, opened: Opened): Tab[] {
         id: 'neighbours',
         label: 'ARP table',
         about:
-          'The devices on its own networks that it has talked to lately: which MAC address belongs to which IP address. If one should be here and isn’t, the two can’t reach each other directly.',
+          'The devices on its own networks that it has talked to lately: which MAC address belongs to which IP address. If one is missing, ping it and look again. Still missing means that the two can’t reach each other directly.',
         body: <ArpTable {...opened} on={on} />,
       },
       {
         id: 'ping',
         label: 'Ping from here',
         about:
-          'Tests from the middle of the network. If something answers here and not at the caller’s desk, you’ve just ruled out half of the way.',
+          'Tests from the middle of the network. If something answers here, the way there works for this device. Replies to the caller’s own network can still get lost.',
         body: <PingFrom {...opened} on={on} />,
       },
     ];
@@ -117,7 +117,7 @@ function tabsOf(id: DeviceId, opened: Opened): Tab[] {
         id: 'dhcp',
         label: 'DHCP',
         about:
-          'The DHCP server hands out addresses. Each network has a scope, which is the range it may hand out there. A lease is an address that a computer has now.',
+          'The DHCP server hands out addresses. Each network has a scope, which is the range it may hand out there. A lease is an address lent to one computer for a set time. It stays taken after the computer has left.',
         body: <Dhcp {...opened} />,
       },
     ];

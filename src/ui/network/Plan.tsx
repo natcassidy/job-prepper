@@ -73,7 +73,7 @@ const cables: [DeviceId, DeviceId][] = [
 ];
 
 const says: Record<Mark, { words: string; icon?: IconName }> = {
-  here: { words: 'Testing from here' },
+  here: { words: 'From here' },
   answered: { words: 'Answered', icon: 'working' },
   silent: { words: 'No answer', icon: 'broken' },
   passed: { words: 'Passed it on' },

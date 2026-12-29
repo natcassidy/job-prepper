@@ -62,7 +62,7 @@ export const faults: Fault[] = [
   },
   {
     id: 'call-3',
-    says: 'Nobody in Room 12 can get to anything. I’m in the staff room and it all works for me. They were adding something to the switch last night.',
+    says: 'Nobody in Room 12 can get to anything. I’m in the staff room and it all works for me. They were adding something to the switch last night, and the PCs stay on.',
     at: 'teach',
     change: (net) => {
       if (net.ports[8]) net.ports[8].trunk = [8];
@@ -101,7 +101,7 @@ export const faults: Fault[] = [
     hints: [
       'The light is on, so the cable is all right. What address does the PC have, and where did it come from?',
       'An address that starts with 169.254 is one that Windows made up, because nobody gave it one. Who hands them out here?',
-      'The DHCP server on dns01 has no addresses left for Room 12. Make the scope’s range longer, or remove a lease nobody needs. Then run ipconfig /renew on the PC.',
+      'The DHCP server on dns01 has no addresses left for Room 12. Make the scope’s range longer. Then run ipconfig /renew on the PC.',
     ],
     was: 'The DHCP server had run out of addresses for Room 12. The scope had 12, and all 12 were leased, two of them by visitors’ laptops. The PC got nothing, so Windows gave it one that leads nowhere.',
     trail: [
@@ -110,7 +110,7 @@ export const faults: Fault[] = [
       'On dns01, the scope for Room 12 had none free, and the list of leases showed who had them.',
     ],
     prevent:
-      'Have the DHCP server warn you when a scope is nearly full, and put visitors in a network of their own.',
+      'Have the DHCP server warn you when a scope is nearly full, and put visitors in a network of their own. Removing a lease frees an address too, but only do that when its computer has really gone, or two can end up with the same one.',
   },
   {
     id: 'call-5',

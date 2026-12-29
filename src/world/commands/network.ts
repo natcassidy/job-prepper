@@ -101,7 +101,14 @@ export const commands: Command[] = [
     example: 'ping lms.centre.test',
     source: 'https://learn.microsoft.com/windows-server/administration/windows-commands/ping',
     run: ({ world, on, machine, words }) => {
-      const target = words.find((word) => !/^[-/]/.test(word));
+      // An option can have a value after it, and that isn't the target.
+      if (words.some((word) => /^[-/]/.test(word))) {
+        return {
+          text: '',
+          note: 'Here it takes only a name or an address, and always sends four.',
+        };
+      }
+      const [target] = words;
       if (!target) return { text: '', note: 'Give it a name or an address.' };
       const { ip, observed } = reach(world, on, machine, target);
       if (!ip) {

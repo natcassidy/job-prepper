@@ -78,8 +78,8 @@ describe('with nothing wrong', () => {
       "
       Interface: 10.20.12.5 --- 0x6
         Internet Address      Physical Address      Type
-        10.20.12.20           00-00-5e-00-53-14     dynamic
         10.20.12.1            00-00-5e-00-53-f1     dynamic
+        10.20.12.20           00-00-5e-00-53-14     dynamic
         10.20.12.255          ff-ff-ff-ff-ff-ff     static
         224.0.0.22            01-00-5e-00-00-16     static"
     `);
@@ -123,6 +123,28 @@ describe('with nothing wrong', () => {
     `);
     expect(type(net, 'teach', 'pathping 10.20.4.32').note).toContain('is a real command');
     expect(type(net, 'teach', 'pong').text).toContain('is not recognized');
+  });
+
+  it('says so when it can’t do what was typed, and never guesses', () => {
+    const { net } = begin(lookAround);
+    for (const line of [
+      'ping -n 2 10.20.4.32',
+      'tracert -h 5 10.20.4.32',
+      'nslookup -type=mx lms',
+    ]) {
+      const { text, note } = type(net, 'teach', line);
+      expect(text, line).toBe('');
+      expect(note, line).toContain('This one');
+    }
+    expect(type(net, 'teach', 'tracert -d 10.20.4.32').text).toContain('Trace complete.');
+    expect(type(net, 'teach', 'nslookup example.com').note).toContain('isn’t connected');
+    expect(type(net, 'teach', 'nslookup lsm.centre.test').text).toContain('Non-existent domain');
+  });
+
+  it('puts an address that Windows made up after 127 in its route table', () => {
+    const { text } = type(begin('call-4').net, 'teach', 'route print');
+    expect(text).toContain('169.254.0.0');
+    expect(text.indexOf('169.254.0.0')).toBeGreaterThan(text.indexOf('127.255.255.255'));
   });
 
   it('a switch remembers nothing from a port that’s dark', () => {
