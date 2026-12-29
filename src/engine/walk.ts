@@ -1,6 +1,7 @@
 import { perform } from '../world/perform';
 import type { Action, Cause, Check, Ticket, World } from './contract';
 import { amounts, matches, teach } from './learn';
+import { findable, options, rightly } from './read';
 import { broken, heard, known, mostProof, passes, play, type Run, same, start } from './run';
 
 /**
@@ -10,8 +11,9 @@ import { broken, heard, known, mostProof, passes, play, type Run, same, start } 
 export type Rule =
   | 'shape' // ids point at things that exist, and commands are ones the console knows
   | 'healthy' // 1. the healthy world passes every goal, and the cause breaks one
-  | 'answers' // 2. every question has an answer
+  | 'answers' // 2. every question has an answer, and none of them names the broken step
   | 'teaches' // 3. checks on the path teach something, and highlights are in the output
+  | 'reads' // 13. everything a check teaches has a wrong reading beside it, so there's something to read
   | 'marks' // 4. every mark on the path has evidence
   | 'proof' // 5. the path proves the cause
   | 'calls' // 6. no check calls the broken step working, or blames a healthy one
@@ -51,7 +53,7 @@ export function walkCause(ticket: Ticket, cause: Cause): Problem[] {
     if (passes(ticket, world)) report('healthy', 'the cause breaks no goal');
     attempt('answers', 'answers', () => answers(ticket, cause, report));
     attempt('calls', 'checks', () => checks(ticket, cause, world, report));
-    attempt('ruled-out', 'other causes', () => ruledOut(ticket, cause, world, report));
+    attempt('ruled-out', 'other causes', () => ruledOut(ticket, cause, report));
     attempt('solution', 'fixes', () => fixes(ticket, cause, world, report));
     attempt('class', 'the class', () => gettingGoing(ticket, cause, world, report));
     attempt('close', 'playing it', () => playThrough(ticket, cause, report));
@@ -121,6 +123,12 @@ function answers(ticket: Ticket, cause: Cause, report: Report) {
   for (const { id } of ticket.questions) {
     if (!cause.answers[id]?.says) report('answers', `${cause.id} has no answer to ${id}`);
   }
+  // A caller who names the broken step leaves nothing to find.
+  for (const id of heard(ticket, cause.id).flatMap((answer) => answer.facts)) {
+    if (ticket.facts.find((each) => each.id === id)?.shows?.state === 'broken') {
+      report('answers', `the caller in ${cause.id} says which step is broken: ${id}`);
+    }
+  }
 }
 
 /** Every check in the ticket, not only the ones on the path: the learner can run any of them. */
@@ -140,8 +148,14 @@ function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
         report('teaches', `${check.id} doesn’t show “${parts.join('” or “')}”`);
       }
     }
+    const told = heard(ticket, cause.id).flatMap((answer) => answer.facts);
+    const seen = teach(ticket, observed, []).filter((id) => !told.includes(id));
+    const direct = seen.some((id) => ticket.facts.find((each) => each.id === id)?.when);
+    if (direct && options(ticket, cause, check.action, seen).length === 0) {
+      report('reads', `${check.id} has only one way to read it in ${cause.id}`);
+    }
   }
-  const learnable = reachable(ticket, cause, world);
+  const learnable = findable(ticket, cause);
   for (const { id, shows, fails } of ticket.facts.filter((fact) => learnable.has(fact.id))) {
     if (fails === cause.breaks) {
       report(
@@ -157,12 +171,6 @@ function checks(ticket: Ticket, cause: Cause, world: World, report: Report) {
   }
 }
 
-/** Everything the learner could find out before fixing anything. */
-function reachable(ticket: Ticket, cause: Cause, world: World): Set<string> {
-  const told = Object.values(cause.answers).flatMap((answer) => answer.facts ?? []);
-  return new Set([...told, ...teach(ticket, everyCheck(ticket, world), told)]);
-}
-
 /** What every check in the ticket shows. */
 function everyCheck(ticket: Ticket, world: World) {
   return ticket.steps
@@ -170,8 +178,8 @@ function everyCheck(ticket: Ticket, world: World) {
     .flatMap((check: Check) => perform(world, check.action).observed);
 }
 
-function ruledOut(ticket: Ticket, cause: Cause, world: World, report: Report) {
-  const learnable = reachable(ticket, cause, world);
+function ruledOut(ticket: Ticket, cause: Cause, report: Report) {
+  const learnable = findable(ticket, cause);
   const given = amounts(
     ticket,
     heard(ticket, cause.id).flatMap(({ facts }) => facts),
@@ -296,6 +304,8 @@ function playThrough(ticket: Ticket, cause: Cause, report: Report) {
     if ('check' in move) {
       const check = ticket.steps.flatMap((s) => s.checks).find(({ id }) => id === move.check);
       if (check) go({ do: 'act', action: check.action });
+      const reading = rightly(ticket, run);
+      if (reading) go(reading);
     } else if (go({ do: 'mark', step: move.mark, as: move.as }) !== 'marked') {
       report('marks', `${cause.id} marks ${move.mark} as ${move.as} with nothing to show for it`);
     }

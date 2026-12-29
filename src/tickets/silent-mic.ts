@@ -388,6 +388,7 @@ export const ticket: Ticket = {
       note: 'The students hear him through the laptop’s own mic',
       means:
         'So the call can carry a voice, and their end is fine. It’ll do for now, as long as he stays beside the laptop.',
+      unlike: ['They still can’t hear him'],
       highlight: 'Marcus, clearly',
       when: [{ topic: 'sound.tried', what: 'own mic', works: true }],
     },
@@ -396,6 +397,7 @@ export const ticket: Ticket = {
       note: 'The call shows his mic as on',
       means:
         'Nobody has pressed mute in the call. It doesn’t say whether any sound is arriving, or from which microphone.',
+      unlike: ['He’s muted in the call'],
       highlight: 'Mic on',
       when: [{ topic: 'sound.people', muted: false }],
     },
@@ -403,6 +405,7 @@ export const ticket: Ticket = {
       id: 'rejoin-nothing',
       note: 'Joining the call again changed nothing',
       means: 'It came back with the settings it had.',
+      unlike: ['Joining the call again cured it'],
       when: [{ topic: 'sound.rejoined', helped: false }],
     },
 

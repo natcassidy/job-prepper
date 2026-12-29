@@ -33,10 +33,10 @@ export function Help() {
         </button>
       )}
       <details className={styles.fold}>
-        <summary>Show me the rest</summary>
+        <summary>Walk me through the rest</summary>
         <p>
-          From here on, the app points at each move and says why. You can’t turn it off again until
-          the next round.
+          From here on, the app gives you each move as a button and says why. You can’t turn it off
+          again until the next round.
           {solo && ' It counts as done with help.'}
         </p>
         <button
@@ -44,7 +44,7 @@ export function Help() {
           className={parts.button}
           onClick={() => send({ do: 'show' }, 'panel')}
         >
-          Show me
+          Walk me through it
         </button>
       </details>
       {solo && !helped(run) && (

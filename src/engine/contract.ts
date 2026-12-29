@@ -395,8 +395,9 @@ export interface Check {
 export interface Fact {
   id: string;
   note: string; // 'The name points to 10.20.4.15'
-  means: string; // the explanation shown under the output
-  highlight?: string | string[]; // the part of the output that matters, in each form it comes in
+  means: string; // the explanation, once the learner has read it right
+  unlike?: string[]; // ways to misread it, for when no other cause gives one. None can be true in a world where this fact is
+  highlight?: string | string[]; // the part of the output that says so, in each form it comes in
   when?: Pattern[]; // learned when any of these is observed
   from?: string[]; // or worked out once all of these facts are known
   shows?: { step: string; state: StepState }; // what it says about a step

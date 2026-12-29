@@ -412,6 +412,7 @@ export const ticket: Ticket = {
       id: 'root-there',
       note: 'The laptop trusts Centre CA, the issuer at the top',
       means: 'So the laptop believes anything that leads back to it.',
+      unlike: ['The laptop doesn’t trust Centre CA'],
       highlight: ROOT,
       when: [
         {
@@ -428,6 +429,7 @@ export const ticket: Ticket = {
       id: 'server-in-date',
       note: 'The web server has a certificate for the site that’s in date',
       means: 'So there is a good one. Whether the site uses it is a separate question.',
+      unlike: ['Every certificate for the site has run out'],
       when: [{ topic: 'cert.read', on: 'lms01', name: SITE, inDate: true }],
     },
     {
@@ -458,6 +460,7 @@ export const ticket: Ticket = {
       id: 'clock-right',
       note: 'The laptop has the right date and time',
       means: 'So it isn’t misjudging the dates.',
+      unlike: ['The laptop’s clock is a year behind'],
       when: [{ topic: 'clock.read', on: 'caller', right: true }],
     },
     {
@@ -512,6 +515,7 @@ export const ticket: Ticket = {
       note: 'Dana’s laptop has Centre Issuing CA’s certificate already',
       means:
         'The centre’s domain hands it to its own computers. So they can fill a gap that nobody else can, and never notice there was one.',
+      unlike: ['Dana’s laptop is missing Centre Issuing CA’s certificate'],
       highlight: ISSUING,
       when: [
         {
@@ -528,6 +532,7 @@ export const ticket: Ticket = {
       id: 'full-address',
       note: `The site’s address is ${SITE}`,
       means: 'That’s the name to compare everything else with.',
+      unlike: ['The site’s address is lms, and nothing more'],
       highlight: SITE,
       when: [{ topic: 'document.read', id: 'server list' }],
     },

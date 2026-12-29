@@ -62,6 +62,11 @@
   font: inherit;
 }
 
+.screen mark {
+  background: var(--term-mark);
+  color: inherit;
+}
+
 /* Our words, not the machine's, so they never look like output. */
 .screen p {
   padding-left: 10px;

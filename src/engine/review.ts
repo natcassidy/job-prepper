@@ -1,10 +1,12 @@
-import { inWords } from '../world/perform';
-import type { Action, Fix, Ticket, World } from './contract';
-import { fact } from './learn';
+import { inWords, perform } from '../world/perform';
+import type { Action, Cause, Fix, Ticket, World } from './contract';
+import { amounts, fact, teach } from './learn';
 import {
+  broken,
   causeOf,
   type Entry,
   failing,
+  heard,
   passes,
   type Run,
   same,
@@ -31,7 +33,7 @@ export interface Line {
 export interface Review {
   lines: Line[];
   checks: number; // run before the cause was named
-  enough: number; // how many the worked example takes
+  enough: number; // the fewest that prove it, for someone who knew where to look
   hints: number;
   wrong: number; // causes named that weren't it
   shown: boolean; // asked to be shown the rest
@@ -61,12 +63,31 @@ export function review(ticket: Ticket, run: Run): Review {
         : [];
     }),
     checks: looks.length,
-    enough: causeOf(ticket, run.cause).path.filter((move) => 'check' in move).length,
+    enough: fewest(ticket, causeOf(ticket, run.cause)),
     hints: run.log.filter(({ reply }) => reply.is === 'hinted').length,
     wrong: run.log.filter(({ reply }) => reply.is === 'wrong').length,
     shown: !!run.showing,
     time: time(ticket, run),
   };
+}
+
+/** The fewest checks that prove a cause, with what the caller says. */
+export function fewest(ticket: Ticket, cause: Cause): number {
+  const world = broken(ticket, cause);
+  const told = heard(ticket, cause.id).flatMap(({ facts }) => facts);
+  const checks = ticket.steps
+    .flatMap((step) => step.checks)
+    .map((check) => teach(ticket, perform(world, check.action).observed, []));
+  const enough = (facts: string[]) => {
+    const all = amounts(ticket, [...told, ...facts]);
+    return cause.provenBy.some((set) => set.every((id) => all.includes(id)));
+  };
+  const some = (facts: string[], from: number, more: number): boolean =>
+    more === 0
+      ? enough(facts)
+      : checks.some((each, i) => i >= from && some([...facts, ...each], i + 1, more - 1));
+  for (let count = 1; count < checks.length; count++) if (some([], 0, count)) return count;
+  return checks.length;
 }
 
 /** The log entries behind the notes that proved the cause, through anything worked out from them. */
@@ -91,7 +112,8 @@ function describe(
   states: World[], // after each entry
 ): Said | null {
   const { event, reply } = entry;
-  const learned = 'fresh' in reply ? reply.fresh : [];
+  // What was read out of a result belongs to the result.
+  const learned = run.notes.flatMap((note) => (note.entry === at ? [note.fact] : []));
   switch (event.do) {
     case 'ask':
       return {
@@ -100,7 +122,8 @@ function describe(
       };
     case 'act': {
       if (isHelp(entry)) return null;
-      const aside = wasted(run, entry, at) ?? fellShort(ticket, run, at, states);
+      const aside =
+        wasted(run, entry, at) ?? misread(run, at) ?? fellShort(ticket, run, at, states);
       const after = run.log.slice(0, at).some((each) => each.reply.is === 'named');
       return { ...named(ticket, run, event.action, after), learned, ...(aside && { aside }) };
     }
@@ -167,6 +190,8 @@ function describe(
         ? { did: `Used a hint, level ${reply.level} of 3`, learned, aside: reply.says }
         : null;
     }
+    case 'point':
+      return { did: 'Asked where in the result it says so', learned };
     case 'show':
       return { did: 'Asked to be shown the rest', learned };
     default:
@@ -222,7 +247,8 @@ function named(
 /** Why a check told the learner nothing, if it didn't. After the cause is named, none is wasted. */
 function wasted(run: Run, entry: Entry, at: number): string | undefined {
   if (entry.reply.is === 'held') return 'That would have changed something, so it was held.';
-  if (entry.reply.is !== 'shown' || entry.reply.fresh.length > 0) return undefined;
+  if (entry.reply.is !== 'shown' || run.notes.some((note) => note.entry === at)) return undefined;
+  if (entry.reply.asks) return 'You never said what it told you.';
   if (run.log.slice(0, at).some(({ reply }) => reply.is === 'named')) {
     // A change that didn't take looks the same as one that did, so say what was missing.
     const [one] = entry.shown;
@@ -236,6 +262,14 @@ function wasted(run: Run, entry: Entry, at: number): string | undefined {
   return entry.shown.some((one) => one.facts.length > 0)
     ? 'Your notes already said what this shows.'
     : 'Nothing in this went into your notes.';
+}
+
+/** The first thing a result was taken to mean, when that was wrong. */
+function misread(run: Run, at: number): string | undefined {
+  const reply = run.log.find(
+    ({ event, reply: { is } }) => event.do === 'read' && event.entry === at && is === 'misread',
+  )?.reply;
+  return reply?.is === 'misread' ? `You first read it as “${reply.says[0]}”.` : undefined;
 }
 
 /** A line that printed nothing, such as a path the console doesn't have, isn't a check either. */

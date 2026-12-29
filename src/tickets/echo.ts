@@ -241,6 +241,7 @@ export const ticket: Ticket = {
       note: 'With the other students muted, the one who talks still hears an echo',
       means:
         'No other student’s mic is open, so none of their computers is sending it back. The only microphones left are in this room.',
+      unlike: ['With the other students muted, the echo stops'],
       highlight: 'still hears themselves',
       when: [{ topic: 'sound.hold', echo: true }],
       shows: { step: 'theirs', state: 'working' },
@@ -249,6 +250,7 @@ export const ticket: Ticket = {
       id: 'headphones-same',
       note: 'With headphones on, the student still hears it',
       means: 'So it isn’t that student’s own speakers. Headphones for everyone wouldn’t cure this.',
+      unlike: ['With headphones on, the student’s echo stops'],
       when: [{ topic: 'sound.headphones', echo: true }],
     },
     {
@@ -342,6 +344,7 @@ export const ticket: Ticket = {
       id: 'rejoin-nothing',
       note: 'Joining the call again changed nothing',
       means: 'It came back with the settings it had.',
+      unlike: ['Joining the call again cured it'],
       when: [{ topic: 'sound.rejoined', helped: false }],
     },
 

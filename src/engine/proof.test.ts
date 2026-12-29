@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ticket } from '../tickets/cant-connect-from-home';
 import { forClaude } from './claude';
 import { hint } from './moves';
-import { checkOf, type Event, play, type Run, start } from './run';
+import { attend } from './read';
+import { checkOf, type Event, type Run, start } from './run';
 
 // SPOILERS: this plays the second ticket.
 
 const doing = (run: Run, ...events: Event[]) =>
-  events.reduce((each, event) => play(ticket, each, event), run);
+  events.reduce((each, event) => attend(ticket, each, event), run);
 const check = (id: string): Event => ({ do: 'act', action: checkOf(ticket, id).action });
 const name = (cause: string, ...proof: string[]): Event => ({ do: 'name', cause, proof });
 const type = (command: string, on = 'caller'): Event => ({

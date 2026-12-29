@@ -13,6 +13,7 @@ import type {
 } from './contract';
 import { amounts, fact, matches, teach, workOut } from './learn';
 import { hint } from './moves';
+import { readings } from './read';
 import { same } from './same';
 
 export { same } from './same';
@@ -26,6 +27,7 @@ export interface Run {
   cause: string;
   round: Round;
   again?: true; // every round has been done, so the caller's first words fit any of the causes
+  reads?: true; // the learner says what each result means. Runs from before D69 were told
   stage: Stage;
   step: string; // the open step in the chain, or '' before one is chosen
   world: World;
@@ -77,6 +79,8 @@ export type Event =
   | { do: 'move'; to: string } // the console, to another computer
   | { do: 'ask'; question: string } // only in runs from before the call was given up front (D66)
   | { do: 'act'; action: Action; typed?: true }
+  | { do: 'read'; entry: number; picked: string[] } // what the learner says a result tells them
+  | { do: 'point'; entry: number } // show me where it says so
   | { do: 'mark'; step: string; as: StepState | null }
   | { do: 'name'; cause: string; proof: string[] }
   | { do: 'fix'; fix: string }
@@ -90,7 +94,10 @@ export type Event =
 /** What came back. The interface turns these into words. */
 export type Reply =
   | { is: 'answered'; says: string; fresh: string[] }
-  | { is: 'shown'; fresh: string[] }
+  | { is: 'shown'; fresh: string[]; asks?: true } // `asks` when there's something in it to read
+  | { is: 'read'; fresh: string[]; more?: true } // right, and `more` when that isn't all of it
+  | { is: 'misread'; says: string[] } // the readings that were wrong
+  | { is: 'pointed' }
   | { is: 'held' } // typed something that changes things before naming the cause
   | { is: 'marked'; backed: boolean }
   // a note that disagrees, or one that shows it failing because of another step
@@ -138,6 +145,7 @@ export function start(ticket: Ticket, cause: string, round: Round, again = false
     cause,
     round,
     ...(again && { again }),
+    reads: true,
     stage: 'ask',
     // Where to look first is the learner's to choose. On your own, the console is there from the start.
     step: (round === 'solo' && ticket.steps[0]?.id) || '',
@@ -191,6 +199,12 @@ function turn(ticket: Ticket, run: Run, event: Event): Run {
       return ask(ticket, run, event);
     case 'act':
       return act(ticket, run, event);
+    case 'read':
+      return read(ticket, run, event);
+    case 'point':
+      return readings(ticket, run, event.entry).length > 0
+        ? add(run, event, { is: 'pointed' })
+        : run;
     case 'mark':
       return mark(ticket, run, event);
     case 'name':
@@ -208,7 +222,7 @@ function turn(ticket: Ticket, run: Run, event: Event): Run {
       });
     }
     case 'show':
-      return run.showing ? run : add({ ...run, showing: true }, event, { is: 'showing' });
+      return run.showing ? run : showing(ticket, run, event);
     case 'close':
       return close(ticket, run, event);
     default:
@@ -249,7 +263,8 @@ function holds(ticket: Ticket, world: World): boolean {
  */
 export function catchUp(ticket: Ticket, old: Run): Run | null {
   try {
-    let run = start(ticket, old.cause, old.round, old.again);
+    const { reads: _, ...told } = start(ticket, old.cause, old.round, old.again);
+    let run: Run = old.reads ? { ...told, reads: true } : told;
     for (const { event } of old.log) {
       const after = play(ticket, run, event);
       if (after.log.length !== run.log.length + 1) return null; // an undo names its place in the log
@@ -282,7 +297,12 @@ function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
 
   const shown = [show(ticket, run, event.action, done)];
   const fresh = unknown(run, shown[0]?.facts ?? []);
-  if (!done.changed) return note(add(run, event, { is: 'shown', fresh }, shown), fresh);
+  if (!done.changed) {
+    // Before the cause is named, what it means is the learner's to say.
+    const asks = add(run, event, { is: 'shown', fresh: [], asks: true }, shown);
+    if (readings(ticket, asks, run.log.length).length > 0) return asks;
+    return note(add(run, event, { is: 'shown', fresh }, shown), fresh);
+  }
 
   const change = { entry: run.log.length, actions: [event.action], before: run.world };
   // Typing the opposite of an earlier change undoes it, the same as the Undo button.
@@ -297,6 +317,31 @@ function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
   const reply: Reply = { is: 'fixed', fresh, ...(as && { as }), ...(half && { half }) };
   const next = add(changed, event, reply, shown);
   return note({ ...next, changedAt: next.log.length }, fresh);
+}
+
+/** Only a reading with nothing wrong in it counts, or picking everything would be the way to do it. */
+function read(ticket: Ticket, run: Run, { entry, picked }: Of<'read'>): Run {
+  const all = readings(ticket, run, entry);
+  const chosen = all.filter(({ id }) => picked.includes(id));
+  if (chosen.length === 0) return run;
+  const event: Event = { do: 'read', entry, picked: chosen.map(({ id }) => id) };
+  const wrong = chosen.filter(({ right }) => !right).map(({ says }) => says);
+  if (wrong.length > 0) return add(run, event, { is: 'misread', says: wrong });
+
+  const seen = chosen.map(({ id }) => id);
+  const fresh = unknown(run, [...seen, ...workOut(ticket, seen, known(run))]);
+  const more = all.some(({ id, right }) => right && !seen.includes(id));
+  return note(add(run, event, { is: 'read', fresh, ...(more && { more }) }), fresh, entry);
+}
+
+/** From here on the app says what everything means, starting with what hasn't been read yet. */
+function showing(ticket: Ticket, run: Run, event: Of<'show'>): Run {
+  let now = run;
+  for (const at of run.log.keys()) {
+    const seen = readings(ticket, now, at).flatMap(({ id, right }) => (right ? [id] : []));
+    now = note(now, unknown(now, [...seen, ...workOut(ticket, seen, known(now))]), at);
+  }
+  return add({ ...now, showing: true }, event, { is: 'showing' });
 }
 
 function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
@@ -548,9 +593,8 @@ function add(run: Run, event: Event, reply: Reply, shown: Shown[] = []): Run {
   return { ...run, log: [...run.log, { event, reply, shown }] };
 }
 
-/** Puts facts in the notes, tied to the log entry that was just added. */
-function note(run: Run, facts: string[]): Run {
-  const entry = run.log.length - 1;
+/** Puts facts in the notes, tied to the log entry they came from: the last one, unless it says. */
+function note(run: Run, facts: string[], entry = run.log.length - 1): Run {
   return { ...run, notes: [...run.notes, ...facts.map((id) => ({ fact: id, entry }))] };
 }
 
@@ -568,7 +612,8 @@ export function known(run: Run): string[] {
 function current(run: Run): string[] {
   const told = run.notes.filter(({ entry }) => entry === fromCaller);
   const seen = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
-  return [...told.map(({ fact: id }) => id), ...seen.flatMap(({ facts }) => facts)];
+  const read = seen.flatMap(({ facts }) => facts).filter((id) => known(run).includes(id));
+  return [...told.map(({ fact: id }) => id), ...read];
 }
 
 function unknown(run: Run, facts: string[]): string[] {
@@ -730,7 +775,7 @@ function unlogged({ machines = {}, ...rest }: World) {
 
 /** True when any help was used, which turns “Done alone” into “Done with help”. */
 export function helped(run: Run): boolean {
-  return run.log.some(({ reply }) => reply.is === 'hinted' || reply.is === 'showing');
+  return run.log.some(({ reply }) => ['hinted', 'pointed', 'showing'].includes(reply.is));
 }
 
 export interface Time {

@@ -1,19 +1,22 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { fact } from '../../engine/learn';
+import { readings } from '../../engine/read';
 import { type Entry, idle } from '../../engine/run';
 import { complete } from '../../world/complete';
 import parts from '../parts/parts.module.css';
 import { Command } from './Command';
 import styles from './Console.module.css';
 import { usePlaying } from './context';
+import { highlights } from './Findings';
 import { Printed } from './Printed';
+import { isPointed } from './Reading';
 import proved from './ticket.module.css';
 
 type Typed = { entry: Entry; at: number; on: string; command: string };
 
-/** The console of the On your own round: one computer at a time, with everything typed on it. */
+/** The console: one computer at a time, with everything typed on it. */
 export function Console() {
-  const { ticket, run, send, on, moveTo, line, setLine } = usePlaying();
+  const { ticket, run, send, on, moveTo, line, setLine, wide, toReading } = usePlaying();
   const [from, setFrom] = useState(0); // `cls` hides everything before this
   const [back, setBack] = useState(0); // how far back in the history
   const tab = useRef<{ options: string[]; at: number } | null>(null);
@@ -29,6 +32,7 @@ export function Console() {
   const here = typed.filter((each) => each.on === on && each.at >= from);
   const last = typed.at(-1);
   const newest = last && last.at === run.log.length - 1 && last.on === on ? last.entry : null;
+  const asks = !!newest && !!last && readings(ticket, run, last.at).length > 0;
   const changed = run.fixes.at(-1);
   const nothing = !!changed && changed.entry === last?.at && idle(run, changed);
   const machines = Object.entries(run.world.machines ?? {}).filter(([, each]) => !each.appliance);
@@ -104,6 +108,11 @@ export function Console() {
                 <Printed
                   text={text(entry)}
                   help={/^\s*(help|man|get-help|get-command|gcm)\b/i.test(command)}
+                  marks={
+                    isPointed(run.log, at)
+                      ? entry.shown.flatMap((shown) => highlights(ticket, shown))
+                      : []
+                  }
                 />
               </pre>
               {entry.reply.is === 'held' && (
@@ -144,6 +153,14 @@ export function Console() {
         </form>
       </div>
       <div className={proved.proved} role="status">
+        {asks && wide && (
+          <p>
+            <button type="button" className={parts.quietButton} onClick={toReading}>
+              What does that tell you?
+            </button>{' '}
+            Answer beside the console.
+          </p>
+        )}
         {newest && 'fresh' in newest.reply && newest.reply.fresh.length > 0 && (
           <p>
             <b>In your notes now:</b>{' '}

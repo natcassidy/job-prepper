@@ -1,4 +1,5 @@
 import type { Action, Ticket } from '../../engine/contract';
+import type { Run } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { usePlaying } from './context';
 import styles from './ticket.module.css';
@@ -35,48 +36,69 @@ export function Places() {
   const { ticket, run, send, on } = usePlaying();
   const { onAny, onOne, documents } = places(ticket);
   const machine = run.world.machines?.[on];
-  const open = (at: string, label: string) => (
+  const open = (at: string) => (
     <button
       key={at}
       type="button"
       className={parts.button}
       onClick={() => send({ do: 'act', action: { do: 'look', at }, typed: true }, 'output')}
     >
-      {label}
+      {name(run, at) ?? at}
     </button>
   );
-  const labels: Record<string, (site: string) => string | undefined> = {
-    browser: (site) => (site === 'any-other-site' ? 'A different site' : `https://${site}`),
-    link: (link) => `${run.world.links?.[link]?.label}’s link`,
-    'sign-in': (site) => `Sign in to https://${site}`,
-    'hand in': (course) => machine?.user && `Hand in a file for ${course}`,
-    // Only on a computer that people sit down at, in a ticket about signing in to one.
-    'sign in as': (who) => machine?.remembers && `See ${called(who)} try to sign in`,
-    certificate: (site) =>
-      run.world.links?.[site]
-        ? 'The certificate the site shows'
-        : machine?.vpn && `The certificate that ${site} shows`,
-  };
 
   return (
     <fieldset className={styles.group}>
       <legend>Or open something ({machine?.label})</legend>
       <div className={parts.row}>
-        {onAny('browser').map((site) =>
-          open(`${on}/browser/${site}`, labels.browser?.(site) ?? ''),
-        )}
-        {machine?.vpn && open(`${on}/vpn`, 'VPN settings, and try to connect')}
+        {onAny('browser').map((site) => open(`${on}/browser/${site}`))}
+        {machine?.vpn && open(`${on}/vpn`)}
         {['link', 'certificate', 'sign-in', 'hand in', 'sign in as'].flatMap((kind) =>
           onAny(kind).flatMap((site) => {
-            const label = labels[kind]?.(site);
-            return label ? [open(`${on}/${kind}/${site}`, label)] : [];
+            const at = `${on}/${kind}/${site}`;
+            return name(run, at) ? [open(at)] : [];
           }),
         )}
-        {onOne(on).map((window) => open(`${on}/${window}`, windows[window] ?? window))}
-        {documents.map((id) => open(id, run.world.documents?.[id]?.title ?? id))}
+        {onOne(on).map((window) => open(`${on}/${window}`))}
+        {documents.map((id) => open(id))}
       </div>
     </fieldset>
   );
+}
+
+/** What a place is called on its button. Nothing, when this computer doesn't have it. */
+function name({ world }: Run, at: string): string | undefined {
+  const document = world.documents?.[at];
+  if (document) return document.title;
+  const [on = '', kind = '', what = ''] = at.split('/');
+  const machine = world.machines?.[on];
+  switch (kind) {
+    case 'browser':
+      return what === 'any-other-site' ? 'A different site' : `https://${what}`;
+    case 'link':
+      return `${world.links?.[what]?.label}’s link`;
+    case 'sign-in':
+      return `Sign in to https://${what}`;
+    case 'hand in':
+      return machine?.user && `Hand in a file for ${what}`;
+    case 'sign in as':
+      // Only on a computer that people sit down at, in a ticket about signing in to one.
+      return machine?.remembers && `See ${called(what)} try to sign in`;
+    case 'certificate':
+      if (world.links?.[what]) return 'The certificate the site shows';
+      return machine?.vpn && `The certificate that ${what} shows`;
+    case 'vpn':
+      return 'VPN settings, and try to connect';
+    default:
+      return windows[kind];
+  }
+}
+
+/** The same with the computer it's on, for the middle of a sentence. */
+export function placeName(run: Run, at: string): string {
+  const machine = run.world.machines?.[at.split('/')[0] ?? ''];
+  const label = name(run, at) ?? at;
+  return machine ? `“${label}” on ${machine.label}` : `“${label}”`;
 }
 
 /** People sign in with their first name: 'dana' is Dana. */

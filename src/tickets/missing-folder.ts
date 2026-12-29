@@ -262,6 +262,7 @@ export const ticket: Ticket = {
       id: 'share-opens',
       note: 'The shared drive opens, with the other courses on it',
       means: 'So the file server is up, and Priya’s laptop gets to it. It’s about this one folder.',
+      unlike: ['The shared drive doesn’t open', 'The shared drive opens, and it’s empty'],
       when: [{ topic: 'share.opened', on: 'caller', ok: true }],
       shows: { step: 'share', state: 'working' },
     },
@@ -311,6 +312,7 @@ export const ticket: Ticket = {
       note: 'It isn’t in Priya’s Recycle Bin',
       means:
         'That says nothing either way. What’s deleted from a network folder doesn’t normally go to anyone’s Recycle Bin.',
+      unlike: ['The folder is in Priya’s Recycle Bin'],
       when: [{ topic: 'bin.read', on: 'caller', there: false }],
     },
     {
@@ -424,6 +426,7 @@ export const ticket: Ticket = {
       id: 'may-open',
       note: 'Instructors may use everything under Courses',
       means: 'Priya and Dana are instructors, so nothing is being kept from them there.',
+      unlike: ['Instructors may only see their own courses'],
       highlight: 'Modify',
       when: [{ topic: 'permission.read', on: 'files01', ok: true }],
       shows: { step: 'open', state: 'working' },

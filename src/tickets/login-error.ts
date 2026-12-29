@@ -222,6 +222,10 @@ export const ticket: Ticket = {
       id: 'name-right',
       note: `The web server finds the database at ${DB}`,
       means: 'That’s the database server’s address, so the name is fine.',
+      unlike: [
+        'The web server can’t find the database’s name',
+        'The database’s name leads to the web server',
+      ],
       highlight: DB,
       when: [{ topic: 'dns.answer', on: 'lms01', name: DB_NAME, address: DB }],
       shows: { step: 'dns', state: 'working' },
@@ -230,6 +234,7 @@ export const ticket: Ticket = {
       id: 'listed',
       note: 'The database should be on db01, port 1433',
       means: 'That’s what the site is set up to use.',
+      unlike: ['The database should be on lms01, port 443'],
       highlight: 'port 1433',
       when: [{ topic: 'document.read', id: 'server list' }],
     },
@@ -238,6 +243,10 @@ export const ticket: Ticket = {
       note: 'The database server replies to the web server',
       means:
         'It’s on, and the network between them works. Whether the database on it answers is a separate question.',
+      unlike: [
+        'The database server is switched off',
+        'The database is working, because its server replies',
+      ],
       highlight: ['Reply from 10.20.4.40', 'PingSucceeded          : True'],
       when: [{ topic: 'ping', on: 'lms01', ip: DB, ok: true }],
       shows: { step: 'network', state: 'working' },
