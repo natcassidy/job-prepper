@@ -2,7 +2,7 @@
 
 A browser app for learning IT troubleshooting by working realistic tickets. It's for software developers who want to get good at Windows infrastructure and classroom AV support.
 
-The core idea: every ticket is a chain of steps that all have to work, and one of them is broken. The learner finds the broken step, proves it, fixes it and writes it up. The same screen handles a dead website and a blank projector.
+The core idea: every ticket is a chain of steps that all have to work, and one of them is broken. The learner finds the broken step, proves it, fixes it and writes it up. The same screen handles a dead website and a blank projector. Beside the tickets there's a network to work on directly: devices to open, tables to read, commands to type and cables to move.
 
 ## Starting a session
 
@@ -37,7 +37,7 @@ When something is unclear, pick the option that's easiest to undo, note it and k
 ### Fixed
 
 1. The chain is the interface. The learner always sees which steps work, which one is broken and what's still unknown.
-2. A run has four stages: Ask, Check, Fix, Write up. Each ticket has three rounds: Guided, With hints, On your own. Each round uses a different cause.
+2. A run has four stages: The call, Check, Fix, Write up. What the caller knows is given at the start, so nobody practises picking questions. Each ticket has three rounds: Guided, With hints, On your own. Each round uses a different cause.
 3. Fixes unlock only after the learner names the cause and points to evidence. A ticket closes only after they re-run the check that failed.
 4. No points, streaks, badges or leaderboards. The only measure is whether they solved it alone.
 5. Technical content is checked against primary sources before a ticket counts as done. Wrong output is worse than no ticket.
@@ -48,7 +48,7 @@ When something is unclear, pick the option that's easiest to undo, note it and k
 
 ## Working rules
 
-- **Keep answers out of sight.** The owner plays these tickets too. Never reveal a cause in commit messages, branch names, pull requests, `docs/progress.md` or anything you say to the owner. Spoilers live only in `docs/tickets/`, `src/tickets/` and tests that play a ticket.
+- **Keep answers out of sight.** The owner plays these tickets too. Never reveal a cause in commit messages, branch names, pull requests, `docs/progress.md` or anything you say to the owner. Spoilers live only in `docs/tickets/`, `src/tickets/`, `src/network/` and tests that play a ticket or a call.
 - **`npm run check` is green before you hand off.** Don't skip, delete or loosen a test to get there. If a test is wrong, fix it and say so in the decision log.
 - **Look at what you built.** For anything visible, take screenshots at 1280 and 390 wide, in light and dark, and look at them before you call it done.
 - **Don't grade your own work.** Use the `fact-checker` agent on ticket content and the `playtester` agent on anything playable.

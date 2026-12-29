@@ -538,3 +538,30 @@ Session 13. The playtester worked two shifts to the end without hints and could 
 - With the keyboard, another call is 10 to 12 presses of Tab away from the console, and `Your other calls` is a region a screen reader can jump to.
 - Two calls that both finish in time say nothing about which was better. There may be nothing to say.
 **Open for the owner:** the weights in `pull` are our opinion of whose problem comes first at a training centre. Someone who works there may see it differently.
+
+## D65. A network to work on directly
+Asked for by the owner, outside the session plan: “more hands-on, more like actual networky type stuff”, with devices to click on and what you'd pull up on a computer.
+**Decided:**
+- A screen of its own, beside the tickets. A plan of eight devices, and each opens into its front or back, its tables and its settings. The computers have a command line.
+- One simulated network behind everything. A ticket only answers the checks its author thought of. Here the learner can do anything, so lights, tables, commands and the browser are all worked out from the same cables, ports, addresses, routes and rules.
+- “Look around” has nothing wrong. Seven calls have one fault each, and nothing on the screen points at it. Three hints, and the third gives it away. The list of what to try is the same for every call.
+- Changes aren't held back until the cause is named, and there's no write-up. That's different from Fixed 3, which is about tickets. A call still ends only when what failed works again, and for everyone.
+- The switch, router and firewall have pages with plain tables, and not one maker's command line. The words are the ones all makers use: next hop, trunk, prefix length, deny.
+- Tables use the real terms, with a sentence above that says what the table is for. Plain words come first in tickets. Here the point is to recognise the thing at work.
+- Its results are an optional part of the saved record, so the version stays at 2, as in D63. Done alone stays done alone.
+**Because:** the owner played the first Guided round and learned nothing from pressing what was highlighted.
+**Instead of:** more tickets, or a picture on top of the ones there are. Neither would let them do something nobody planned for.
+**Left out:** a half-finished call is lost when the tab is closed. Wi-Fi, IPv6, and a second switch.
+**To undo:** easy. `src/network/`, `src/ui/network/` and one link each in the header and on Today.
+
+## D66. The caller's answers come first
+Asked for by the owner: “I don't care about figuring out the best question to ask a user. I need to learn the technical skills.” This changes Fixed 2, by their word.
+**Decided:**
+- The first stage is called The call. It shows the caller's words and everything they know, and there's nothing to pick. What matters is in the notes before the first check.
+- Answers with nothing in them are left out.
+- No cause can be proven with what the caller says alone. The walkthrough check fails if one can.
+- A round that was left unfinished gets the caller's notes too. Its questions keep their place in its log, so nothing else in it moves.
+- In a shift, the list of calls says who can't work from the start. Choosing the order is still the learner's.
+**Because:** most of the twelve tickets opened with two or three questions, and the app said which. That was the part that felt like clicking.
+**Changed in tests:** the ones that pressed a question press a check. Three that counted notes now count from what the caller said.
+**To undo:** some work. The questions are still in each ticket, without the reasons for asking them.

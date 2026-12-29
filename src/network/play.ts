@@ -108,10 +108,12 @@ export function nextAfter(call: string, done: (id: string) => boolean) {
   return [...calls.slice(at + 1), ...calls.slice(0, at)].find(({ id }) => !done(id));
 }
 
-export function act(play: Play, action: Do): Play {
-  if (action.do === 'hint') return { ...play, hints: Math.min(3, play.hints + 1) };
-  if (action.do === 'clear') return { ...play, typed: { ...play.typed, [action.on]: [] } };
-  const net = structuredClone(play.net);
+export function act(before: Play, action: Do): Play {
+  if (action.do === 'hint') return { ...before, hints: Math.min(3, before.hints + 1) };
+  if (action.do === 'clear') return { ...before, typed: { ...before.typed, [action.on]: [] } };
+  const net = structuredClone(before.net);
+  // What was said about the last change has been read once something is tested.
+  const { says: _, ...play } = before;
   switch (action.do) {
     case 'type': {
       const { on, line } = action;

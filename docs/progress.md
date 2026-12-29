@@ -2,7 +2,7 @@
 
 Loaded at the start of every session. Current state only, under 80 lines. **No answers in this file:** the owner reads it and plays the tickets.
 
-**Now:** all twelve tickets can be played in all three rounds, and three at once in a mixed shift. Today says what to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
+**Now:** all twelve tickets can be played in all three rounds, and three at once in a mixed shift. There's also a network to open up and work on by hand, with seven faults. Today says what to do next, and the Notebook keeps what's been learned. Hosting is ready and switched off.
 **Next:** nothing is planned. Every brief is built. What comes next is up to the owner: see the questions at the end.
 
 | # | Session | Status | What the owner can do afterwards |
@@ -20,6 +20,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 11 | Broke overnight | Done, 2026-12-26, [PR 11](https://github.com/natcassidy/job-prepper/pull/11) | Play three more tickets |
 | 12 | Sound | Done, 2026-12-26, [PR 12](https://github.com/natcassidy/job-prepper/pull/12) | Play two more tickets, making twelve |
 | 13 | The mixed shift | Done, 2026-12-26, [PR 13](https://github.com/natcassidy/job-prepper/pull/13) | **Work three tickets at once** |
+| – | Hands on, asked for by the owner | Built, 2026-12-29, on `claude/blissful-thompson-dwnf19`, not merged | **Open the devices on a network and find seven faults** |
 
 Status is Not started, In progress or Done, with the date and pull request.
 
@@ -29,6 +30,8 @@ Briefs are in `docs/sessions/`. To plan more, add one there and a line here. `/n
 
 - `/new-ticket` writes a ticket from its brief, and `docs/tickets/README.md` says when one is good enough. The models are `src/tickets/login-error.ts` for a server ticket, `blank-projector.ts` for a classroom one, and `account-keeps-locking.ts` for one whose steps are places to look and not a sequence (D54).
 - The ticket screen is `src/ui/ticket/`. One file per stage, and `guide.ts` turns the engine's next move into words. Hints come from `src/engine/moves.ts`, and the review from `src/engine/review.ts`.
+- The Network screen is `src/network/` (the simulation, pure) and `src/ui/network/`. It isn't a ticket: no rounds, no evidence, no write-up (D65). A new fault is one more change to the healthy network in `faults.ts`, plus its title in `calls.ts` and its solutions in the test.
+- Tickets start with the caller's answers in the notes (D66). There's no asking any more.
 - What Today offers is decided in `src/progress/schedule.ts`, and what the Notebook shows in `notebook.ts` beside it. Both are pure functions of the finished runs and the date.
 - A ticket needs `again`, the caller's words for a review, `skills` from the list in `src/engine/skills.ts`, and `shift`. Each cause needs `stuck`. A mixed shift uses both (D62).
 - A shift is `src/engine/shift.ts`, `src/progress/draw.ts` and `src/ui/shift/`. The Ticket screen doesn't know whether its run is in one: see `src/ui/ticket/place.ts`.
@@ -44,6 +47,7 @@ Briefs are in `docs/sessions/`. To plan more, add one there and a line here. `/n
 ## Questions for the owner
 
 - **Any time:** could someone run the nine labs on a real Windows Server? Until then each one says that nobody has.
+- **Now:** should tickets work the way the Network screen does, with nothing highlighted from the first round on? The Guided round is still there as it was.
 - **Now:** please use it for a few days, and write anything that bothers you in `docs/feedback.md`, however roughly.
 - **Now:** should the app be hosted, so it opens on any device? It would be public, like this repo. It takes one setting: see Hosting in `docs/architecture.md`.
 - **Any time:** does the app want its own name? Session 1 suggests Patchbay, not yet checked against other products.

@@ -12,4 +12,6 @@ _Nothing yet._
 
 ## Done
 
-_Nothing yet._
+- **Guided doesn't teach anything.** “I'm not actually doing anything technical other than just clicking the answer that's highlighted.” (First ticket, Guided.) Answered with the Network screen, where nothing is highlighted: D65. The Guided round itself is as it was.
+- **More hands-on.** “Actual networky type stuff”: devices to click on, and then what you'd pull up on a computer, like route tables, or the physical device. The Network screen: D65.
+- **No practice in asking questions.** “I don't care about figuring out the best question to ask a user. I need to learn the technical skills.” Every ticket now starts with what the caller knows: D66.

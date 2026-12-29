@@ -21,13 +21,13 @@ This is how good troubleshooters think, and it solves the biggest interface prob
 
 A run is one ticket, about 20 minutes.
 
-### Ask
+### The call
 
-The caller's opening words are vague, as real ones are. The learner picks from three to five questions. Answers go into the notes when they matter.
+What the caller said, all at once: their opening words, then their answers to a few questions that have been asked already. What matters is in the notes from the start. There's nothing to pick, so the first thing the learner does is a check.
 
-The most useful question is almost always "Is it only you?" One person points to their computer or account. One room points to what that room shares. Everyone points to a server or something else shared. Teach this in every ticket.
+The learner used to choose the questions. The owner wants to practise the technical side, not interviewing: see D66.
 
-Nothing here is scored, and the learner can move on or come back at any time.
+Who's affected is still the most useful thing to know. One person points to their computer or account. One room points to what that room shares. Everyone points to a server or something else shared. Every ticket says it.
 
 ### Check
 
@@ -64,6 +64,18 @@ Each round hides a different cause behind the same opening, so an answer can't b
 **Hints** have three levels: a nudge ("You haven't tested the name yet"), a narrower one ("Compare what this PC gets with what the DNS server says"), then the exact check. They come from the cause's `path`, so most need no extra writing.
 
 **Why this order:** beginners learn fault-finding better when they see a solved example first, and keep more of it when help is removed gradually. Sources are in `docs/decisions.md`, D2.
+
+## The network
+
+A screen of its own, for the hands. A plan shows three computers, a switch, a router, a firewall and two servers. Each opens into what there is to see at work: the front or back of the box with its lights and cables, and the pages someone would pull up on their own screen, such as a route table, a list of ports or firewall rules. Every computer has a command line.
+
+- **Look around** has nothing wrong with it. It's for seeing what healthy looks like, and for breaking things.
+- **Seven calls** have one fault each, on the same network. The app never says where to look. There are three hints, and the third gives it away. A list of what to try, nearest first, is the same for every call.
+- **It really works.** Every table, light and command is worked out from the same network, and any change counts, including a bad one.
+- **The plan is the chain.** The cable is drawn live as far as the learner's own tests got. A change clears it.
+- **It's over** when the site opens again on the caller's computer and for everyone else. Then it says what was wrong, a short way to it, and how to stop it happening again.
+
+It has no rounds, no evidence to pick, no write-up and no place in the schedule. Those belong to tickets. See D65.
 
 ## Classroom tickets
 

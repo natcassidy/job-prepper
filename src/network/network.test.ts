@@ -229,8 +229,11 @@ describe('the calls', () => {
     expect(opens(start.net, 'dana', site), 'the staff room works').toBe(true);
     expect(fault.hints).toHaveLength(3);
     for (const steps of solutions[id] ?? []) {
-      const fixed = run(start, ...steps);
-      expect(fixed.says?.ok).toBe(true);
+      const fixed = steps.reduce((play, step) => {
+        const next = act(play, step);
+        expect(next.says?.ok, next.says?.text).not.toBe(false);
+        return next;
+      }, start);
       expect(fixed.closed, 'only once the site has been opened').toBeUndefined();
       expect(run(fixed, browse).closed, JSON.stringify(steps)).toBe(true);
     }
