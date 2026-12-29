@@ -16,15 +16,19 @@ export function Aside() {
     <ul className={styles.notes}>
       {notes.map(({ fact: id, entry }) => (
         <li key={id}>
-          <button
-            type="button"
-            className={`${parts.quietButton} ${styles.note}`}
-            data-new={entry === newest && entry !== fromCaller}
-            title="See where this came from"
-            onClick={() => look(entry)}
-          >
-            {fact(ticket, id).note}
-          </button>
+          {run.stage === 'ask' && entry === fromCaller ? (
+            fact(ticket, id).note // It came from the words beside it.
+          ) : (
+            <button
+              type="button"
+              className={`${parts.quietButton} ${styles.note}`}
+              data-new={entry === newest && entry !== fromCaller}
+              title="See where this came from"
+              onClick={() => look(entry)}
+            >
+              {fact(ticket, id).note}
+            </button>
+          )}
         </li>
       ))}
     </ul>

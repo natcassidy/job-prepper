@@ -19,19 +19,19 @@ test('the database, Guided: the same test from both ends', async ({ page }) => {
   const look = looking(page, 'guided');
 
   await look('call');
-  await press('Go to “Find the database”');
+  await press(/^Find the database/);
   await press('Look up the database’s name');
   await press('Working');
-  await press('Go to “Reach the server”');
+  await press(/^Reach the server/);
   await press('See if the database server replies');
   await press('Working');
-  await press('Go to “Get through”');
+  await press(/^Get through/);
   await press('Test the port from the web server');
-  await press('Go to “Find someone listening”');
+  await press(/^Find someone listening/);
   await press('Run the same test on the database server itself');
   await look('both-ends');
   await press('Working');
-  await press('Go to “Get through”');
+  await press(/^Get through/);
   await press('Read the database server’s firewall rules');
   await look('rules');
   await press('Broken');
@@ -39,6 +39,7 @@ test('the database, Guided: the same test from both ends', async ({ page }) => {
   await page.getByLabel('A firewall is stopping the web server from getting').check();
   await page.getByLabel('The same test passes on one server and fails from the other').check();
   await press('Name the cause');
+  await press(/^Let the web server through/);
   await press(/^Do it: Let the web server through/);
   await look('fix');
   await press('Sign in on Marcus’s laptop');

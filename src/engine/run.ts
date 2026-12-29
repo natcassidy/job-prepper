@@ -27,7 +27,7 @@ export interface Run {
   round: Round;
   again?: true; // every round has been done, so the caller's first words fit any of the causes
   stage: Stage;
-  step: string; // the open step in the chain
+  step: string; // the open step in the chain, or '' before one is chosen
   world: World;
   log: Entry[]; // everything the learner did, in order, and what came back
   notes: Note[];
@@ -93,8 +93,8 @@ export type Reply =
   | { is: 'shown'; fresh: string[] }
   | { is: 'held' } // typed something that changes things before naming the cause
   | { is: 'marked'; backed: boolean }
-  // a check to try, a note that disagrees, or one that shows it failing because of another step
-  | { is: 'no-evidence'; try?: string; against?: string; result?: string }
+  // a note that disagrees, or one that shows it failing because of another step
+  | { is: 'no-evidence'; against?: string; result?: string }
   | { is: 'no-proof' }
   | { is: 'thin'; doubt: string; try?: string } // what's still in doubt, and a check to try
   | { is: 'wrong'; says: string; facts: string[]; try?: string } // the notes that rule it out, or a check that would
@@ -139,7 +139,8 @@ export function start(ticket: Ticket, cause: string, round: Round, again = false
     round,
     ...(again && { again }),
     stage: 'ask',
-    step: ticket.steps[0]?.id ?? '',
+    // Where to look first is the learner's to choose. On your own, the console is there from the start.
+    step: (round === 'solo' && ticket.steps[0]?.id) || '',
     world: broken(ticket, causeOf(ticket, cause)),
     log: [],
     notes: notes.map((id) => ({ fact: id, entry: fromCaller })),
@@ -207,7 +208,7 @@ function turn(ticket: Ticket, run: Run, event: Event): Run {
       });
     }
     case 'show':
-      return isGuided(run) ? run : add({ ...run, showing: true }, event, { is: 'showing' });
+      return run.showing ? run : add({ ...run, showing: true }, event, { is: 'showing' });
     case 'close':
       return close(ticket, run, event);
     default:
@@ -222,7 +223,7 @@ export function fits(ticket: Ticket, run: Run): boolean {
   return (
     !!cause &&
     holds(ticket, run.world) &&
-    has(ticket.steps, run.step) &&
+    (run.step === '' || has(ticket.steps, run.step)) &&
     Object.keys(run.marks).every((step) => has(ticket.steps, step)) &&
     run.notes.every((note) => has(ticket.facts, note.fact)) &&
     heard(ticket, run.cause).every(({ facts }) => facts.every((id) => known(run).includes(id))) &&
@@ -309,15 +310,11 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
     .map((id) => fact(ticket, id))
     .filter((each) => each.shows?.step === step.id);
   const backed = says.some((each) => each.shows?.state === event.as);
-  if (!backed && (run.round !== 'solo' || isGuided(run))) {
+  if (!backed && (run.round !== 'solo' || run.showing)) {
     const result = event.as === 'broken' && failing(ticket, run, step.id);
     if (result) return add(run, event, { is: 'no-evidence', result });
     const against = says[0]?.id;
-    const settles = settling(ticket, run, step.checks);
-    return add(run, event, {
-      is: 'no-evidence',
-      ...(against ? { against } : settles && { try: settles }),
-    });
+    return add(run, event, { is: 'no-evidence', ...(against && { against }) });
   }
   const marks = { ...run.marks, [step.id]: event.as };
   return add({ ...run, marks }, event, { is: 'marked', backed });
@@ -326,15 +323,6 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
 /** A note that shows a step failing, though another one is what's broken. */
 export function failing(ticket: Ticket, run: Run, step: string): string | undefined {
   return known(run).find((id) => fact(ticket, id).fails === step);
-}
-
-/** A check that would settle one of these steps, if it hasn't been run yet. */
-function settling(ticket: Ticket, run: Run, checks: Check[]): string | undefined {
-  const start = broken(ticket, causeOf(ticket, run.cause));
-  return checks.find((check) => {
-    const facts = teach(ticket, perform(start, check.action).observed, known(run));
-    return facts.some((id) => !known(run).includes(id) && fact(ticket, id).shows);
-  })?.id;
 }
 
 /** A check that shows one particular fact. */
@@ -743,11 +731,6 @@ function unlogged({ machines = {}, ...rest }: World) {
 /** True when any help was used, which turns “Done alone” into “Done with help”. */
 export function helped(run: Run): boolean {
   return run.log.some(({ reply }) => reply.is === 'hinted' || reply.is === 'showing');
-}
-
-/** True when the app points at each move: the Guided round, or after “Show me”. */
-export function isGuided(run: Run): boolean {
-  return run.round === 'guided' || !!run.showing;
 }
 
 export interface Time {

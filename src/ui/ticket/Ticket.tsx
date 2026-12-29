@@ -8,7 +8,6 @@ import {
   type Event,
   fits,
   fromCaller,
-  isGuided,
   known,
   proven,
   type Run,
@@ -118,7 +117,8 @@ export function Playthrough(props: {
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const focused = useRef<string | undefined>(undefined);
-  const next = isGuided(run) ? nextMove(ticket, run) : null;
+  const next = run.showing ? nextMove(ticket, run) : null;
+  const explains = run.round === 'guided' || !!next;
   const typing = run.round === 'solo' && !next;
   const on = run.on ?? lastOn(run);
   // Opening another step puts down whatever was in hand.
@@ -176,6 +176,7 @@ export function Playthrough(props: {
     run,
     send,
     next,
+    explains,
     typing,
     on,
     moveTo,
@@ -201,7 +202,7 @@ export function Playthrough(props: {
     </section>
   );
   const checking = run.stage === 'check';
-  const inside = narrow && checking;
+  const inside = narrow && checking && run.step !== '';
   const live = proven(ticket, run);
 
   const chain = (

@@ -30,9 +30,9 @@ test('the classroom PC, Guided: the screen says what’s refusing', async ({ pag
   const look = looking(page, 'pc-guided');
 
   await look('call');
-  await press('Go to “Know who Dana is”');
+  await press(/^Know who Dana is/);
   await press('Working');
-  await press('Go to “Reach the network”');
+  await press(/^Reach the network/);
   await press('Look at the PC’s network cable');
   await look('cable');
   await press('Working');
@@ -50,6 +50,7 @@ test('the classroom PC, Guided: the screen says what’s refusing', async ({ pag
   await page.getByLabel('The PC and the domain don’t agree on the PC’s own').check();
   await press('Name the cause');
   await look('fixes');
+  await press(/^Repair the trust/);
   await press(/^Do it: Repair the trust/);
   for (const goal of pcGoals) await press(goal);
   await look('works');
@@ -154,13 +155,13 @@ test('the locked account, Guided: unlocking isn’t enough', async ({ page }) =>
   const look = looking(page, 'lock-guided');
 
   await look('call');
-  await press('Go to “Nobody else is trying”');
+  await press(/^Nobody else is trying/);
   await press('Read the domain controller’s Security log');
   // On a phone the log sits inside the chain, which draws a circle beside each of its own steps.
   const line = page.getByRole('listitem').filter({ hasText: /^2026-10-12/ });
   expect(await line.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
   await look('log');
-  await press('Go to “So does every other PC”');
+  await press(/^So does every other PC/);
   await press('See who’s signed in on the Room 12 PC');
   await look('sessions');
   await press('Broken');

@@ -144,7 +144,7 @@ function Wires() {
           <a href="#network">The network</a>
           <span className={parts.quiet}>
             Open the devices, read their tables, type on them and move the cables. {calls.length}{' '}
-            faults to find, and nobody tells you where to look.
+            faults to find.
           </span>
         </li>
       </ul>
@@ -204,9 +204,10 @@ function words(first: Offer, early: Stands | null, today: number) {
 }
 
 const after: Record<Round, string> = {
-  guided: 'Someone new is calling, about something new. The first round shows you the way through.',
+  guided:
+    'Someone new is calling, about something new. You decide what to check, and what you find is explained.',
   hints:
-    'This round has the same caller and a different fault. You decide what to check, and there are hints if you want them.',
+    'This round has the same caller and a different fault. This time nothing is explained unless you ask. There are hints if you want them.',
   solo: 'This round has the same caller and a different fault again. You type the checks yourself. Hints are still there.',
 };
 
@@ -223,12 +224,17 @@ function since({ due }: Stands, today: number): string {
 
 function named({ round, again }: NextRun): string {
   if (again) return 'A review';
-  return { guided: 'Guided', hints: 'Round 2, with hints', solo: 'Round 3, on your own' }[round];
+  return {
+    guided: 'Round 1, explained',
+    hints: 'Round 2, with hints',
+    solo: 'Round 3, on your own',
+  }[round];
 }
 
 function about(ticket: TicketCard, round: Round): string {
-  if (round === 'guided') return 'Guided: every step is explained.';
-  if (round === 'hints') return 'With hints: you choose what to check.';
+  if (round === 'guided') return 'Round 1: you choose the checks, and every result is explained.';
+  if (round === 'hints')
+    return 'Round 2: you choose the checks, and nothing is explained unless you ask.';
   return ticket.group === 'classroom'
     ? 'On your own: you work with the room itself.'
     : 'On your own: you type the checks.';

@@ -9,11 +9,11 @@ import { usePlaying } from './context';
 import styles from './ticket.module.css';
 
 /**
- * “Ask why” about one result: the written answer, then a way to take the question to Claude. The
- * Guided round has said the answer already, right under the output, so only the question is left.
+ * “Ask why” about one result: the written answer, then a way to take the question to Claude. In the
+ * Guided round, what it means is right under the output already, so that isn't said again.
  */
 export function Why({ entry }: { entry: Entry }) {
-  const { ticket, next } = usePlaying();
+  const { ticket, next, explains } = usePlaying();
   const action = entry.shown[0]?.action;
   const check = ticket.steps
     .flatMap((step) => step.checks)
@@ -36,7 +36,7 @@ export function Why({ entry }: { entry: Entry }) {
           <b>Why run this?</b> <TermText>{check.why}</TermText>
         </p>
       )}
-      {facts.map((id) => (
+      {(explains ? [] : facts).map((id) => (
         <p key={id}>
           <b>{facts.length > 1 ? `${fact(ticket, id).note}.` : 'What does it mean?'}</b>{' '}
           <TermText>{fact(ticket, id).means}</TermText>

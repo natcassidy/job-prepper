@@ -26,14 +26,14 @@ describe('skills', () => {
 
   it('take the lowest status of the tickets that have been started', () => {
     expect(statusOf('DNS', [])).toBe('Not started');
-    expect(statusOf('DNS', [guided])).toBe('Done with help');
+    expect(statusOf('DNS', [guided])).toBe('Under way');
     const alone = [guided, done('public-dns', 'solo')];
     expect(statusOf('DNS', alone)).toBe('Done alone');
     // Another ticket for the same skill, only just started, brings it back down.
     const more = [ticket, { ...ticket, id: 'more' }];
     const both = [...alone, done('old-record', 'guided', { ticket: 'more' })];
     expect(skillLines(more, alone)[0]?.status).toBe('Done alone');
-    expect(skillLines(more, both)[0]?.status).toBe('Done with help');
+    expect(skillLines(more, both)[0]?.status).toBe('Under way');
   });
 
   it('name only the tickets the learner has done', () => {

@@ -104,13 +104,13 @@ export const ticket: Ticket = {
       checks: [
         {
           id: 'new-address',
-          label: 'Try the new address',
+          label: `Try ${NEW}`,
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${NEW} -Port 443` },
           why: 'Using the address skips DNS. If this succeeds, the way to the new server is open.',
         },
         {
           id: 'old-address',
-          label: 'Try the old address',
+          label: `Try ${OLD}`,
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${OLD} -Port 443` },
           hint: 'What happens to anyone who’s sent to the old address?',
           why: 'This tells you what happens to anyone who is still sent there.',
@@ -236,7 +236,7 @@ export const ticket: Ticket = {
       id: 'answer-old',
       note: `On this PC the name points to ${OLD}`,
       means:
-        'That’s where the browser is going. Now find out whether it’s the right place. A saved answer is kept for the number of seconds under TTL.',
+        'That’s where the browser is going. Is it the right place? A saved answer is kept for the number of seconds under TTL.',
       highlight: OLD,
       when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: OLD }],
     },
@@ -266,7 +266,7 @@ export const ticket: Ticket = {
     {
       id: 'sent-to-old',
       note: 'This PC is being sent to the old server',
-      means: 'The name works, but its answer is out of date. This is the broken step.',
+      means: 'The name works, but its answer is out of date.',
       from: ['answer-old', 'moved'],
       shows: { step: 'dns', state: 'broken' },
     },

@@ -295,7 +295,7 @@ export const ticket: Ticket = {
     {
       id: 'in-dead',
       note: `The PC’s cable goes into the socket marked ${DEAD}`,
-      means: 'Now find out where that socket leads.',
+      means: 'The socket is only one end. Where does the other one go?',
       highlight: DEAD,
       when: [{ topic: 'socket.read', on: 'room12', socket: DEAD }],
     },
@@ -432,7 +432,7 @@ export const ticket: Ticket = {
       id: 'exam-only',
       note: 'This PC lets only administrators and exam candidates sign in',
       means:
-        'No instructor is on that list, so every instructor is refused. Now find out where the list comes from, or it’ll be back.',
+        'No instructor is on that list, so every instructor is refused. Where does the list come from? If something puts it there, it’ll be back.',
       highlight: 'Exam candidates',
       when: [{ topic: 'rules.read', on: 'room12', everyone: false }],
       shows: { step: 'rules', state: 'broken' },

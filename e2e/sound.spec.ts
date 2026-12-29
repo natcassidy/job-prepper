@@ -21,7 +21,7 @@ test('the silent mic, Guided: what Marcus says clears half the chain', async ({ 
   const press = withMouse(page);
   const look = looking(page, 'mic-guided');
 
-  await press(/^Go to “/);
+  await press('Start checking');
   await look('chain');
   await press(/^The receiver hears it/);
   await press('Working');
@@ -37,6 +37,7 @@ test('the silent mic, Guided: what Marcus says clears half the chain', async ({ 
   await page.getByLabel('The call is listening to a different microphone').check();
   await page.getByLabel('The call is listening to a headset').check();
   await press('Name the cause');
+  await press(/^Set the call’s microphone to Room 12/);
   await press(/^Do it: Set the call’s microphone to Room 12/);
   await look('fixed');
   for (const goal of micGoals) await press(goal);
@@ -122,7 +123,7 @@ test('the echo, Guided: it isn’t at their end', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'echo-guided');
 
-  await press(/^Go to “/);
+  await press(/^The students’ computers are fine/);
   await press(/^Have the students stay muted unless they’re talking/);
   await expect(page.getByLabel('Class clock')).toContainText('The class can start');
   await look('hold');
@@ -139,6 +140,7 @@ test('the echo, Guided: it isn’t at their end', async ({ page }) => {
   await page.getByLabel('Another laptop in the room is playing the call').check();
   await page.getByLabel('Marcus’s laptop is in the call too, with its sound on').check();
   await press('Name the cause');
+  await press(/^Have every other laptop/);
   await press(/^Do it: Have every other laptop/);
   for (const goal of echoGoals) await press(goal);
   await press('Close the ticket');

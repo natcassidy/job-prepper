@@ -19,7 +19,7 @@ export interface Guide {
   go?: { label: string; stage: Stage; step?: string }; // when it's somewhere else on the screen
 }
 
-/** What the Guided round says about the next move. The control itself is highlighted in place. */
+/** What “Show me” says about the next move. The control itself is highlighted in place. */
 export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
   const { stage, step: open } = run;
   const name = ticket.caller.name;

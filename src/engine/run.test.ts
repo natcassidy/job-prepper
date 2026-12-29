@@ -103,9 +103,9 @@ describe('checks and notes', () => {
 });
 
 describe('marking a step', () => {
-  it('asks for evidence, and points at a check that would settle it', () => {
+  it('asks for evidence, and doesn’t say which check would give it', () => {
     const run = doing(guided, { do: 'mark', step: 'network', as: 'working' });
-    expect(reply(run)).toEqual({ is: 'no-evidence', try: 'other-site' });
+    expect(reply(run)).toEqual({ is: 'no-evidence' });
     expect(run.marks).toEqual({});
   });
 
@@ -311,6 +311,19 @@ describe('hints', () => {
     const lines = ['nslookup lms', 'Resolve-DnsName lms'].map((line) => type(line));
     const run = doing(start(ticket, 'outside-dns', 'solo'), ...lines);
     expect(next(ticket, run)).toEqual({ move: 'name' });
+  });
+
+  it('are the same in the first round, which has no path of its own to insist on', () => {
+    expect(next(ticket, found)).toEqual({ move: 'name' });
+    const run = doing(found, { do: 'hint' });
+    expect(helped(run)).toBe(true);
+  });
+
+  it('point at each move only after “Show me the rest”, and only once', () => {
+    expect(found.showing).toBeUndefined();
+    const run = doing(found, { do: 'show' });
+    expect(run.showing).toBe(true);
+    expect(doing(run, { do: 'show' })).toBe(run);
   });
 
   it('go one level further each time, and start again on a new move', () => {

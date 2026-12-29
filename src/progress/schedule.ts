@@ -29,7 +29,8 @@ export function dayOf(time: Date): number {
   return Date.UTC(time.getFullYear(), time.getMonth(), time.getDate()) / 86_400_000;
 }
 
-export type Status = 'Not started' | 'Done with help' | 'Done alone';
+/** Only a round on your own can be done alone or with help. Until there's one, a ticket is under way. */
+export type Status = 'Not started' | 'Under way' | 'Done with help' | 'Done alone';
 
 export interface NextRun {
   cause: string;
@@ -80,9 +81,11 @@ export function standing(ticket: TicketCard, runs: Finished[]): Standing {
     status:
       mine.length === 0
         ? 'Not started'
-        : lastSolo && !lastSolo.helped
-          ? 'Done alone'
-          : 'Done with help',
+        : !lastSolo
+          ? 'Under way'
+          : lastSolo.helped
+            ? 'Done with help'
+            : 'Done alone',
     due: dueAfter(mine, next.round),
   };
 }

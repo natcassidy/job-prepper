@@ -16,7 +16,7 @@ import {
   unwanted,
 } from './run';
 
-/** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
+/** The next thing to do on the way to a closed ticket. Hints lead up to it, and “Show me” points at it. */
 export type Next =
   | { move: 'check'; step: string; check: string }
   | { move: 'mark'; step: string; as: StepState }
@@ -34,9 +34,9 @@ export function next(ticket: Ticket, run: Run): Next {
 
 function beforeNaming(ticket: Ticket, run: Run): Next {
   const { path, provenBy } = causeOf(ticket, run.cause);
-  // Someone choosing their own checks may get there another way. Don't send them back for more.
+  // Learners choose their own checks, and may get there another way. Don't send them back for more.
   const found = amounts(ticket, known(run));
-  if (run.round !== 'guided' && provenBy.some((set) => set.every((id) => found.includes(id)))) {
+  if (provenBy.some((set) => set.every((id) => found.includes(id)))) {
     return { move: 'name' };
   }
   for (const move of path) {

@@ -155,10 +155,10 @@ WCAG 2.2 AA, checked by automated tests and by hand with a keyboard and a screen
 | First visit | One sentence on how it works, then Start. No tour |
 | Nothing due | Say so, and offer the next new ticket or a review early |
 | Closing a ticket | The cable goes live, the caller confirms, then straight to the write-up |
-| Giving up | "Show me" walks through the rest as a guided run. Counts as done with help |
+| Giving up | "Show me the rest" highlights each move from there on, and says why. Counts as done with help |
 | Unknown command | The real PowerShell error, then one line from us on what works here |
 | Saved data can't be read | Say so, keep the original, offer to export it. Never start fresh silently |
 
 ## Yours to design
 
-How the next move is highlighted in the Guided round, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.
+How “Show me the rest” highlights a move, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.

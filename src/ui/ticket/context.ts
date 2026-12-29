@@ -14,8 +14,10 @@ export interface Playing {
   cause: Cause;
   run: Run;
   send: (event: Event, focus?: Focus) => void;
-  /** The next move, in the Guided round or after “Show me”. Otherwise the learner decides. */
+  /** The next move, after “Show me”. Otherwise the learner decides. */
   next: Next | null;
+  /** In the Guided round and after “Show me”, every result says what it means. */
+  explains: boolean;
   /** On your own: there are no check buttons, only consoles or the room itself. */
   typing: boolean;
   /** The computer the console is on, by its key in the world. */

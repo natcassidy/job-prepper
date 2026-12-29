@@ -28,6 +28,7 @@ Planning.
 **Because:** in one study, beginners tracing electrical faults did better when they saw a solved example before a problem, but not when it came after ([van Gog, Kester and Paas, 2011](https://search.worldcat.org/oclc/5902249537)). In another, staff at a financial services company did best when help faded gradually, most of all on delayed tests ([Kissane and others, 2008](https://ro.uow.edu.au/era/622)). Both are single studies in other fields, so the owner's experience should outrank them.
 **Instead of:** starting with a challenge.
 **To undo:** Fixed. Ask the owner.
+**Since then:** the owner asked for the first round not to point at anything (D68). The order and the causes are the same.
 
 ## D3. Clicking and typing share one path
 Planning. Default.
@@ -145,6 +146,7 @@ Session 3. Your call in the brief.
 **Because:** one button that always does the next thing can be pressed without reading. Finding the control among the others is the practice.
 **Instead of:** pop-ups pointing at the screen, or a Next button.
 **To undo:** easy.
+**Since then:** only after “Show me the rest”. See D68.
 
 ## D20. A ticket that changes under an unfinished run
 Session 3.
@@ -580,3 +582,26 @@ A fact-check of everything it prints and explains, and a blind playtest of all s
 - `nslookup` waits four times after it names a silent server, in tickets too. All three real print-outs we found do.
 **Left as it is:** a wrong fix that happens to work still ends a call, and is named under “Still worth tidying up”. The routers show plain tables, for the reason in D65.
 **To undo:** easy, each by itself.
+
+## D68. The first round doesn't point either
+Asked for by the owner. They played the Guided round, where it was “just clicking the answer that's highlighted”, and it “tells me what to click next”. Asked whether the first round should stop: “Remove highlights.” This changes D2, by their word.
+**Decided:**
+- No “Next:” line, no highlighted control and no cable pointing the way, in any round. The learner picks the step, the check, the mark, the cause and the fix.
+- What's left of guiding is the explaining. In the Guided round, what a result means is right under it. In the other two you ask.
+- Hints are on every screen of the first round too. “Show me the rest” is the one way to be led, and it says so before you choose it.
+- The learner can name the cause as soon as their notes prove it, however they got there. The first round used to insist on its own path.
+- The review at the end says how many checks it took, as in the other rounds.
+- An explanation may teach how to think about a result. It may not say which step is broken: that's the learner's to mark. Two did.
+- Check opens with no step chosen, and asks where to start. On your own is as it was: the console is the workspace there.
+- A mark without evidence, a guess and thin proof are still questioned, in every round. The reply no longer names the check to run. It was a level 3 hint that nobody asked for.
+- “Go on to” the following step is gone. The chain is right there.
+- On screen the round is called “Round 1, explained”, since nothing guides any more. The docs and the saved id keep Guided.
+- A ticket is “Under way” until its first round on your own. It said “Done with help” after a first round without a single hint.
+**Because:** pressing what's highlighted takes no thought. The studies in D2 were about people reading a solved example, not clicking through one, and both came with the note that the owner's experience outranks them.
+**Instead of:** a fourth round, or a setting to turn the highlighting off.
+**Found by the playtest:** the last five above, and a message that was wrong: “The answer is in another step”, on the step that was broken. The playtester finished three first rounds without needing a hint.
+**Left as it is:** two findings that go together still make a note by themselves, and a few results say where a fault can't be. Both are the explaining that this round is for.
+**Kept:** the marked line in a check's output. It shows which part the explanation is about, once the check has been chosen and run.
+**Saved runs:** nothing changes in what's saved. A first round that was half done carries on, without the pointing.
+**Changed in tests:** the ones that followed the guide now click the steps and open the fixes themselves. A new one checks that nothing is highlighted until it's asked for.
+**To undo:** easy. `next` in `src/ui/ticket/Ticket.tsx`.

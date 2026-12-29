@@ -57,12 +57,12 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The learning site won’t open');
   await pause('call');
 
-  await press('Go to “Get online”');
+  await press(/^Get online/);
   await stage('Check');
   await press('Open a different site');
   await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
   await press('Working');
-  await press('Go to “Find the address”');
+  await press(/^Find the address/);
   await press('Look up the name');
   await pause('check');
   await press('Working');
@@ -70,8 +70,8 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press('Open the server list');
   await press('Ask the DNS server directly');
   await press('Broken');
-  await press('Go to “Get through”');
-  await press('Try the new address');
+  await press(/^Get through/);
+  await press('Try 10.20.4.32');
   await press('Working');
   await pause('chain');
 
@@ -91,12 +91,14 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await expect(page.getByRole('heading', { name: 'Put it right' })).toBeVisible();
   await pause('fix');
 
+  await press(/^Point the DNS record at the new server/);
   await press('Do it: Point the DNS record at the new server');
   await press('Close the ticket');
   await expect(page.getByText('Not yet.')).toBeVisible();
   await press('Open the site where it failed');
   await expect(page.getByText('so it still has the old answer saved')).toBeVisible();
   await pause('surprise');
+  await press(/^Clear this PC’s saved DNS answers/);
   await press('Do it: Clear this PC’s saved DNS answers');
   await press('Open the site where it failed');
   await press('Open the site on a second computer');
@@ -160,7 +162,7 @@ test('reloading at any stage comes back to the same place', async ({ page }) => 
 test('leaving and coming back carries on, and the address gives nothing away', async ({ page }) => {
   await page.goto('./#ticket/site-wont-open');
   await expect(page.getByText('Friday afternoon.')).toBeVisible();
-  await page.getByRole('button', { name: 'Go to “Get online”' }).click();
+  await page.getByRole('button', { name: /^Get online/ }).click();
   await page.getByRole('button', { name: 'Open a different site' }).click();
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'Carry on' }).click();

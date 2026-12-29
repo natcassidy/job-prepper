@@ -327,8 +327,7 @@ export const ticket: Ticket = {
     {
       id: 'wrong-input',
       note: 'The panel is on 2, and the laptop is in 1',
-      means:
-        'The laptop’s picture gets as far as the wall and stops there. This is the broken step.',
+      means: 'The laptop’s picture gets as far as the wall and stops there.',
       from: ['panel-on-2', 'plug-in-1'],
       shows: { step: 'pass', state: 'broken' },
     },

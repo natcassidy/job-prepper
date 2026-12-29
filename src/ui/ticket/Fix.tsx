@@ -4,7 +4,6 @@ import { fact } from '../../engine/learn';
 import {
   type Applied,
   causeOf,
-  checkOf,
   type Entry,
   goals,
   idle,
@@ -55,7 +54,7 @@ function Name() {
       <NameReply />
       <GuideLine />
       {run.notes.length === 0 ? (
-        <p>You need something in your notes first. Ask a question, or run a check.</p>
+        <p>You need something in your notes first. Run a check.</p>
       ) : (
         <form
           className={styles.form}
@@ -124,7 +123,7 @@ function NameReply() {
           <p>
             <b>Not this time.</b>{' '}
             {reply.try
-              ? `Your notes don’t say either way, so that was a guess. “${checkOf(ticket, reply.try).label}” would tell you.`
+              ? 'Your notes don’t say either way, so that was a guess. There’s a check you haven’t run that would tell you.'
               : reply.says}
           </p>
           {reply.facts.length > 0 && (
@@ -135,9 +134,7 @@ function NameReply() {
       {reply.is === 'thin' && (
         <p>
           <b>You may be right. What would prove it?</b> {reply.doubt}{' '}
-          {reply.try
-            ? `“${checkOf(ticket, reply.try).label}” would tell you.`
-            : 'One of your other notes answers that.'}
+          {reply.try ? 'You haven’t checked that yet.' : 'One of your other notes answers that.'}
         </p>
       )}
       {reply.is === 'no-proof' && (

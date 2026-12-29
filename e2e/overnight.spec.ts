@@ -29,7 +29,7 @@ test('the app, Guided: two servers that differ by one update', async ({ page }) 
   const press = withMouse(page);
   const look = looking(page, 'app-guided');
 
-  await press('Go to “The server is on”');
+  await press(/^The server is on/);
   await press('Open Attendance on Marcus’s laptop');
   await press('See if the live server replies');
   await press('Working');
@@ -54,9 +54,11 @@ test('the app, Guided: two servers that differ by one update', async ({ page }) 
   await press(/^Do it: Agree on a time/);
   await press(appGoals[0] ?? '');
   await expect(page.getByText('the app has crashed again')).toBeVisible();
+  await press(/^Take off KB5990117/);
   await press(/^Do it: Take off KB5990117/);
   await look('removed');
   await press(appGoals[2] ?? '');
+  await press(/^Agree on a time/);
   await press(/^Do it again: Agree on a time/);
   for (const goal of appGoals) await press(goal);
   await look('works');
@@ -143,7 +145,7 @@ test('the hand-in, Guided: what’s using the space', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'uploads-guided');
 
-  await press('Go to “The file reaches the server”');
+  await press(/^The file reaches the server/);
   await press('Read the site’s own log');
   await press('Working');
   await press(/^It isn’t too big for the site/);
@@ -163,6 +165,7 @@ test('the hand-in, Guided: what’s using the space', async ({ page }) => {
   await page.getByLabel('The drive has no room left').check();
   await page.getByLabel('The web server’s old logs take up').check();
   await press('Name the cause');
+  await press(/^Move the old logs to nas01/);
   await press(/^Do it: Move the old logs to nas01/);
   await look('moved');
   for (const goal of uploadGoals) await press(goal);
@@ -248,7 +251,7 @@ test('the folder, Guided: back by way of a separate folder', async ({ page }) =>
   const press = withMouse(page);
   const look = looking(page, 'folder-guided');
 
-  await press('Go to “The shared drive opens”');
+  await press(/^The shared drive opens/);
   await press('Open the shared drive on Priya’s laptop');
   await look('share');
   await press('Working');
@@ -264,8 +267,10 @@ test('the folder, Guided: back by way of a separate folder', async ({ page }) =>
   await page.getByLabel('The folder isn’t anywhere on the shared drive').check();
   await page.getByLabel('The snapshot from seven this morning has it').check();
   await press('Name the cause');
+  await press(/^Copy it out of the newest snapshot/);
   await press(/^Do it: Copy it out of the newest snapshot/);
   await look('restored');
+  await press(/^Look inside the copy/);
   await press(/^Do it: Look inside the copy/);
   for (const goal of folderGoals) await press(goal);
   await press('Close the ticket');

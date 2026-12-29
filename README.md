@@ -9,7 +9,7 @@ Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
 
 A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You run checks, name the cause, fix it and prove it.
 
-Each ticket comes back twice with a different fault and less help: first the app shows you the way, then it gives hints, then you're on your own. When it's done, a write-up in your own words goes in your Notebook.
+Each ticket comes back twice with a different fault and less help: first every result is explained, then only when you ask, then you type the checks yourself. When it's done, a write-up in your own words goes in your Notebook.
 
 There's also a network to work on with your hands. Open a switch, a router or a PC, read its tables, type commands on it and move the cables. Look around when nothing is wrong, then find what is in seven calls.
 

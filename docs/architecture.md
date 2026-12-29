@@ -115,7 +115,7 @@ A run starts with everything the caller knows in its notes.
 | `fix`, again | A fix marked `again`, such as a restart, can be done more than once |
 | `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same. For a fix that's `forGood`, the reply says that work has no way back |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
-| `show` | Turns the rest of the run into a guided one. Counts as help |
+| `show` | From here on, the screen points at each move. Nothing else turns that on, in any round (D68). Counts as help |
 | `move` | Puts the console on another computer |
 | `close` | Needs every `goal` to pass in checks the learner ran after the last fix, no change still in place that does harm, whatever the cause (`harm`) or this time (`undo` on a `notYet`), and no repair that's only half done |
 

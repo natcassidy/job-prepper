@@ -5,8 +5,10 @@ import { GuideLine } from './GuideLine';
 import styles from './ticket.module.css';
 
 const about = {
+  guided:
+    'One of the steps above isn’t working. You decide which to check, in any order, and what you find is explained as you go. There’s a hint on every screen if you want one.',
   hints:
-    'Something else is wrong this time, and you decide what to check. Open any of the steps above, in any order. There’s a hint on every screen if you want one.',
+    'Something else is wrong this time, and nothing is explained unless you ask. Open any of the steps above, in any order. There’s still a hint on every screen.',
   solo: 'Something else is wrong this time, and nobody picks the checks for you. Type commands on any of the computers, starting with help. The buttons under the console open everything else.',
   room: 'Something else is wrong this time, and the checks aren’t picked out for you. Choose anything in the room to see what you can do with it.',
   shift:
@@ -25,7 +27,7 @@ export function TheCall() {
       <h2 tabIndex={-1} data-focus="panel">
         {name}, {role.toLowerCase()}
       </h2>
-      {run.log.length === 0 && run.round !== 'guided' && (
+      {run.log.length === 0 && (
         <p className={parts.quiet}>
           {inShift
             ? about.shift

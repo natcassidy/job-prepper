@@ -19,16 +19,16 @@ test('Guided: the whole round', async ({ page }) => {
   const look = looking(page, 'guided');
 
   await look('call');
-  await press('Go to “Get online”');
+  await press(/^Get online/);
   await press('Open a different site');
   await press('Working');
-  await press('Go to “Find the VPN server”');
+  await press(/^Find the VPN server/);
   await press('Look up the VPN server’s name');
   await press('Working');
-  await press('Go to “Reach it”');
+  await press(/^Reach it/);
   await press('Test port 443 on the VPN server');
   await press('Working');
-  await press('Go to “Trust it”');
+  await press(/^Trust it/);
   await press('Read the event log');
   await look('log');
   await press('Open the certificate the server shows');

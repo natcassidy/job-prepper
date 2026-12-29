@@ -11,13 +11,10 @@ import styles from './ticket.module.css';
 export function Review() {
   const { ticket, run, inShift } = usePlaying();
   const { lines, checks, enough, wrong, time } = review(ticket, run);
-  const guided = run.round === 'guided';
-  // The Guided round chose the moves, so only what decided it is worth looking back at.
-  const shown = guided ? lines.filter((line) => line.decided) : lines;
 
   return (
     <section aria-labelledby="review" className={styles.review}>
-      <h2 id="review">{guided ? 'What decided it' : 'Looking back'}</h2>
+      <h2 id="review">Looking back</h2>
       {run.round === 'solo' && (
         <p>
           <b>{helped(run) ? 'Done with help.' : 'Done alone.'}</b>
@@ -25,14 +22,12 @@ export function Review() {
             ` You named ${wrong === 1 ? 'one wrong cause' : `${wrong} wrong causes`} on the way${wrong > 1 ? ', so it comes back sooner' : ''}.`}
         </p>
       )}
-      {!guided && (
-        <p>
-          {checks > enough
-            ? `You ran ${checks} checks before you named the cause. The shortest way takes ${enough === 1 ? 'one' : enough}.`
-            : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
-          What decided it is marked.
-        </p>
-      )}
+      <p>
+        {checks > enough
+          ? `You ran ${checks} checks before you named the cause. The shortest way takes ${enough === 1 ? 'one' : enough}.`
+          : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
+        What decided it is marked.
+      </p>
       {time && (
         <p>
           {ending(time)}
@@ -42,7 +37,7 @@ export function Review() {
         </p>
       )}
       <ol>
-        {shown.map((line) => (
+        {lines.map((line) => (
           <Moment key={line.entry} line={line} />
         ))}
       </ol>

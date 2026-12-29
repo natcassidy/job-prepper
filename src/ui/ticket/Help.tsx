@@ -1,5 +1,5 @@
 import { next } from '../../engine/moves';
-import { helped, isGuided } from '../../engine/run';
+import { helped } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
@@ -10,7 +10,7 @@ const louder = ['Hint', 'A clearer hint', 'Tell me exactly'];
 /** Hints, one level at a time, and “Show me” for someone who wants to be walked through the rest. */
 export function Help() {
   const { ticket, run, send } = usePlaying();
-  if (isGuided(run) || run.closed) return null;
+  if (run.showing || run.closed) return null;
 
   // A hint is about one move. Once that move is made, it's gone.
   const fits = run.hint?.about === JSON.stringify(next(ticket, run));
@@ -35,8 +35,8 @@ export function Help() {
       <details className={styles.fold}>
         <summary>Show me the rest</summary>
         <p>
-          From here on, the app points at each move and says why, as in the Guided round. You can’t
-          turn it off again until the next round.
+          From here on, the app points at each move and says why. You can’t turn it off again until
+          the next round.
           {solo && ' It counts as done with help.'}
         </p>
         <button

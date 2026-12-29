@@ -32,6 +32,7 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await press('Tell me exactly');
   await expect(page.getByText('Hint 3 of 3: Open “Get online” and choose')).toBeVisible();
   await press('Start checking');
+  await press(/^Get online/);
   await press('Open a different site');
   await expect(page.getByText('Hint 3 of 3:')).toBeHidden();
 
@@ -66,7 +67,7 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   // It comes back in two days, on your own.
   const every = page.getByRole('region', { name: 'Every ticket' });
   await expect(every.getByRole('listitem').filter({ hasText: 'The learning site' })).toContainText(
-    /Done with help\s*Round 3, on your own, on \w+day/,
+    /Under way\s*Round 3, on your own, on \w+day/,
   );
 });
 
@@ -147,6 +148,40 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await look('review');
 });
 
+test('the Guided round points at nothing until it’s asked to', async ({ page }) => {
+  await page.goto('./#ticket/site-wont-open');
+  const press = withMouse(page);
+  const loud = page.locator('main button[class*="mainButton"]:enabled');
+  await expect(page.getByText('You decide which to check, in any order')).toBeVisible();
+  await press('Start checking');
+  await expect(page.getByRole('heading', { name: 'Where do you want to start?' })).toBeFocused();
+  await expect(page.locator('[data-step][aria-current]')).toHaveCount(0);
+  await expect(loud).toHaveCount(0);
+  await picture(page, 'round-one-start');
+  await expectSound(page);
+  for (const step of [/^Get online/, /^Find the address/, /^Get through/]) {
+    await press(step);
+    await expect(loud).toHaveCount(0);
+    await expect(page.getByText(/^Next:/)).toHaveCount(0);
+  }
+  // A mark with nothing behind it is questioned, and the reply doesn't say which check to run.
+  await press(/^Find the address/);
+  await press('Working');
+  await expect(page.getByText(/What tells you that\?.*What could you check here\?$/)).toBeVisible();
+  // What a result means is still said, without asking.
+  await press(/^Get online/);
+  await press('Open a different site');
+  await expect(page.getByText('The PC is online, so the trouble is further along.')).toBeVisible();
+  await expect(loud).toHaveCount(0);
+
+  await press('Hint');
+  await expect(page.getByText('Hint 1 of 3:')).toBeVisible();
+  await page.getByText('Show me the rest').click();
+  await press('Show me');
+  await expect(page.getByText(/^Next:/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
+});
+
 test('a hint on your own means done with help', async ({ page }) => {
   await after(page, beforeSolo);
   await page.goto('./#ticket/site-wont-open');
@@ -154,7 +189,7 @@ test('a hint on your own means done with help', async ({ page }) => {
   await press('Hint');
   await page.getByText('Show me the rest').click();
   await press('Show me');
-  // From here it's the Guided round's own guide, so follow it to the end.
+  // From here the app points the way, so follow it to the end.
   for (let i = 0; i < 40; i++) {
     if (await page.getByLabel('What was wrong?').isVisible()) break;
     if (await page.getByRole('heading', { name: 'Name the cause' }).isVisible()) {

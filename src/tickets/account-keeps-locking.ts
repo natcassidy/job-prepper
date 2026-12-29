@@ -210,7 +210,7 @@ export const ticket: Ticket = {
     {
       id: 'changed-lately',
       note: 'Priya changed her password this week, because it was due',
-      means: 'The new one is in her head. Now find out where an old one is still kept.',
+      means: 'The new one is in her head. Where is an old one still kept?',
     },
     {
       id: 'not-typing',

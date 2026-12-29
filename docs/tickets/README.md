@@ -31,7 +31,7 @@ A ticket is done when all of these are true. `/new-ticket` goes through them in 
 
 **The puzzle**
 
-1. **One idea.** You can say what it teaches in a sentence, and the playtester says it back after the Guided round without being asked.
+1. **One idea.** You can say what it teaches in a sentence, and the playtester says it back after the Guided round without being asked. An explanation (`means`) may teach how to think about a result, but never says which step is broken or which button to press.
 2. **Same opening, different causes.** The caller's first words fit any of the three.
 3. **An early split.** What the caller says, or a cheap check, separates the causes quickly. Usually it's who's affected. It's never enough to prove one.
 4. **One deciding check per cause.** After it, there's no doubt. One check can decide all three, if what it shows is different each time.

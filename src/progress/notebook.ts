@@ -26,12 +26,9 @@ export function skillLines(tickets: TicketCard[], runs: Finished[]): SkillLine[]
     const teaching = all.filter(({ ticket }) => ticket.skills.includes(skill));
     if (teaching.length === 0) return [];
     const begun = teaching.filter(({ status }) => status !== 'Not started');
-    const status: Status =
-      begun.length === 0
-        ? 'Not started'
-        : begun.every((each) => each.status === 'Done alone')
-          ? 'Done alone'
-          : 'Done with help';
+    const has = (status: Status) => begun.some((each) => each.status === status);
+    const lowest: Status[] = ['Under way', 'Done with help', 'Done alone'];
+    const status = lowest.find(has) ?? 'Not started';
     return [{ skill, status, tickets: begun.map(({ ticket }) => ticket) }];
   });
 }
