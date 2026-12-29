@@ -1,7 +1,7 @@
 import { fact } from '../../engine/learn';
-import { fromCaller, opening } from '../../engine/run';
+import { fromCaller, opening, stepOf } from '../../engine/run';
 import parts from '../parts/parts.module.css';
-import { Hand } from './Check';
+import { Hand, Verdict } from './Check';
 import { usePlaying } from './context';
 import { Changes } from './Fix';
 import { Reading } from './Reading';
@@ -12,6 +12,7 @@ import { Ways } from './Ways';
 export function Aside() {
   const { ticket, run, look, wide, typing } = usePlaying();
   const { name, role } = ticket.caller;
+  const step = stepOf(ticket, run.step);
   const newest = run.log.length - 1;
   // What's found after a change can say the opposite of what was found before it.
   const before = run.notes.filter(({ entry }) => run.changedAt === 0 || entry < run.changedAt);
@@ -41,6 +42,7 @@ export function Aside() {
   return (
     <>
       {wide && run.stage === 'check' && typing && (ticket.clock ? <Hand /> : <Reading />)}
+      {wide && run.stage === 'check' && typing && step && <Verdict step={step} />}
       {wide && run.stage === 'check' && <Ways />}
       {wide && run.stage === 'fix' && <Changes />}
       <div>

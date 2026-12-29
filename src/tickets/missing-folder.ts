@@ -320,6 +320,7 @@ export const ticket: Ticket = {
       note: 'Somebody tidied the shared drive this morning, and removed old folders',
       means: 'That’s a lead. It doesn’t say that First Aid was one of them.',
       highlight: 'last year’s folders removed',
+      unlike: ['Folders were copied this morning, and nothing was removed'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'tidied today' }],
     },
     {
@@ -327,6 +328,7 @@ export const ticket: Ticket = {
       note: 'Somebody was rearranging Fire Safety yesterday afternoon',
       means: 'They were working right beside the First Aid folder. That’s a lead, and not proof.',
       highlight: 'Fire Safety',
+      unlike: ['Fire Safety was taken off the shared drive yesterday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'reorganized' }],
     },
     {
@@ -334,6 +336,7 @@ export const ticket: Ticket = {
       note: 'The backup of this server was switched off on 27 October',
       means: 'It was for one day, and the list doesn’t say that anyone switched it back on. Check.',
       highlight: 'backup of files01 switched off',
+      unlike: ['The backup was switched off after the shared drive was tidied'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'paused' }],
     },
     {

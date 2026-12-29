@@ -467,6 +467,10 @@ export const ticket: Ticket = {
       means:
         'Everything on it went back to June, and that includes the password of the PC’s own account. The domain’s side didn’t.',
       highlight: 'restored from the image made in June',
+      unlike: [
+        'This PC was put back to an image from this week',
+        'Nobody has done anything to this PC lately',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'image' }],
     },
     {
@@ -475,6 +479,7 @@ export const ticket: Ticket = {
       means:
         'The PC would have been unplugged and plugged in again. Check that it went back where it was.',
       highlight: 'desks moved',
+      unlike: ['The desks in Room 7 were moved', 'This PC was replaced over the weekend'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'desks' }],
     },
     {
@@ -482,6 +487,10 @@ export const ticket: Ticket = {
       note: 'This PC was set up for an exam on Thursday',
       means: 'Something was done to keep people off it. Check whether all of it was put back.',
       highlight: 'set up for the exam',
+      unlike: [
+        'The exam was in Room 4, and not here',
+        'Nobody has done anything to this PC lately',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'exam' }],
     },
   ],

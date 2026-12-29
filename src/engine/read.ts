@@ -45,7 +45,9 @@ export function options(ticket: Ticket, cause: Cause, action: Action, fresh: str
 /** What the same action teaches with something else wrong, or nothing, and that isn't true this time. */
 function elsewhere(ticket: Ticket, cause: Cause, action: Action): string[] {
   const others = ticket.causes.filter(({ id }) => id !== cause.id);
-  const worlds = [ticket.healthy, ...others.map((each) => broken(ticket, each))];
+  // A change list tells a story, and another fault's story would give away that fault's round.
+  const story = action.do === 'look' && !!ticket.healthy.documents?.[action.at];
+  const worlds = [ticket.healthy, ...(story ? [] : others.map((each) => broken(ticket, each)))];
   const here = teach(ticket, observe(broken(ticket, cause), action), []);
   const holds = new Set([...findable(ticket, cause), ...here]);
   const seen = worlds.flatMap((world) => teach(ticket, observe(world, action), []));

@@ -383,6 +383,10 @@ export const ticket: Ticket = {
       note: 'The servers’ firewall rules were replaced last night',
       means: 'That could have dropped a rule somebody needed. Check whether it did.',
       highlight: 'firewall rules replaced',
+      unlike: [
+        'Only the web server’s firewall rules were replaced',
+        'The firewall rules were replaced last week',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'rules' }],
     },
     {
@@ -390,6 +394,10 @@ export const ticket: Ticket = {
       note: 'The database server was updated and restarted last night',
       means: 'After a restart, everything on a server has to start again. Check whether it did.',
       highlight: 'restarted',
+      unlike: [
+        'The web server was updated last night, and the database wasn’t touched',
+        'The database went on running while its server was updated',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'restart' }],
     },
     {
@@ -397,6 +405,10 @@ export const ticket: Ticket = {
       note: 'The database had maintenance on Saturday, and was kept private while it ran',
       means: 'Something was done to keep people out. Check whether all of it was put back.',
       highlight: 'Kept private',
+      unlike: [
+        'The maintenance on the database is still going on',
+        'The maintenance was on the web server',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'maintenance' }],
     },
   ],
@@ -420,6 +432,10 @@ export const ticket: Ticket = {
       ],
       risk: 'Very little. It lets in one server, on one port. Without -RemoteAddress it would let in every computer that can reach this one.',
       undo: 'Remove the rule with Remove-NetFirewallRule.',
+      needs: {
+        option: 'RemoteAddress',
+        says: 'Your rule has no -RemoteAddress, so it lets in every computer that can reach this server. Only the web server needs to get in. Undo it, and add one that says so.',
+      },
     },
     {
       id: 'start-service',

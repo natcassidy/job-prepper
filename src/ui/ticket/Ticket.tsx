@@ -115,6 +115,7 @@ export function Playthrough(props: {
   const [line, setLine] = useState('');
   const [held, setPart] = useState<Part | null>(null);
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
+  const [opened, setOpened] = useState(-1); // how long the log was when a step was opened
   const screen = useRef<HTMLDivElement>(null);
   const focused = useRef<string | undefined>(undefined);
   const next = run.showing ? nextMove(ticket, run) : null;
@@ -148,9 +149,10 @@ export function Playthrough(props: {
   function send(event: Event, focus?: Focus) {
     const { before, after } = place.act(ticket, run, event);
     if (event.do !== 'write') setView(null);
+    if (event.do === 'open' && event.step !== run.step) setOpened(run.log.length);
     // A stage that has just been unlocked opens at its top.
-    const opened = after.stage !== before.stage || !!after.named !== !!before.named;
-    if (focus) setTarget({ focus: opened ? 'panel' : focus });
+    const unlocked = after.stage !== before.stage || !!after.named !== !!before.named;
+    if (focus) setTarget({ focus: unlocked ? 'panel' : focus });
   }
 
   function look(entry: number) {
@@ -190,6 +192,7 @@ export function Playthrough(props: {
     look,
     reading,
     toReading: () => setTarget({ focus: 'reading' }),
+    movedOn: opened === run.log.length,
     picked,
     pick,
   };

@@ -455,6 +455,7 @@ export const ticket: Ticket = {
       id: 'nothing-changed',
       note: 'Nobody has changed the VPN server lately',
       means: 'Some things break because nobody touched them. They run out by themselves.',
+      unlike: ['The VPN server was replaced on Friday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'quiet' }],
     },
     {
@@ -462,6 +463,7 @@ export const ticket: Ticket = {
       note: 'The replacement laptop was sent out before its setup was finished',
       means: 'Whatever the last setup steps would have given it is missing.',
       highlight: 'Still to do',
+      unlike: ['The laptop was completely set up before it was sent'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'laptop' }],
     },
     {
@@ -470,6 +472,7 @@ export const ticket: Ticket = {
       means:
         'So the date should be fine. It’s tempting to stop there, but a new certificate has to pass every test, like any other.',
       highlight: 'new certificate',
+      unlike: ['The VPN server hasn’t changed since April'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
 

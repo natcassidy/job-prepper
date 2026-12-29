@@ -37,6 +37,8 @@ export interface Playing {
   /** The log entry whose result is there to be read: the last one, or the one looked back at. */
   reading: number;
   toReading: () => void;
+  /** Another step was opened, and nothing has been done on it yet. */
+  movedOn: boolean;
   /** The cause and notes picked so far, kept while the learner goes back to check something. */
   picked: { cause: string; proof: string[] };
   pick: (picked: Playing['picked']) => void;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { after, type Press, tabTo, withKeyboard, withMouse, writeUp } from './play';
+import { after, type Press, playing, tabTo, withKeyboard, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this works three tickets at once, each with the cause of its first round.
@@ -37,7 +37,8 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await page.clock.setFixedTime(new Date('2026-03-09T09:00:00'));
   await after(page, met);
   await page.goto('./');
-  const press = withMouse(page);
+  let id = 'cant-connect-from-home';
+  const press: Press = (name) => playing(page, id)(name);
   await look(page, 'today');
   await page.getByRole('link', { name: 'A mixed shift' }).click();
   await expect(title(page)).toHaveText('A mixed shift');
@@ -67,8 +68,9 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
 
   // Someone else can come first at any time, and the first one stays as it was.
   await calls(page).getByRole('link', { name: 'Priya' }).click();
+  id = 'blank-projector';
   await expect(page.getByLabel('Class clock')).toContainText('Class starts in 6 minutes.');
-  await press('Get the class going');
+  await press('Start the class another way');
   await press(/^Show the room’s own PC on the big screen/);
   await expect(page.getByLabel('Class clock')).toContainText('with 3 minutes to spare');
 
@@ -80,6 +82,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
 
   // Dana's is for everyone.
   await page.getByRole('link', { name: 'Take Dana’s call' }).click();
+  id = 'site-wont-open';
   await press('Start checking');
   await press(/^Find the address/);
   await press('Look up the name');
@@ -97,13 +100,13 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await press(/Point the DNS record at the new server$/);
   await press('Do it: Point the DNS record at the new server');
   // Some minutes after they last heard anything, a caller tries again.
+  await expect(calls(page).getByRole('status')).toContainText('Elena tried again:');
+  await expect(page.getByRole('region', { name: 'Console' })).toContainText('Meanwhile, Elena:');
   await press(/Clear this PC’s saved DNS answers$/);
   await press('Do it: Clear this PC’s saved DNS answers');
-  await expect(calls(page).getByRole('status')).toContainText('Elena tried again:');
-  await expect(page.getByRole('region', { name: 'Result' })).toContainText('Meanwhile, Elena:');
+  await expect(page.getByRole('region', { name: 'Console' })).not.toContainText('Meanwhile');
   await look(page, 'chased');
   await press('Open the site where it failed');
-  await expect(page.getByRole('region', { name: 'Result' })).not.toContainText('Meanwhile');
   await press('Open the site on a second computer');
   await press('Close the ticket');
   await writeUp(page);
@@ -114,6 +117,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await expect(card(page, 'Elena')).toContainText(/minutes? ago: “|Just now: “/);
   await look(page, 'queue-later');
   await page.getByRole('link', { name: 'Go back to Priya' }).click();
+  id = 'blank-projector';
   await look(page, 'class-later');
   await press(/^Carry it/);
   await press(/^Check both ends of the cable/);
@@ -135,6 +139,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await press('Finish');
 
   await page.getByRole('link', { name: 'Go back to Elena' }).click();
+  id = 'cant-connect-from-home';
   await press('Broken');
   await name(
     page,
@@ -180,7 +185,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
 test('a shift can be left and picked up again, from Today', async ({ page }) => {
   await after(page, met);
   await page.goto('./#shift');
-  const press = withMouse(page);
+  const press = playing(page, 'blank-projector');
   await press('Start the shift');
   await page.getByRole('link', { name: 'Take Priya’s call' }).click();
   await press('Hint');

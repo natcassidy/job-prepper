@@ -138,6 +138,7 @@ export const commands: Command[] = [
       const reply = ok
         ? `Reply from ${ip}: bytes=32 time${near ? '<1' : `=${ms}`}ms TTL=${128 - (near ? 0 : hops)}`
         : 'Request timed out.';
+      const took = near ? 0 : ms; // <1ms counts as none
       const shown = isAddress(target) ? target : `${target} [${ip}]`;
       return {
         text: [
@@ -152,7 +153,7 @@ export const commands: Command[] = [
           ...(ok
             ? [
                 'Approximate round trip times in milli-seconds:',
-                `    Minimum = ${ms}ms, Maximum = ${ms}ms, Average = ${ms}ms`,
+                `    Minimum = ${took}ms, Maximum = ${took}ms, Average = ${took}ms`,
               ]
             : []),
         ].join('\n'),

@@ -150,6 +150,14 @@ export function routes(net: Net, device: DeviceId): Route[] {
   return [...connected, ...known].sort((a, b) => b.length - a.length);
 }
 
+/** Routes a router was told about and can't use, because the network with their next hop is down. */
+export function unused(net: Net, on: RouterId) {
+  const own = interfaces(net, on);
+  return net.routers[on].routes.filter(
+    ({ via }) => !own.some((each) => isIn(via, each.ip, each.length)),
+  );
+}
+
 export function routeTo(net: Net, device: DeviceId, ip: string): Route | undefined {
   return routes(net, device).find(({ to, length }) => isIn(ip, to, length));
 }

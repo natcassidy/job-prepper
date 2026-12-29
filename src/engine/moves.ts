@@ -13,6 +13,7 @@ import {
   idle,
   known,
   type Level,
+  nearly,
   type Run,
   replaced,
   stepOf,
@@ -217,11 +218,19 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === move.fix);
       const half = begun(ticket, run)?.half;
-      if (half)
+      const near = nearly(ticket, run);
+      if (half || near?.done)
         return [
           'You’re on the way. There’s a second part to it.',
-          half,
-          fix ? inFull(run, fix, true) : '',
+          half ??
+            `“${near?.fix.label}” takes ${near?.fix.actions.length} commands. Which is missing?`,
+          fix ? inFull(run, fix, near?.done || 1) : '',
+        ];
+      if (near)
+        return [
+          'That’s the right command. Something in it isn’t right yet.',
+          'Compare each part of what you typed with what you found out. Which computer is it about?',
+          fix ? inFull(run, fix) : '',
         ];
       const soFar = cause.notYet?.find(({ after }) => run.fixes.some((each) => each.fix === after));
       return [
@@ -268,10 +277,10 @@ function exactly(run: Run, { label, action }: Pick<Check, 'label' | 'action'>): 
   return `On ${run.world.machines?.[action.on]?.label}, type: ${action.command}`;
 }
 
-/** A whole fix, one part after the other. `rest` leaves out the first, which has been done. */
-function inFull(run: Run, { label, actions }: Fix, rest = false): string {
+/** A whole fix, one part after the other. `done` is how many of them are in place. */
+function inFull(run: Run, { label, actions }: Fix, done = 0): string {
   if (actions.every(({ do: how }) => how !== 'run')) return `Choose “${label}”.`;
-  const left = rest ? actions.slice(1) : actions;
+  const left = actions.slice(done);
   const says = left.map((action) => {
     if (action.do === 'run') return exactly(run, { label, action });
     const { where, does } = inWords(run.world, action);

@@ -14,14 +14,16 @@ import { Why } from './Why';
  * then does the app say anything about it.
  */
 export function Reading() {
-  const { ticket, run, send, reading } = usePlaying();
+  const { ticket, run, send, reading, movedOn } = usePlaying();
   const [picks, setPicks] = useState<{ at: number; ids: string[] }>({ at: -1, ids: [] });
   const options = useMemo(() => readings(ticket, run, reading), [ticket, run, reading]);
   const box = useRef<HTMLElement>(null);
   const entry = run.log[reading];
   const last = run.log.at(-1);
   const answered =
-    (last?.event.do === 'read' || last?.event.do === 'point') && last.event.entry === reading
+    !movedOn &&
+    (last?.event.do === 'read' || last?.event.do === 'point') &&
+    last.event.entry === reading
       ? last.reply
       : undefined;
   // A new question comes into view, however long the result above it is.

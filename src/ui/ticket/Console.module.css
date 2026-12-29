@@ -46,6 +46,28 @@
   display: none;
 }
 
+/* Beside the notes there's room for the console, its line and what's under it, all at once. */
+@media (min-width: 1000px) {
+  .screen {
+    max-height: clamp(12rem, calc(100vh - 34rem), 32rem);
+  }
+}
+
+.more {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 14px;
+  border: 0;
+  border-top: 1px solid #2b2f34;
+  background: #23272c;
+  color: var(--term-ink);
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+
 .screen > div + div {
   margin-top: var(--gap-3);
 }

@@ -62,6 +62,8 @@ const says: Record<Mark, { words: string; icon?: IconName }> = {
   silent: { words: 'No answer', icon: 'broken' },
   partly: { words: 'Answered in part', icon: 'broken' },
   passed: { words: 'Passed it on' },
+  opened: { words: 'The site opened', icon: 'working' },
+  shut: { words: 'The site didn’t open', icon: 'broken' },
   unknown: { words: 'Not tested' },
 };
 

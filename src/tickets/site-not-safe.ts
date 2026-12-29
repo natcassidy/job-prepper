@@ -541,6 +541,7 @@ export const ticket: Ticket = {
       note: 'The welcome email was put back into use yesterday',
       means: 'It’s last year’s. What was good enough then may not be now.',
       highlight: 'Last year’s',
+      unlike: ['The learning site itself was changed yesterday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'email' }],
     },
     {
@@ -548,6 +549,10 @@ export const ticket: Ticket = {
       note: 'The site’s certificate was renewed on Friday',
       means: 'Renewed means there’s a new one. Check that it’s the one people get.',
       highlight: 'Installed on lms01',
+      unlike: [
+        'The certificate ran out before anybody renewed it',
+        'A new certificate is planned, and isn’t installed yet',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
     {
@@ -555,6 +560,10 @@ export const ticket: Ticket = {
       note: 'The learning site was moved to a new server on Saturday',
       means: 'Everything the old server had needs to be on the new one. Check what was copied.',
       highlight: 'moved to a new server',
+      unlike: [
+        'The learning site got a new name and address on Saturday',
+        'The site was moved, and its certificate was left behind',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'moved' }],
     },
   ],

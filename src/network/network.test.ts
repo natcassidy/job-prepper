@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { lengthOf, mask, networkOf } from './address';
 import { calls, lookAround } from './calls';
-import { faults } from './faults';
-import { arpTable, ask, macTable, opens, routes } from './flow';
+import { type Fault, faults } from './faults';
+import { arpTable, ask, macTable, opens, routes, unused } from './flow';
 import { desks, type HostId, healthy, site } from './net';
 import { act, begin, type Do, draw, elsewhere, first, leftOver, marks, type Play } from './play';
 import { type } from './windows';
@@ -371,6 +371,40 @@ describe('the end of a call', () => {
   });
 });
 
+describe('what a change says', () => {
+  it('names each setting that’s different', () => {
+    const typed = { ip: '10.20.12.20', length: 24, gateway: '10.20.12.1', dns: '10.20.0.10' };
+    const play = act(begin('call-12'), { do: 'settings', on: 'student', typed });
+    expect(play.says?.text).toMatch(/^RM12-01: mask 255\.255\.0\.0 to 255\.255\.255\.0, typed in/);
+  });
+
+  it('keeps a route that can’t be used yet in sight', () => {
+    const added = act(begin('call-11'), {
+      do: 'add route',
+      on: 'fw01',
+      to: '10.99.0.0',
+      length: 24,
+      via: '10.20.255.1',
+    });
+    expect(unused(added.net, 'fw01')).toEqual([]);
+    const out = act(added, { do: 'unplug', end: { device: 'fw01', port: '1' } });
+    expect(unused(out.net, 'fw01')).toContainEqual({
+      to: '10.99.0.0',
+      length: 24,
+      via: '10.20.255.1',
+    });
+  });
+
+  it('says why the site opening isn’t enough, on a computer where it always did', () => {
+    let play = act(begin('call-8'), { do: 'browse', on: 'dana' });
+    expect(play.still).toBeUndefined();
+    play = act(play, { do: 'port', port: '4', set: { on: true } });
+    play = act(play, { do: 'browse', on: 'dana' });
+    expect(play.closed).toBeUndefined();
+    expect(play.still).toContain('open it on a computer where it didn’t');
+  });
+});
+
 describe('the plan', () => {
   it('shows how far things got, from where the last test was made', () => {
     const play = say(begin('call-5'), 'teach', 'ping 10.20.12.1').play;
@@ -405,6 +439,24 @@ describe('the plan', () => {
     play = say(play, 'teach', 'Test-NetConnection 10.20.4.32 -Port 443').play;
     expect(marks(play).marks.lms01).toBe('partly');
     expect(marks(play).partly.lms01).toBe('Ping, not 443');
+  });
+
+  it('says what got through a firewall that stops something else', () => {
+    const play = act(begin('call-14'), { do: 'browse', on: 'student' });
+    expect(marks(play)).toMatchObject({
+      marks: { fw01: 'passed', lms01: 'silent' },
+      partly: { fw01: 'Passed on DNS' },
+    });
+  });
+
+  it('keeps how the site did on each computer, until something changes', () => {
+    let play = act(begin('call-1'), browse);
+    play = act(play, { do: 'browse', on: 'student' });
+    expect(marks(play).marks).toMatchObject({ teach: 'shut', student: 'here' });
+    play = say(play, 'dana', 'ping 10.20.8.1').play;
+    expect(marks(play).marks).toMatchObject({ teach: 'shut', student: 'opened', dana: 'here' });
+    const port: Do = { do: 'port', port: '1', set: { on: true } };
+    expect(marks(act(play, port)).marks).toEqual({});
   });
 });
 
@@ -514,14 +566,36 @@ describe('every place a fault can happen', () => {
     for (const [kind, [was]] of Object.entries(faults)) {
       for (let i = 0; i < 5; i++) expect(elsewhere(kind, was)?.fault, kind).not.toBe(was);
     }
-    const found = ['call-1', 'call-2', 'call-3'];
+    const found = { 'call-1': {}, 'call-2': {}, 'call-3': {} };
     let last = first('call-1')?.fault;
     for (let i = 0; i < 40; i++) {
       const next = draw(found, last);
-      expect(found).toContain(next?.kind);
+      expect(Object.keys(found)).toContain(next?.kind);
       expect(faults[next?.kind ?? '']).not.toContain(last);
       last = next?.fault;
     }
-    expect(draw([])).toBeUndefined();
+    expect(draw({})).toBeUndefined();
+  });
+
+  it('is somewhere they haven’t been, for as long as there is one', () => {
+    const been: Record<string, { places: string[] }> = {
+      'call-1': { places: [] },
+      'call-3': { places: [] },
+    };
+    const titles = Object.keys(been).flatMap((kind) => faults[kind]?.slice(1) ?? []);
+    let last: Fault | undefined;
+    for (const _ of titles) {
+      const next = draw(been, last);
+      const { title = '' } = next?.fault ?? {};
+      const { places } = been[next?.kind ?? ''] ?? {};
+      expect(titles.map((each) => each.title)).toContain(title);
+      expect(places).not.toContain(title);
+      places?.push(title);
+      last = next?.fault;
+    }
+    expect(draw(been, last)).toBeDefined();
+    const [, second, third] = faults['call-1'] ?? [];
+    const next = elsewhere('call-1', undefined, { 'call-1': { places: [second?.title ?? ''] } });
+    expect(next?.fault).toBe(third);
   });
 });

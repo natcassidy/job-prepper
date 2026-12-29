@@ -37,6 +37,16 @@ export function commandFor(line: string): Command | undefined {
   return first && find(first.name, all);
 }
 
+/** What a line gives a command for one of its options, however the option was shortened. */
+export function given(line: string, option: string): string | undefined {
+  const [first] = parse(line).stages;
+  const command = first && find(first.name, all);
+  if (!first || !command?.params) return undefined;
+  const { name, errorId = name, params } = command;
+  const result = bind(first, { name, errorId, params });
+  return 'bound' in result ? result.bound.get(option)?.[0] : undefined;
+}
+
 /** `ipconfig/all` works in the old Command Prompt, but PowerShell needs the space. */
 function space(typed: string, world: World, on: string): string | undefined {
   const [, name = '', option = ''] = /^([\w-]+)(\/\w+)$/.exec(typed) ?? [];

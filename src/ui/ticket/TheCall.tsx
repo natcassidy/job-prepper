@@ -6,7 +6,7 @@ import styles from './ticket.module.css';
 
 const about = {
   guided:
-    'One of the steps above isn’t working. You test them by hand: pick a computer, type a command and say what the answer tells you. Each step lists the commands that suit it, and what you find is explained once you’ve read it. There’s a hint on every screen.',
+    'One of the steps above isn’t working. You test them by hand: pick a computer, type a command or open something on it, and say what it tells you. Each step lists what can test it, and what you find is explained once you’ve read it. There’s a hint on every screen.',
   hints:
     'Something else is wrong this time. Nobody lists the commands for you now, but typing help does, and nothing is explained unless you ask. There’s still a hint on every screen.',
   solo: 'Something else is wrong this time, and you’re by yourself. Nothing is explained until the end, and a hint counts as help.',

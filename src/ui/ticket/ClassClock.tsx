@@ -103,7 +103,9 @@ export function Took({ entry }: { entry: Entry }) {
     const each = took(ticket, entry);
     return each > 0 && <p className={parts.quiet}>That took {long(each)}.</p>;
   }
-  if (!ticket.clock || !now || !minutes || at !== run.log.length - 1) return null;
+  // Saying what a result means takes no time, so this is still true after it.
+  const later = run.log.slice(at + 1).some((each) => spent(each));
+  if (!ticket.clock || !now || !minutes || later) return null;
   if (now.began && at !== run.began) return null;
   const { left, began } = now;
   const ranOut = !began && left < 0 && left + minutes >= 0;

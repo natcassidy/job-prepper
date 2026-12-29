@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { type Press, tabTo, withKeyboard, withMouse } from './play';
+import { noted, type Press, playing, say, tabTo } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the first ticket's Guided round.
@@ -12,7 +12,7 @@ type Hands = {
 
 function mouse(page: Page): Hands {
   return {
-    press: withMouse(page),
+    press: playing(page, 'site-wont-open'),
     choose: (name) => page.getByLabel(name, { exact: true }).check(),
     write: (label, words) => page.getByLabel(label).fill(words),
   };
@@ -20,7 +20,7 @@ function mouse(page: Page): Hands {
 
 function keyboard(page: Page): Hands {
   return {
-    press: withKeyboard(page),
+    press: playing(page, 'site-wont-open', 'keyboard'),
     async choose(name) {
       const box = page.getByLabel(name, { exact: true });
       if ((await box.getAttribute('type')) === 'checkbox') {
@@ -60,7 +60,7 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press(/^Get online/);
   await stage('Check');
   await press('Open a different site');
-  await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
+  await expect(page.getByText('The PC is online, so the trouble is further along.')).toBeVisible();
   await press('Working');
   await press(/^Find the address/);
   await press('Look up the name');
@@ -163,10 +163,11 @@ test('leaving and coming back carries on, and the address gives nothing away', a
   await page.goto('./#ticket/site-wont-open');
   await expect(page.getByText('Friday afternoon.')).toBeVisible();
   await page.getByRole('button', { name: /^Get online/ }).click();
-  await page.getByRole('button', { name: 'Open a different site' }).click();
+  await page.getByRole('button', { name: 'A different site' }).click();
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'Carry on' }).click();
-  await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Result', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What does that tell you?' })).toBeVisible();
   await expect(page).toHaveURL(/#ticket\/site-wont-open$/);
   await expect(page).toHaveTitle('The learning site won’t open · Job Prepper');
 });
@@ -190,17 +191,19 @@ test('arrow keys move along the chain', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: /^Get through/ })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Get through' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 2, name: 'Get through' })).toBeFocused();
 });
 
 test('a note opens the output it came from', async ({ page, viewport }) => {
   await page.goto('./#ticket/site-wont-open');
   await page.getByRole('button', { name: /^Get online/ }).click();
-  await page.getByRole('button', { name: 'Open a different site' }).click();
-  await page.getByRole('button', { name: /^Get through/ }).click();
+  await page.getByRole('button', { name: 'A different site' }).click();
+  await say(page, 'site-wont-open');
+  await page.getByRole('textbox', { name: /Command$/ }).fill('hostname');
+  await page.keyboard.press('Enter');
   if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (4)').click();
-  await page.getByRole('button', { name: 'Other sites open normally' }).click();
-  await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
+  await noted(page, 'Other sites open normally').click();
+  await expect(page.getByRole('region', { name: 'Result', exact: true })).toBeFocused();
 });
 
 test.describe('saved progress that can’t be read', () => {

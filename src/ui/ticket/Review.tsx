@@ -62,6 +62,7 @@ function Moment({ line }: { line: Line }) {
       <p>
         {line.did}
         {!!line.minutes && <span className={styles.took}> {short(line.minutes)}</span>}
+        {line.outcome && <b> {line.outcome}</b>}
         {line.decided && <b> This decided it.</b>}
       </p>
       {line.command && <code>{line.command}</code>}

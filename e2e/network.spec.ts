@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { tabTo, withMouse } from './play';
+import { after, tabTo, withMouse } from './play';
 import { expect, expectSound, picture, test } from './test';
 
-// SPOILERS: this works three of the calls on the Network screen.
+// SPOILERS: this works four of the calls on the Network screen.
 
 const device = (page: Page, name: string) =>
   page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
@@ -70,7 +70,7 @@ test('a call from the light on the PC to the site opening again', async ({ page 
 test('a hint is said, and counts as help', async ({ page }) => {
   await page.goto('./#network/call-2');
   const press = withMouse(page);
-  await press('Hint');
+  await press('Get a hint');
   await expect(page.getByText('Compare the two.')).toBeVisible();
   await device(page, 'RM12-TEACH');
   await tab(page, 'Command line');
@@ -145,4 +145,65 @@ test('a call with the keyboard only', async ({ page }) => {
   await page.keyboard.type('ipconfig /renew');
   await page.keyboard.press('Enter');
   await expect(output(page)).toContainText('10.20.12.5');
+});
+
+/** Calls that have been solved, as the app saves them. */
+const solved = (page: Page, ...ids: string[]) =>
+  after(
+    page,
+    {},
+    {
+      network: Object.fromEntries(
+        ids.map((id) => [id, { at: '2026-03-01T09:00:00.000Z', helped: false }]),
+      ),
+    },
+  );
+
+test('a fault that’s been found comes back somewhere else, and stays there', async ({ page }) => {
+  await solved(page, 'call-8');
+  await page.goto('./#network/call-8');
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).not.toHaveText('The cable looks fine to me');
+  const place = (await title.textContent()) ?? '';
+  await page.reload();
+  await expect(title).toHaveText(place);
+});
+
+test('another call waits for three faults, and the Notebook keeps what was found', async ({
+  page,
+}) => {
+  await solved(page, 'call-1', 'call-2');
+  await page.goto('./#network');
+  await expect(page.getByText('It opens once you’ve found 3.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Take a call' })).toHaveCount(0);
+
+  await page.goto('./#network/call-8');
+  const press = withMouse(page);
+  await device(page, 'RM12-01');
+  await tab(page, 'Command line');
+  await type(page, 'ipconfig');
+  await device(page, 'sw01');
+  await tab(page, 'Ports and VLANs');
+  await press('Change port 4');
+  await press('Turn it on');
+  // The site opening where it always did proves nothing, and the app says so.
+  await device(page, 'LT-DANA');
+  await tab(page, 'Browser');
+  await press('Open lms.centre.test');
+  await expect(page.getByText('Not over yet.')).toBeInViewport({ ratio: 1 });
+  await device(page, 'RM12-01');
+  await tab(page, 'Browser');
+  await press('Open lms.centre.test');
+  await expect(page.getByRole('heading', { name: /^The site opens again/ })).toBeFocused();
+
+  await page.getByRole('link', { name: 'Notebook' }).first().click();
+  const found = page.getByRole('region', { name: 'Network' });
+  await expect(found).toContainText('The cable looks fine to me');
+  await picture(page, 'notebook-network');
+  await expectSound(page);
+
+  await page.goto('./#network');
+  await page.getByRole('link', { name: 'Take a call' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('The network');
+  await expect(page.getByRole('button', { name: 'Get a hint' })).toBeVisible();
 });

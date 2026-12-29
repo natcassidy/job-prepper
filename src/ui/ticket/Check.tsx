@@ -22,14 +22,13 @@ import { Ways } from './Ways';
 
 /** The second stage: one step of the chain, and everything it can be tested with. */
 export function Check() {
-  const { ticket, run, send, next, typing, wide } = usePlaying();
+  const { ticket, run, next, typing, wide } = usePlaying();
   const latest = useLatest();
   const step = stepOf(ticket, run.step);
   if (!step) return <Choose />;
 
   // Once this step is done, the way on is at the end of it.
   const leaving = next && 'step' in next ? next.step !== step.id : !!next;
-  const found = Object.values(run.marks).includes('broken');
   const typed = run.log.findLast(({ shown }) => shown.length > 0)?.event;
   // On a narrow screen the question goes right under what it's about.
   const underConsole = typed?.do === 'act' && !!typed.typed && typed.action.do === 'run' && !latest;
@@ -65,8 +64,19 @@ export function Check() {
           <Places />
         </>
       )}
-      <Judge step={step} />
+      {!(typing && wide) && <Verdict step={step} />}
       {leaving && <GuideLine />}
+    </>
+  );
+}
+
+/** Whether the step works, once it's been tested. Beside the console, when there's room there. */
+export function Verdict({ step }: { step: Step }) {
+  const { run, send, next } = usePlaying();
+  const found = Object.values(run.marks).includes('broken');
+  return (
+    <>
+      <Judge step={step} />
       {found && !next && !run.named && (
         <div>
           <button
@@ -84,7 +94,7 @@ export function Check() {
 
 /** What's worth showing above the work: the last thing that was opened, or one looked back at. */
 export function useLatest(): Entry | undefined {
-  const { ticket, run, typing, view, part } = usePlaying();
+  const { ticket, run, typing, view, part, movedOn } = usePlaying();
   const chosen = view === null ? undefined : run.log[view];
   if (!typing) {
     const checks = stepOf(ticket, run.step)?.checks ?? [];
@@ -94,11 +104,18 @@ export function useLatest(): Entry | undefined {
     return chosen && isHere(chosen) ? chosen : run.log.findLast(isHere);
   }
   if (chosen) return chosen;
-  // Typed output stays in the console. Reading a result doesn't take it away.
-  const last = run.log.findLast(({ event }) => !['read', 'point', 'hint'].includes(event.do));
+  const at = run.log.findLastIndex(({ event }) => event.do === 'act');
+  const last = run.log[at];
+  // Typed output stays in the console.
   if (last?.event.do !== 'act' || last.event.action.do === 'run' || last.shown.length === 0) {
     return undefined;
   }
+  // It stays for as long as there's a question about it, and until something else is done.
+  if (readings(ticket, run, at).length > 0) return last;
+  const over = run.log
+    .slice(at + 1)
+    .some(({ event }) => !['read', 'point', 'hint'].includes(event.do));
+  if (over || movedOn) return undefined;
   // In the room, putting down one part takes its result away with it.
   return !ticket.clock || partOf(last.event.action) === part ? last : undefined;
 }

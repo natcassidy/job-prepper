@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, playing, say, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the eighth, ninth and tenth tickets.
@@ -9,11 +9,12 @@ const looking = (page: Page, round: string) => async (name: string) => {
   await expectSound(page);
 };
 
-const typing = (page: Page) => async (computer: string, command: string) => {
+const typing = (page: Page, id: string) => async (computer: string, command: string) => {
   await page.getByLabel('Computer').selectOption(computer);
   await page.getByRole('textbox', { name: /Command/ }).focus();
   await page.keyboard.type(command);
   await page.keyboard.press('Enter');
+  await say(page, id, 'keyboard');
 };
 
 const app = 'app-died-overnight';
@@ -26,7 +27,7 @@ const appGoals = [
 test('the app, Guided: two servers that differ by one update', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${app}`);
-  const press = withMouse(page);
+  const press = playing(page, app);
   const look = looking(page, 'app-guided');
 
   await press(/^The server is on/);
@@ -70,7 +71,7 @@ test('the app, Guided: two servers that differ by one update', async ({ page }) 
 test('the app, With hints: what’s still waiting', async ({ page }) => {
   await after(page, { [app]: ['update-breaks-it'] });
   await page.goto(`./#ticket/${app}`);
-  const press = withMouse(page);
+  const press = playing(page, app);
   const look = looking(page, 'app-hints');
 
   await press('Start checking');
@@ -104,9 +105,9 @@ test('the app, On your own: typed, with the keyboard only', async ({ page }) => 
   await after(page, { [app]: ['update-breaks-it', 'half-updated'] });
   await page.goto(`./#ticket/${app}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, app, 'keyboard');
   const look = looking(page, 'app-solo');
-  const type = typing(page);
+  const type = typing(page, app);
 
   await press('Start checking');
   await type('Live server', 'Get-WinEvent System -MaxEvents 2 | fl TimeCreated, Message');
@@ -142,7 +143,7 @@ const uploadGoals = [
 test('the hand-in, Guided: what’s using the space', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${uploads}`);
-  const press = withMouse(page);
+  const press = playing(page, uploads);
   const look = looking(page, 'uploads-guided');
 
   await press(/^The file reaches the server/);
@@ -177,7 +178,7 @@ test('the hand-in, Guided: what’s using the space', async ({ page }) => {
 test('the hand-in, With hints: one course and not the other', async ({ page }) => {
   await after(page, { [uploads]: ['old-logs'] });
   await page.goto(`./#ticket/${uploads}`);
-  const press = withMouse(page);
+  const press = playing(page, uploads);
   const look = looking(page, 'uploads-hints');
 
   await press('Start checking');
@@ -209,9 +210,9 @@ test('the hand-in, On your own: typed, with the keyboard only', async ({ page })
   await after(page, { [uploads]: ['old-logs', 'course-limit'] });
   await page.goto(`./#ticket/${uploads}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, uploads, 'keyboard');
   const look = looking(page, 'uploads-solo');
-  const type = typing(page);
+  const type = typing(page, uploads);
 
   await press('Start checking');
   await type('Learning site server', 'Get-Volume');
@@ -248,7 +249,7 @@ const folderGoals = [
 test('the folder, Guided: back by way of a separate folder', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${folder}`);
-  const press = withMouse(page);
+  const press = playing(page, folder);
   const look = looking(page, 'folder-guided');
 
   await press(/^The shared drive opens/);
@@ -281,7 +282,7 @@ test('the folder, Guided: back by way of a separate folder', async ({ page }) =>
 test('the folder, With hints: a second copy isn’t the answer', async ({ page }) => {
   await after(page, { [folder]: ['deleted-today'] });
   await page.goto(`./#ticket/${folder}`);
-  const press = withMouse(page);
+  const press = playing(page, folder);
   const look = looking(page, 'folder-hints');
 
   await press('Start checking');
@@ -318,9 +319,9 @@ test('the folder, On your own: typed, with the keyboard only', async ({ page }) 
   await after(page, { [folder]: ['deleted-today', 'moved'] });
   await page.goto(`./#ticket/${folder}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, folder, 'keyboard');
   const look = looking(page, 'folder-solo');
-  const type = typing(page);
+  const type = typing(page, folder);
 
   await press('Start checking');
   await type('File server', 'dir D:\\Courses -Recurse -Filter "First Aid"');

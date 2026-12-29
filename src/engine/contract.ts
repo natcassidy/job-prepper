@@ -415,6 +415,7 @@ export interface Fix {
   next?: string; // the fix that has to follow before there's anything to see
   forGood?: true; // at work there'd be no way back
   harm?: string; // set when a careful analyst wouldn't do this, and says why
+  needs?: { option: string; says: string }; // typed without this option it would work, and do harm
 }
 
 /** An optional exercise on a real Windows Server, for the feel a simulator can't give. */

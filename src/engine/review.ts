@@ -1,6 +1,6 @@
 import { inWords, perform } from '../world/perform';
 import type { Action, Cause, Fix, Ticket, World } from './contract';
-import { amounts, fact, teach } from './learn';
+import { amounts, fact, matches, teach } from './learn';
 import {
   broken,
   causeOf,
@@ -24,6 +24,7 @@ export interface Line {
   entry: number; // its place in the log
   did: string;
   command?: string;
+  outcome?: string; // for the check that failed at the start: whether it worked this time
   learned: string[]; // facts that were new at the time
   decided: boolean; // gave a note that proved the cause
   minutes?: number; // off the class clock, while it was running
@@ -102,7 +103,7 @@ function sources(ticket: Ticket, run: Run): Set<number> {
   return found;
 }
 
-type Said = Pick<Line, 'did' | 'learned'> & Partial<Pick<Line, 'command' | 'aside'>>;
+type Said = Pick<Line, 'did' | 'learned'> & Partial<Pick<Line, 'command' | 'aside' | 'outcome'>>;
 
 function describe(
   ticket: Ticket,
@@ -125,7 +126,15 @@ function describe(
       const aside =
         wasted(run, entry, at) ?? misread(run, at) ?? fellShort(ticket, run, at, states);
       const after = run.log.slice(0, at).some((each) => each.reply.is === 'named');
-      return { ...named(ticket, run, event.action, after), learned, ...(aside && { aside }) };
+      const goal = after && ticket.goal.find((each) => same(each.action, event.action));
+      const seen = entry.shown.flatMap(({ observed }) => observed);
+      const worked = goal && seen.some((one) => matches(goal.expect, one));
+      return {
+        ...named(ticket, run, event.action, after),
+        learned,
+        ...(goal && { outcome: worked ? 'It worked.' : 'It still failed.' }),
+        ...(aside && { aside }),
+      };
     }
     case 'mark': {
       if (event.as === null) return null;
@@ -248,7 +257,14 @@ function named(
 function wasted(run: Run, entry: Entry, at: number): string | undefined {
   if (entry.reply.is === 'held') return 'That would have changed something, so it was held.';
   if (entry.reply.is !== 'shown' || run.notes.some((note) => note.entry === at)) return undefined;
-  if (entry.reply.asks) return 'You never said what it told you.';
+  if (entry.reply.asks) {
+    const [first] = entry.shown;
+    const again = run.log.findIndex(
+      ({ shown }, i) => i !== at && shown.some((one) => same(one.action, first?.action)),
+    );
+    if (again >= 0 && again < at) return 'You’d already seen this one.';
+    return again > at ? undefined : 'You never said what it told you.';
+  }
   if (run.log.slice(0, at).some(({ reply }) => reply.is === 'named')) {
     // A change that didn't take looks the same as one that did, so say what was missing.
     const [one] = entry.shown;

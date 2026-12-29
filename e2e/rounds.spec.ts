@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withMouse, writeUp } from './play';
+import { after, noted, playing, say, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the first ticket's second and third rounds.
@@ -20,7 +20,7 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await page.goto('./');
   await picture(page, 'today-hints');
   await page.getByRole('link', { name: 'Start' }).click();
-  const press = withMouse(page);
+  const press = playing(page, 'site-wont-open');
   const look = async (name: string) => {
     await picture(page, `hints-${name}`);
     await expectSound(page);
@@ -30,7 +30,7 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
   await expect(page.getByText('Hint 1 of 3:')).toBeVisible();
   await press('A clearer hint');
   await press('Tell me exactly');
-  await expect(page.getByText('Hint 3 of 3: Open “Get online” and choose')).toBeVisible();
+  await expect(page.getByText('Hint 3 of 3:')).toBeVisible();
   await press('Start checking');
   await press(/^Get online/);
   await press('Open a different site');
@@ -75,7 +75,7 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   test.setTimeout(60_000);
   await after(page, beforeSolo);
   await page.goto('./#ticket/site-wont-open');
-  const press = withMouse(page);
+  const press = playing(page, 'site-wont-open');
   const look = async (name: string) => {
     await picture(page, `solo-${name}`);
     await expectSound(page);
@@ -91,10 +91,15 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await page.keyboard.type(' lms.centre.test');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('log')).toContainText('DNS name does not exist');
-  await expect(
-    page.getByText('In your notes now: This PC can’t find the name at all.'),
-  ).toBeVisible();
+  // It asks what that means. A wrong answer teaches nothing, and doesn't give the right one.
+  const reading = page.getByRole('region', { name: 'What does that tell you?' });
   await expect(console(page)).toBeFocused();
+  await reading.getByRole('checkbox', { name: 'On this PC the name points to 10.20.4.15' }).check();
+  await reading.getByRole('button', { name: 'Add to my notes' }).click();
+  await expect(reading.getByText('so nothing went in your notes')).toBeVisible();
+  await expect(reading.getByText('Being shown counts as help.')).toBeVisible();
+  await say(page, 'site-wont-open');
+  await expect(noted(page, 'This PC can’t find the name at all')).toBeVisible();
 
   await type(page, 'fix it');
   await expect(page.getByText('This console knows only some commands.')).toBeVisible();
@@ -103,7 +108,9 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await expect(console(page)).toHaveValue('Resolve-DnsName lms.centre.test');
   await page.keyboard.press('Escape');
   await type(page, 'NSLOOKUP  lms.centre.test  10.20.0.10');
+  await say(page, 'site-wont-open');
   await type(page, 'gip');
+  await say(page, 'site-wont-open');
   await look('console');
 
   const change = 'Set-DnsClientServerAddress –InterfaceAlias “Ethernet” –Reset';
@@ -150,9 +157,8 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
 
 test('the Guided round points at nothing until it’s asked to', async ({ page }) => {
   await page.goto('./#ticket/site-wont-open');
-  const press = withMouse(page);
+  const press = playing(page, 'site-wont-open');
   const loud = page.locator('main button[class*="mainButton"]:enabled');
-  await expect(page.getByText('You decide which to check, in any order')).toBeVisible();
   await press('Start checking');
   await expect(page.getByRole('heading', { name: 'Where do you want to start?' })).toBeFocused();
   await expect(page.locator('[data-step][aria-current]')).toHaveCount(0);
@@ -168,16 +174,18 @@ test('the Guided round points at nothing until it’s asked to', async ({ page }
   await press(/^Find the address/);
   await press('Working');
   await expect(page.getByText(/What tells you that\?.*What could you check here\?$/)).toBeVisible();
-  // What a result means is still said, without asking.
+  // What a result means is asked first. Then it's said, without asking.
   await press(/^Get online/);
-  await press('Open a different site');
+  await page.getByRole('button', { name: 'A different site' }).click();
+  await expect(page.getByText('The PC is online, so the trouble is further along.')).toHaveCount(0);
+  await say(page, 'site-wont-open');
   await expect(page.getByText('The PC is online, so the trouble is further along.')).toBeVisible();
   await expect(loud).toHaveCount(0);
 
   await press('Hint');
   await expect(page.getByText('Hint 1 of 3:')).toBeVisible();
-  await page.getByText('Show me the rest').click();
-  await press('Show me');
+  await page.getByText('Walk me through the rest').click();
+  await press('Walk me through it');
   await expect(page.getByText(/^Next:/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
 });
@@ -185,10 +193,10 @@ test('the Guided round points at nothing until it’s asked to', async ({ page }
 test('a hint on your own means done with help', async ({ page }) => {
   await after(page, beforeSolo);
   await page.goto('./#ticket/site-wont-open');
-  const press = withMouse(page);
+  const press = playing(page, 'site-wont-open');
   await press('Hint');
-  await page.getByText('Show me the rest').click();
-  await press('Show me');
+  await page.getByText('Walk me through the rest').click();
+  await press('Walk me through it');
   // From here the app points the way, so follow it to the end.
   for (let i = 0; i < 40; i++) {
     if (await page.getByLabel('What was wrong?').isVisible()) break;
@@ -217,7 +225,8 @@ test('Copy for Claude takes the question and what’s been found', async ({ page
   await after(page, beforeHints);
   await page.goto('./#ticket/site-wont-open');
   await page.getByRole('button', { name: /^Find the address/ }).click();
-  await page.getByRole('button', { name: 'Look up the name' }).click();
+  await type(page, 'Resolve-DnsName lms.centre.test');
+  await say(page, 'site-wont-open');
   await page.getByText('Ask why').click();
   await page.getByLabel('Still wondering? Ask Claude').fill('What is a TTL?');
   await page.getByRole('button', { name: 'Copy for Claude' }).click();

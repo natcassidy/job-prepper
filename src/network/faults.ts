@@ -129,7 +129,7 @@ const loose = (desk: Desk, title: string, says: string): Fault => ({
       says: 'It said Media disconnected. That’s about the connection itself, so nothing further away mattered yet.',
     },
     {
-      says: 'The cable was in at the computer, and its light was off. So the trouble was at the other end, or in between.',
+      says: 'The cable was in at the computer, and its light was off. So the trouble was most likely at the other end, or in between.',
     },
     {
       says: `On sw01, port ${desk.port} was empty and cable ${desk.cable} was hanging loose.`,
@@ -174,7 +174,7 @@ const wrongGateway = (desk: Desk, gateway: string, title: string, says: string):
     },
   ],
   prevent:
-    'Leave desk computers on automatic. When one needs a fixed address, reserve it on the DHCP server, so the gateway comes with it.',
+    'Leave computers on automatic. When one needs a fixed address, reserve it on the DHCP server, so the gateway comes with it.',
 });
 
 // 3. A trunk that leaves out a VLAN.
@@ -233,7 +233,7 @@ const noneLeft = (
     'An address that starts with 169.254 is one that Windows made up, because nobody gave it one. Who hands them out here?',
     `The DHCP server on dns01 has no addresses left in the scope ${scope.name}. Make its range longer. Then run ipconfig /renew on ${desk.name}.`,
   ],
-  was: `The DHCP server had run out of addresses for ${inRoom(desk)}. The scope had ${scope.last - scope.first + 1}, and all of them were leased, ${scope.guests.length === 2 ? 'two' : 'most'} of them by visitors’ laptops. The computer got nothing, so Windows gave it an address that leads nowhere.`,
+  was: `The DHCP server had run out of addresses for ${inRoom(desk)}. The scope had ${scope.last - scope.first + 1}, and all of them were leased, ${scope.guests.length === 2 ? 'two' : 'most'} of them by visitors’ laptops. The computer got nothing, so Windows made up an address, and one like that can’t leave its own network.`,
   trail: [
     {
       on: desk.id,
@@ -333,9 +333,9 @@ const wrongVlan = (desk: Desk, to: string, title: string, says: string): Fault =
       },
       {
         on: peer(desk).id,
-        type: 'ipconfig',
+        type: 'ipconfig /renew',
         shows: peer(desk).ip,
-        says: `${peer(desk).name} had a proper one, so the DHCP server was working.`,
+        says: `${peer(desk).name} asked again and got its address, so the DHCP server was answering. An address by itself doesn’t show that: a computer keeps the one it has for days.`,
       },
       {
         says: `Cable ${desk.cable} went to port ${to} of sw01. In the list of ports, that one was in VLAN 1, which nothing else uses.`,
@@ -373,7 +373,7 @@ const blocks = (
     'It answers a ping, and not port 443. Something on the way treats the two differently. What reads ports?',
     `fw01 has a rule called ${rule} at the top, which blocks ${cut.whose} from the site. Turn it off.`,
   ],
-  was: `An old firewall rule, ${rule}, was still on. It blocked ${cut.whose} from the learning site on port 443, and stood above the rule that lets them in. The first rule that fits decides.`,
+  was: `An old firewall rule, ${rule}, was still on. It blocked ${cut.whose} from the learning site on port 443, and stood above the rule that lets them in. On this firewall, the first rule that fits decides. Windows’ own firewall is different: there, a rule that blocks beats one that allows, wherever it’s listed.`,
   trail: [
     {
       on: cut.test.id,
@@ -465,7 +465,7 @@ const wrongDns = (desk: Desk, title: string, says: string): Fault => ({
     },
   ],
   prevent:
-    'Leave desk computers on automatic, so the DNS server comes with the address. Then moving it means one change in one place.',
+    'Leave computers on automatic, so the DNS server comes with the address. Then moving it means one change in one place.',
 });
 
 // 10. A name that points to the wrong place.
@@ -503,7 +503,7 @@ const wrongRecord = (ip: string, who: string, title: string, says: string): Faul
     },
   ],
   prevent:
-    'When a server gets a new address, change its record in the same piece of work, and look the name up afterwards.',
+    'When a server gets a new address, change its record in the same piece of work, and look the name up afterwards. Computers keep an answer for a while, so at work some would go on to the old address until it ran out, or until somebody ran ipconfig /flushdns on them.',
 });
 
 type Middle = {
@@ -531,7 +531,7 @@ const middle = (
   },
   hints: [
     'It’s the same for everyone, so look at what everyone shares. How far does each of them get?',
-    'See which device answers last. Then look at its lights, and at the cable that goes on from there.',
+    'See which device answers last. Then look at its lights, and at the cable that goes on from there. A switch never answers a ping, so look at its lights as well.',
     `Cable ${label}, between ${between}, has come out of ${where}. Plug it in again.`,
   ],
   was: `Cable ${label}, between ${between}, had come out of ${where}. Everything past that point was out of reach, for everyone.`,
@@ -542,7 +542,7 @@ const middle = (
     },
   ],
   prevent:
-    'Tie cables back so they don’t hang in the way, and look at the lights before you close the cabinet. A second path would keep everyone working while one is out.',
+    'Tie cables back so they don’t hang in the way, and look at the lights before you close the cabinet. A second path can keep everyone working while one is out, but it has to be set up for that. An extra cable by itself can make a loop, and bring the whole network down.',
 });
 
 // 12. A mask that makes the network look bigger than it is.
@@ -556,7 +556,7 @@ const wrongMask = (desk: Desk, title: string, says: string): Fault => ({
     `Run ipconfig on ${desk.name} and on ${peer(desk).name}, and compare every line. The mask says which addresses are on the computer’s own network.`,
     `The mask on ${desk.name} is 255.255.0.0, so it takes the servers for neighbours. Put its settings back to automatic, or type 255.255.255.0.`,
   ],
-  was: 'Somebody had typed in the computer’s settings by hand, with the mask 255.255.0.0 instead of 255.255.255.0. To this computer, everything that starts with 10.20 was right next door. So it called out for the servers on its own network, and never handed anything to the gateway.',
+  was: 'Somebody had typed in the computer’s settings by hand, with the mask 255.255.0.0 instead of 255.255.255.0. To this computer, everything that starts with 10.20 was right next door. So it called out for the servers on its own network, and never handed that traffic to the gateway. Websites outside don’t start with 10.20, so those can still open. That makes this one confusing at work.',
   trail: [
     {
       on: desk.id,
@@ -578,7 +578,7 @@ const wrongMask = (desk: Desk, title: string, says: string): Fault => ({
     },
   ],
   prevent:
-    'Leave desk computers on automatic, so the mask comes with the address. Some routers answer on behalf of the far network, which is called proxy ARP. That hides a mistake like this one until the router is replaced.',
+    'Leave computers on automatic, so the mask comes with the address. Some routers answer on behalf of the far network, which is called proxy ARP. That hides a mistake like this one until somebody turns it off, or puts in a router that doesn’t do it.',
 });
 
 // 13. A router that doesn't know the way there.
@@ -619,10 +619,12 @@ const noWayThere = (
       shows: '10.20.12.1  reports: Destination net unreachable',
       says: 'It stopped at the first router, so there was nothing to look for further on.',
     },
-    { says: `rt01’s route table had nothing for ${to}.` },
+    {
+      says: `rt01’s route table had nothing for ${to}. Some routers say host here and not net, so read the table before you decide.`,
+    },
   ],
   prevent:
-    'Keep a copy of a router’s settings from before each change, and compare the two route tables after it.',
+    'Save a router’s settings and its route table before each change, and compare both afterwards.',
 });
 
 // 14. Nothing that lets them in.
@@ -645,7 +647,7 @@ const ruleOff = (
     'One kind of traffic is stopped and the rest isn’t. Read what fw01 has denied lately, and which rule decided.',
     `The rule ${rule} on fw01 is turned off, so nothing lets that traffic in. Turn it on.`,
   ],
-  was: `The firewall rule ${rule} had been turned off. No other rule fitted that traffic, and a firewall denies what no rule allows.`,
+  was: `The firewall rule ${rule} had been turned off. No other rule fitted that traffic, and this firewall, like many, denies what no rule allows.`,
   trail: [
     ...clue,
     {
@@ -654,7 +656,7 @@ const ruleOff = (
     { says: `In the list of rules, ${rule} was off.` },
   ],
   prevent:
-    'Before you turn a rule off, look in the log for what still uses it. Then turn it off for a day before you remove it.',
+    'Before you turn a rule off, look in the log for what still uses it. Then leave it off for longer than the longest gap between two uses, such as a month or a term, before you remove it.',
 });
 
 const room12 = '10.20.12.0/24';
@@ -726,7 +728,7 @@ export const faults: Record<string, [Fault, ...Fault[]]> = {
       dana,
       '10.20.8.254',
       'The site won’t open on my laptop',
-      'The learning site won’t open on my laptop since I had it set up for a workshop somewhere else. The PCs in Room 12 are fine.',
+      'The learning site won’t open on my laptop since somebody went through its settings to get a projector going. The PCs in Room 12 are fine.',
     ),
   ],
   'call-3': [
@@ -802,7 +804,7 @@ export const faults: Record<string, [Fault, ...Fault[]]> = {
       dana,
       '6',
       'My laptop has a connection and nothing opens',
-      'My laptop in the staff room has a light at the back, and nothing opens. Room 12 is fine. Somebody was changing things on the switch.',
+      'My laptop in the staff room has a light at the back, and nothing opens. I plugged it in this morning, and somebody was changing things on the switch last night. Room 12 is fine.',
     ),
   ],
   'call-7': [
@@ -849,12 +851,12 @@ export const faults: Record<string, [Fault, ...Fault[]]> = {
     wrongDns(
       dana,
       'My laptop can’t open the learning site',
-      'My laptop can’t open the learning site since I had it set up at another centre. It opens on the PCs in Room 12.',
+      'My laptop can’t open the learning site since a friend changed some settings to make it faster. It opens on the PCs in Room 12.',
     ),
     wrongDns(
       teach,
       'The teaching PC can’t open the site',
-      'The teaching PC in Room 12 can’t open the learning site. Somebody followed a guide to make it faster. The student PC is fine.',
+      'The teaching PC in Room 12 can’t open the learning site. It was working before the holidays, and somebody had it open for repairs. The student PC is fine.',
     ),
     wrongDns(
       student,

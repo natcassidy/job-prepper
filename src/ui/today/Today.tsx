@@ -138,6 +138,7 @@ function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
 function Wires() {
   const { network = {} } = useProgress().saved;
   const found = calls.filter(({ id }) => id in network).length;
+  const next = found > 0 && calls.find(({ id }) => !(id in network));
   return (
     <section aria-labelledby="wires" className={parts.others}>
       <h2 id="wires">Hands on</h2>
@@ -153,6 +154,12 @@ function Wires() {
                 : `You’ve found all ${calls.length} faults. Each comes back in other places.`}
           </span>
         </li>
+        {next && (
+          <li>
+            <a href={`#network/${next.id}`}>{next.title}</a>
+            <span className={parts.quiet}>The next fault on it. {next.who} called.</span>
+          </li>
+        )}
       </ul>
     </section>
   );

@@ -410,6 +410,7 @@ export const ticket: Ticket = {
       note: 'Nobody has changed anything on this server lately',
       means:
         'Not every fault follows a change. Some build up for years, until the day something runs out.',
+      unlike: ['Something was changed on this server on Thursday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'nothing' }],
     },
     {
@@ -417,6 +418,7 @@ export const ticket: Ticket = {
       note: 'Welding has asked for photos since Monday',
       means: 'One course is handing in more than it used to. Check whether it still fits.',
       highlight: 'photos of every weld',
+      unlike: ['Every course has asked for photos since Monday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'photos' }],
     },
     {
@@ -424,6 +426,10 @@ export const ticket: Ticket = {
       note: 'The server room had its power off on Sunday',
       means: 'Not everything comes back on by itself afterwards. Check what’s still off.',
       highlight: 'power off',
+      unlike: [
+        'The server room has no power at the moment',
+        'The power was off in Room 6, and not in the server room',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'power' }],
     },
   ],

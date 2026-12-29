@@ -12,7 +12,7 @@ export const terms: Term[] = [
     name: 'Trunk',
     words: ['trunk', 'Trunk'],
     means:
-      'One cable that carries several VLANs at once. Each frame on it is marked with its VLAN’s number, so the other end can tell them apart.',
+      'One cable that carries several VLANs at once. What it carries is marked with the VLAN’s number, except for one VLAN that can go unmarked, so the other end can tell them apart.',
   },
   {
     name: 'Subnet mask',
@@ -24,7 +24,7 @@ export const terms: Term[] = [
     name: '169.254 address',
     words: ['169.254'],
     means:
-      'An address that Windows makes up for itself when it asked for one and nobody answered. It leads nowhere, so look for why nobody answered.',
+      'An address that Windows makes up for itself when it asked for one and nobody answered. It can’t go through a router, so look for why nobody answered.',
   },
   {
     name: 'Router',

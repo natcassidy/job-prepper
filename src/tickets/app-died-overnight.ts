@@ -313,6 +313,7 @@ export const ticket: Ticket = {
       means:
         'Nobody planned it, and the time set aside for restarts ended at 23:00. See whether it needed one.',
       highlight: '22:48',
+      unlike: ['Everything that was installed went in before the restart'],
       when: [{ topic: 'document.read', id: 'patch list', proves: 'second update' }],
     },
     {

@@ -1,9 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { fact } from '../../engine/learn';
 import { readings } from '../../engine/read';
-import { type Entry, idle } from '../../engine/run';
+import { type Entry, idle, nearly } from '../../engine/run';
 import { complete } from '../../world/complete';
 import parts from '../parts/parts.module.css';
+import { Rang } from '../shift/Rang';
+import { Took } from './ClassClock';
 import { Command } from './Command';
 import styles from './Console.module.css';
 import { usePlaying } from './context';
@@ -16,12 +18,13 @@ type Typed = { entry: Entry; at: number; on: string; command: string };
 
 /** The console: one computer at a time, with everything typed on it. */
 export function Console() {
-  const { ticket, run, send, on, moveTo, line, setLine, wide, toReading } = usePlaying();
+  const { ticket, run, send, on, moveTo, line, setLine, wide, inShift, toReading } = usePlaying();
   const [from, setFrom] = useState(0); // `cls` hides everything before this
   const [back, setBack] = useState(0); // how far back in the history
   const tab = useRef<{ options: string[]; at: number } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [more, setMore] = useState(false); // there's output below what can be seen
   const id = useId();
 
   const typed: Typed[] = run.log.flatMap((entry, at) =>
@@ -35,6 +38,8 @@ export function Console() {
   const asks = !!newest && !!last && readings(ticket, run, last.at).length > 0;
   const changed = run.fixes.at(-1);
   const nothing = !!changed && changed.entry === last?.at && idle(run, changed);
+  const near = run.round !== 'solo' && nearly(ticket, run);
+  const part = near && near.done > 0 ? near : undefined;
   const machines = Object.entries(run.world.machines ?? {}).filter(([, each]) => !each.appliance);
   const host = run.world.machines?.[on]?.host;
 
@@ -44,10 +49,16 @@ export function Console() {
     const latest = box?.lastElementChild as HTMLElement | null;
     // To the end, unless the last answer is longer than the window. Then to where it starts.
     if (box && latest) box.scrollTop = latest.offsetTop - 8;
+    lookBelow();
     if (document.activeElement === input.current) {
       input.current?.scrollIntoView({ block: 'nearest' });
     }
   }, [run.log.length, on]);
+
+  function lookBelow() {
+    const box = screen.current;
+    setMore(!!box && box.scrollHeight - box.scrollTop - box.clientHeight > 12);
+  }
 
   function write(text: string) {
     setLine(text);
@@ -97,8 +108,15 @@ export function Console() {
             ))}
           </select>
         </div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so it has to take focus */}
-        <div ref={screen} className={styles.screen} role="log" aria-label="Output" tabIndex={0}>
+        <div
+          ref={screen}
+          className={styles.screen}
+          role="log"
+          aria-label="Output"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so it has to take focus
+          tabIndex={0}
+          onScroll={lookBelow}
+        >
           {here.map(({ entry, at, command }) => (
             <div key={at}>
               <code>
@@ -125,6 +143,18 @@ export function Console() {
             </div>
           ))}
         </div>
+        {more && (
+          <button
+            type="button"
+            className={styles.more}
+            onClick={() => {
+              const box = screen.current;
+              if (box) box.scrollTop += box.clientHeight - 24;
+            }}
+          >
+            More below
+          </button>
+        )}
         <form
           className={styles.line}
           onSubmit={(event) => {
@@ -171,8 +201,16 @@ export function Console() {
           <p>
             {nothing
               ? 'It ran, and nothing is different now.'
-              : `That’s changed. To see whether it worked, use “Did it work?” ${run.stage === 'fix' ? 'higher up' : 'in Fix'}.`}
+              : part
+                ? `That’s changed. It’s ${part.done} of the ${part.fix.actions.length} commands that “${part.fix.label}” takes.`
+                : `That’s changed. To see whether it worked, use “Did it work?” ${run.stage === 'fix' ? 'higher up' : 'in Fix'}.`}
           </p>
+        )}
+        {newest && inShift && (
+          <>
+            <Took entry={newest} />
+            <Rang here={ticket} entry={newest} />
+          </>
         )}
       </div>
       <p id={`${id}keys`} className={styles.keys}>

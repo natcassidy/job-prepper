@@ -1,3 +1,4 @@
+import { commandFor, given } from '../world/console';
 import { perform } from '../world/perform';
 import type {
   Action,
@@ -537,12 +538,14 @@ function recognise(ticket: Ticket, fixes: Applied[], world: World): Applied[] {
   for (let at = first; at < fixes.length; at++) {
     const from = fixes[at];
     if (!from) break;
-    const match = ticket.fixes.find((each) => {
+    const actions = fixes.slice(at).flatMap((each) => each.actions);
+    const matches = ticket.fixes.filter((each) => {
       const after = each.actions.reduce((w, action) => perform(w, action).world, from.before);
       return same(after, world);
     });
+    // Two fixes can end up the same, such as starting an app and starting its whole server.
+    const match = matches.find((each) => same(each.actions, actions)) ?? matches[0];
     if (match) {
-      const actions = fixes.slice(at).flatMap((each) => each.actions);
       return [...fixes.slice(0, at), { ...from, fix: match.id, actions }];
     }
   }
@@ -683,10 +686,54 @@ export function unwanted(ticket: Ticket, run: Run) {
     if (idle(run, change) || replaced(run, change)) continue;
     const fix = meant(ticket, change);
     const says =
-      (change.fix && fix?.harm) || notYet.find((each) => each.undo && each.after === fix?.id)?.says;
+      (change.fix && fix?.harm) ||
+      tooWide(ticket, change) ||
+      notYet.find((each) => each.undo && each.after === fix?.id)?.says;
     if (says) return { entry: change.entry, says, ...(change.fix && { fix: change.fix }) };
   }
   return undefined;
+}
+
+/** Why something typed can't stay when it does a fix's work with its limit left out. */
+function tooWide(ticket: Ticket, { fix, actions }: Applied): string | undefined {
+  if (fix) return undefined;
+  return ticket.fixes.find(
+    (each) =>
+      each.needs &&
+      actions.some((typed) => {
+        const limit = typed.do === 'run' && given(typed.command, each.needs?.option ?? '');
+        return likeness(each, typed) && (!limit || limit.toLowerCase() === 'any');
+      }),
+  )?.needs?.says;
+}
+
+const likeness = (fix: Fix, typed: Action) =>
+  typed.do === 'run' &&
+  fix.actions.some(
+    (action) =>
+      action.do === 'run' &&
+      action.on === typed.on &&
+      commandFor(action.command)?.name === commandFor(typed.command)?.name,
+  );
+
+/**
+ * What the last thing typed was on the way to being, when it isn't one of the ticket's fixes yet:
+ * some of its commands, or the right command with something else in it.
+ */
+export function nearly(ticket: Ticket, run: Run): { fix: Fix; done: number } | undefined {
+  const change = run.fixes.at(-1);
+  if (!change || change.fix || idle(run, change)) return undefined;
+  const useful = causeOf(ticket, run.cause).solvedBy.flat();
+  const fixes = ticket.fixes.filter(({ id }) => useful.includes(id));
+  for (const fix of fixes) {
+    let world = change.before;
+    for (const [i, action] of fix.actions.slice(0, -1).entries()) {
+      world = perform(world, action).world;
+      if (same(world, run.world) && !same(world, change.before)) return { fix, done: i + 1 };
+    }
+  }
+  const alike = fixes.find((fix) => change.actions.some((typed) => likeness(fix, typed)));
+  return alike && { fix: alike, done: 0 };
 }
 
 /** The ticket's own fix that a change is, or that something typed does the first part of. */

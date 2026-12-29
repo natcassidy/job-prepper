@@ -87,12 +87,18 @@ export function NetworkSettings({ play, send, on }: Opened & { on: HostId }) {
         ))}
       </fieldset>
       {manual && (
-        <div className={styles.fields}>
-          <Field label="IP address" {...field('ip')} />
-          <Field label="Subnet mask" {...field('mask')} />
-          <Field label="Gateway" {...field('gateway')} />
-          <Field label="Preferred DNS" {...field('dns')} />
-        </div>
+        <>
+          <div className={styles.fields}>
+            <Field label="IP address" {...field('ip')} />
+            <Field label="Subnet mask" {...field('mask')} />
+            <Field label="Gateway" {...field('gateway')} />
+            <Field label="Preferred DNS" {...field('dns')} />
+          </div>
+          <p className={parts.quiet}>
+            The subnet mask says which addresses are on this computer’s own network. The gateway has
+            to be one of them, because everything else goes through it.
+          </p>
+        </>
       )}
       <div>
         <button type="submit" className={parts.button}>

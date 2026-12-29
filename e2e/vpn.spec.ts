@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, playing, say, withKeyboard, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the second ticket.
@@ -15,7 +15,7 @@ const looking = (page: Page, round: string) => async (name: string) => {
 test('Guided: the whole round', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('./#ticket/cant-connect-from-home');
-  const press = withMouse(page);
+  const press = playing(page, 'cant-connect-from-home');
   const look = looking(page, 'guided');
 
   await look('call');
@@ -57,13 +57,13 @@ test('Guided: the whole round', async ({ page }) => {
 test('With hints: a fix that looks right, then the one that is', async ({ page }) => {
   await after(page, { 'cant-connect-from-home': [first] });
   await page.goto('./#ticket/cant-connect-from-home');
-  const press = withMouse(page);
+  const press = playing(page, 'cant-connect-from-home');
 
   await press('Start checking');
   await press(/^Trust it/);
   await press('Try to connect, and read what it says');
   await press('See which issuers the laptop trusts');
-  await expect(page.getByRole('log').or(page.locator('main'))).not.toContainText('CN=Centre CA');
+  await expect(page.getByRole('log')).not.toContainText('CN=Centre CA');
   await press('Open the certificate the server shows');
   await expect(page.getByRole('row', { name: /^Issuer/ })).toContainText('It isn’t on the list');
   await looking(page, 'hints')('certificate');
@@ -80,7 +80,9 @@ test('With hints: a fix that looks right, then the one that is', async ({ page }
   );
   await press('Hint');
   await press('A clearer hint');
-  await expect(page.getByText('It has to put this right')).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: 'Hint 2 of 3' })).toContainText(
+    'so it reads the computer’s list',
+  );
   await looking(page, 'hints')('not-yet');
   await press(/to the laptop’s trusted list/);
   await press('Do it: Add the centre’s issuer to the laptop’s trusted list');
@@ -95,11 +97,12 @@ test('On your own: typed, then the exercise that goes with it', async ({ page })
   test.setTimeout(60_000);
   await after(page, { 'cant-connect-from-home': [first, second] });
   await page.goto('./#ticket/cant-connect-from-home');
-  const press = withMouse(page);
+  const press = playing(page, 'cant-connect-from-home');
   const console = page.getByRole('textbox', { name: /PS> Command$/ });
   const type = async (command: string) => {
     await console.fill(command);
     await page.keyboard.press('Enter');
+    await say(page, 'cant-connect-from-home', 'keyboard');
   };
 
   await expect(page.getByRole('button', { name: 'Start checking' })).toBeVisible();

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, playing, say, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the fifth and sixth tickets.
@@ -9,11 +9,12 @@ const looking = (page: Page, round: string) => async (name: string) => {
   await expectSound(page);
 };
 
-const typing = (page: Page) => async (computer: string, command: string) => {
+const typing = (page: Page, id: string) => async (computer: string, command: string) => {
   await page.getByLabel('Computer').selectOption(computer);
   await page.getByRole('textbox', { name: /Command/ }).focus();
   await page.keyboard.type(command);
   await page.keyboard.press('Enter');
+  await say(page, id, 'keyboard');
 };
 
 const pc = 'pc-wont-let-me-in';
@@ -26,7 +27,7 @@ const pcGoals = [
 test('the classroom PC, Guided: the screen says what’s refusing', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${pc}`);
-  const press = withMouse(page);
+  const press = playing(page, pc);
   const look = looking(page, 'pc-guided');
 
   await look('call');
@@ -62,7 +63,7 @@ test('the classroom PC, Guided: the screen says what’s refusing', async ({ pag
 test('the classroom PC, With hints: a new password doesn’t get her in', async ({ page }) => {
   await after(page, { [pc]: ['trust-lost'] });
   await page.goto(`./#ticket/${pc}`);
-  const press = withMouse(page);
+  const press = playing(page, pc);
   const look = looking(page, 'pc-hints');
 
   await press('Start checking');
@@ -84,10 +85,9 @@ test('the classroom PC, With hints: a new password doesn’t get her in', async 
   await expect(page.getByLabel('Result')).toBeHidden();
   await press(/Repair the trust between this PC/);
   await press(/^Do it: Repair the trust between this PC/);
-  await expect(page.getByText('Done, and it changed nothing')).toBeVisible();
   // The reason it failed has to be readable without scrolling sideways.
   const reason = page
-    .getByLabel('Result')
+    .getByRole('log')
     .getByText(/could not be contacted/)
     .last();
   const cutOff = await reason.evaluate((line) => {
@@ -114,9 +114,9 @@ test('the classroom PC, On your own: typed, with the keyboard only', async ({ pa
   await after(page, { [pc]: ['trust-lost', 'dead-socket'] });
   await page.goto(`./#ticket/${pc}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, pc, 'keyboard');
   const look = looking(page, 'pc-solo');
-  const type = typing(page);
+  const type = typing(page, pc);
 
   await press('Start checking');
   await type('Room 12 teaching PC', 'Test-ComputerSecureChannel -Verbose');
@@ -151,7 +151,7 @@ const accountGoals = [
 test('the locked account, Guided: unlocking isn’t enough', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${account}`);
-  const press = withMouse(page);
+  const press = playing(page, account);
   const look = looking(page, 'lock-guided');
 
   await look('call');
@@ -186,7 +186,7 @@ test('the locked account, Guided: unlocking isn’t enough', async ({ page }) =>
 test('the locked account, With hints: a password the laptop kept', async ({ page }) => {
   await after(page, { [account]: ['left-signed-in'] });
   await page.goto(`./#ticket/${account}`);
-  const press = withMouse(page);
+  const press = playing(page, account);
   const look = looking(page, 'lock-hints');
 
   await press('Start checking');
@@ -213,9 +213,9 @@ test('the locked account, On your own: typed, with the keyboard only', async ({ 
   await after(page, { [account]: ['left-signed-in', 'saved-old'] });
   await page.goto(`./#ticket/${account}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, account, 'keyboard');
   const look = looking(page, 'lock-solo');
-  const type = typing(page);
+  const type = typing(page, account);
 
   await press('Start checking');
   await type('Domain controller', 'Search-ADAccount -LockedOut | ft Name, LockedOut');

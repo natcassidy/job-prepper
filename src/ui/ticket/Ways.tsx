@@ -1,7 +1,7 @@
 import { commandFor } from '../../world/console';
 import { Command } from './Command';
 import { usePlaying } from './context';
-import { placeName } from './Places';
+import { placeName } from './placeNames';
 import styles from './ticket.module.css';
 
 /**
@@ -46,8 +46,8 @@ export function Ways() {
       ))}
       {windows.size > 0 && (
         <p>
-          {lines.size > 0 ? 'Or open' : 'Open'}, under the console:{' '}
-          {new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(windows)}.
+          {lines.size > 0 ? 'Or open' : 'There’s nothing to type for this one. Open'}, under the
+          console: {new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(windows)}.
         </p>
       )}
       {lines.size > 0 && (

@@ -6,6 +6,7 @@ import {
   begin,
   type Do,
   draw,
+  drawn,
   elsewhere,
   first,
   leftOver,
@@ -100,26 +101,55 @@ function List() {
 /** Calls that are open, for as long as the tab is. */
 const open = new Map<string, Play>();
 
+/** Which fault each open call has, so that loading the page again doesn't change it for another. */
+const memory = {
+  key: 'job-prepper-calls',
+  all(): Record<string, [kind: string, title: string]> {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(this.key) ?? '{}') ?? {};
+    } catch {
+      return {};
+    }
+  },
+  keep({ call, kind, fault, closed }: Play) {
+    const { [call]: _, ...others } = this.all();
+    const all = kind && fault && !closed ? { ...others, [call]: [kind, fault.title] } : others;
+    try {
+      window.sessionStorage.setItem(this.key, JSON.stringify(all));
+    } catch {
+      // Without it, a call that's loaded again only starts in another place.
+    }
+  },
+};
+
 /** What somebody finds when they open a call: where they were, or the fault in a new place. */
 function opened(call: string): Play {
   const { network = {} } = store.get().saved;
   const was = open.get(call);
   if (was && !was.closed) return was;
-  if (call === another) return begin(call, draw(Object.keys(network), was?.fault));
+  const [kind = '', title = ''] = (!was && memory.all()[call]) || [];
+  const again = drawn(kind, title);
+  if (again) return begin(call, again);
+  if (call === another) return begin(call, draw(network, was?.fault));
   return begin(
     call,
-    call in network ? elsewhere(call, was?.fault ?? first(call)?.fault) : first(call),
+    call in network ? elsewhere(call, was?.fault ?? first(call)?.fault, network) : first(call),
   );
 }
 
 function Playing({ call }: { call: string }) {
-  const [play, setPlay] = useState(() => opened(call));
+  const [play, setPlay] = useState(() => {
+    const now = opened(call);
+    memory.keep(now);
+    return now;
+  });
   const wide = useMedia('(min-width: 1000px)');
   const [device, setDevice] = useState<DeviceId | null>(null);
   const [tabs, setTabs] = useState<Partial<Record<DeviceId, string>>>({});
 
   function put(next: Play) {
     open.set(call, next);
+    memory.keep(next);
     setPlay(next);
   }
 
@@ -129,7 +159,8 @@ function Playing({ call }: { call: string }) {
     if (next.closed && !play.closed) {
       const typed = Object.values(next.typed).flatMap((lines) => lines.map((each) => each.command));
       if (next.kind) {
-        store.update(keepCall(next.kind, new Date().toISOString(), next.hints > 0, typed));
+        const at = new Date().toISOString();
+        store.update(keepCall(next.kind, at, next.hints > 0, typed, next.fault?.title));
       }
       // After the screen has changed, so there's something to move to.
       setTimeout(() => document.getElementById('closed')?.focus());
@@ -184,27 +215,29 @@ function Playing({ call }: { call: string }) {
       <div className={styles.bench}>
         <div className={styles.map}>
           <Plan play={play} chosen={device} open={show} />
-          {wide && <Says play={play} send={send} />}
         </div>
-        <div className={styles.work}>
-          {device ? (
-            <Device
-              key={device}
-              play={play}
-              id={device}
-              tab={tabs[device]}
-              setTab={(tab) => setTabs((all) => ({ ...all, [device]: tab }))}
-              send={send}
-              open={show}
-              says={!wide && <Says play={play} send={send} />}
-            />
-          ) : (
-            <p className={styles.empty}>
-              Choose a device on the plan to open it.
-              {fault && ' The computer the caller is on is a good place to start.'}
-            </p>
-          )}
-          <Aside play={play} send={send} again={again} />
+        <div>
+          <div className={styles.work}>
+            {device ? (
+              <Device
+                key={device}
+                play={play}
+                id={device}
+                tab={tabs[device]}
+                setTab={(tab) => setTabs((all) => ({ ...all, [device]: tab }))}
+                send={send}
+                open={show}
+                says={!wide && <Says play={play} send={send} />}
+              />
+            ) : (
+              <p className={styles.empty}>
+                Choose a device on the plan to open it.
+                {fault && ' The computer the caller is on is a good place to start.'}
+              </p>
+            )}
+            <Aside play={play} send={send} again={again} />
+          </div>
+          {(wide || !device) && <Says play={play} send={send} />}
         </div>
       </div>
     </Page>
@@ -216,9 +249,6 @@ function Aside(props: { play: Play; send: (action: Do) => void; again: () => voi
   const { fault } = play;
   return (
     <aside className={styles.aside} aria-label="Help and changes">
-      <p role="status" className={styles.still}>
-        {play.still}
-      </p>
       <Method />
       {fault && !play.closed && (
         <section>
@@ -264,7 +294,7 @@ const method: { ask: string; how: string }[] = [
   { ask: 'Is it connected?', how: 'The light at the back, or ipconfig.' },
   {
     ask: 'Has it got a proper address, and a gateway?',
-    how: 'ipconfig. One that starts with 169.254 isn’t. Compare every line with a computer that works.',
+    how: 'ipconfig /all. An address that starts with 169.254 isn’t. Compare with a computer that works: only the address should be different, and in another room the gateway too.',
   },
   {
     ask: 'Do its neighbour and its gateway answer?',
@@ -272,9 +302,12 @@ const method: { ask: string; how: string }[] = [
   },
   {
     ask: 'How far does it get after that?',
-    how: 'tracert. Then the route table where the replies stop, and the one after it.',
+    how: 'tracert. Then the route table where the replies stop, and the one after it. “Net unreachable” comes from a router that has no route. “Host unreachable” means that whoever sent it looked for the address on its own network, and nobody answered.',
   },
-  { ask: 'Does the name turn into an address?', how: 'nslookup.' },
+  {
+    ask: 'Does the name turn into the right address?',
+    how: 'nslookup. Compare the answer with ipconfig on the server itself.',
+  },
   {
     ask: 'Is it let in at the end?',
     how: 'Test-NetConnection with -Port 443. Then the firewall’s rules.',
@@ -297,16 +330,24 @@ function Method() {
   );
 }
 
-/** What came of the last change. On a wide screen it's by the plan, so it's never in the way. */
-function Says({ play: { says }, send }: { play: Play; send: (action: Do) => void }) {
+/** What came of the last change, or why the call isn't over. It follows along at the bottom. */
+function Says({ play: { says, still }, send }: { play: Play; send: (action: Do) => void }) {
   return (
-    <div id="says" tabIndex={-1} role="status" className={styles.says} data-ok={says?.ok}>
-      {says && (
+    <div id="says" tabIndex={-1} role="status" className={styles.says} data-ok={says?.ok ?? false}>
+      {(says || still) && (
         <>
           <p>
-            <b>{says.ok ? 'Done.' : 'Not changed.'}</b> {says.text}
-            {!/[.?!]$/.test(says.text) && '.'}
-            {says.ok && ' Now test again.'}
+            {says ? (
+              <>
+                <b>{says.ok ? 'Done.' : 'Not changed.'}</b> {says.text}
+                {!/[.?!]$/.test(says.text) && '.'}
+                {says.ok && ' Now test again.'}
+              </>
+            ) : (
+              <>
+                <b>Not over yet.</b> {still}
+              </>
+            )}
           </p>
           <button type="button" className={parts.quietButton} onClick={() => send({ do: 'heard' })}>
             Close<span className={parts.hidden}> this message</span>
@@ -359,8 +400,8 @@ function Closed({ play, more }: { play: Play; more: () => void }) {
         </a>
       </div>
       <p className={parts.quiet}>
-        What was wrong is in your <a href="#notebook">Notebook</a> now, under Network, with the
-        commands you ran.
+        What was wrong is in your <a href="#notebook">Notebook</a> now, under Network. The commands
+        you ran are under Commands.
       </p>
     </section>
   );

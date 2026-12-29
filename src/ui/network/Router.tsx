@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { arpTable, routes } from '../../network/flow';
+import { arpTable, routes, unused } from '../../network/flow';
 import type { RouterId } from '../../network/net';
 import { names } from '../../network/play';
 import parts from '../parts/parts.module.css';
@@ -19,6 +19,23 @@ export function RouteTable({ play, send, on }: On) {
     set: (value: string) => setForm((all) => ({ ...all, [name]: value.trim() })),
   });
   const told = net.routers[on].routes;
+  const waiting = unused(net, on);
+  const remove = (to: string, length: number) => (
+    <button
+      key="remove"
+      type="button"
+      className={parts.quietButton}
+      onClick={() =>
+        send({
+          do: 'remove route',
+          on,
+          at: told.findIndex((each) => each.to === to && each.length === length),
+        })
+      }
+    >
+      Remove {to}/{length}
+    </button>
+  );
 
   function add(event: FormEvent) {
     event.preventDefault();
@@ -42,25 +59,29 @@ export function RouteTable({ play, send, on }: On) {
             via ? <code key="via">{via}</code> : 'None, it’s right here',
             out.name,
             kind === 'connected' ? `Connected, as ${out.ip}` : 'Static',
-            kind === 'static' && (
-              <button
-                key="remove"
-                type="button"
-                className={parts.quietButton}
-                onClick={() =>
-                  send({
-                    do: 'remove route',
-                    on,
-                    at: told.findIndex((each) => each.to === to && each.length === length),
-                  })
-                }
-              >
-                Remove {to}/{length}
-              </button>
-            ),
+            kind === 'static' && remove(to, length),
           ],
         }))}
       />
+      {waiting.length > 0 && (
+        <div className={styles.waiting}>
+          <h3>Set, and not in use</h3>
+          <p>
+            A route is only in the table while its next hop is on a network that {names[on]} is
+            connected to. Look at the lights on its ports.
+          </p>
+          <ul>
+            {waiting.map(({ to, length, via }) => (
+              <li key={`${to}/${length}`}>
+                <code>
+                  {to}/{length}
+                </code>{' '}
+                by way of <code>{via}</code> {remove(to, length)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <form className={styles.form} onSubmit={add}>
         <h3>Add a static route</h3>
         <div className={styles.fields}>
@@ -70,7 +91,8 @@ export function RouteTable({ play, send, on }: On) {
         </div>
         <p className={parts.quiet}>
           The prefix length says how much of the address is the network. With 24, which is the mask
-          255.255.255.0, it’s the first three numbers, and the last one is 0.
+          255.255.255.0, it’s the first three numbers, and the last one is 0. A length of 30 leaves
+          room for only two devices, which is all that a cable between two routers needs.
         </p>
         <div>
           <button type="submit" className={parts.button}>
