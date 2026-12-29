@@ -138,7 +138,8 @@ export function Controls() {
           <>
             <b>That would change the room, so you haven’t done it yet.</b> What do you think is
             wrong first? Name the cause, and you can do it from Fix.
-            {run.began === undefined && ' If the class can’t wait, use “Get the class going”.'}
+            {run.began === undefined &&
+              ' If the class can’t wait, use “Start the class another way”.'}
           </>
         )}
       </p>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ticket as database } from '../tickets/login-error';
 import { ticket } from '../tickets/site-wont-open';
 import { next } from './moves';
+import { attend } from './read';
 import {
   catchUp,
   checkOf,
@@ -11,7 +12,6 @@ import {
   goals,
   helped,
   known,
-  play,
   type Reply,
   type Run,
   same,
@@ -21,7 +21,7 @@ import {
 
 /** Plays a list of events, and returns the run and the last reply. */
 function doing(run: Run, ...events: Event[]): Run {
-  return events.reduce((each, event) => play(ticket, each, event), run);
+  return events.reduce((each, event) => attend(ticket, each, event), run);
 }
 const reply = (run: Run): Reply | undefined => run.log.at(-1)?.reply;
 const check = (id: string): Event => ({ do: 'act', action: checkOf(ticket, id).action });
@@ -63,7 +63,7 @@ describe('checks and notes', () => {
       at('port-on-db'),
     ];
     const run = events.reduce(
-      (each, event) => play(database, each, event),
+      (each, event) => attend(database, each, event),
       start(database, 'service-off', 'hints'),
     );
     // It failed from one end before the fix, and passed at the other end after it. That says nothing
@@ -91,14 +91,14 @@ describe('checks and notes', () => {
     };
     expect(fits(ticket, old)).toBe(false);
     const now = catchUp(ticket, { ...old, elsewhere: 4 });
-    expect(now?.log.map(({ event }) => event)).toEqual([asked, check('lookup')]);
+    expect(now?.log.map(({ event }) => event.do)).toEqual(['ask', 'act', 'read']);
     expect(now?.notes).toEqual([...guided.notes, { fact: 'answer-old', entry: 1 }]);
     expect(now?.elsewhere).toBe(4);
   });
 
   it('keeps each note once, tied to the output it came from', () => {
     const twice = doing(guided, check('server-list'), check('lookup'), check('lookup'));
-    expect(twice.notes.slice(guided.notes.length).map(({ entry }) => entry)).toEqual([0, 1, 1]);
+    expect(twice.notes.slice(guided.notes.length).map(({ entry }) => entry)).toEqual([0, 2, 2]);
   });
 });
 
@@ -237,7 +237,10 @@ describe('typing the wrong name', () => {
     const run = doing(guided, ...slips);
     // The last line does show which server this PC asks, and that's true whatever was asked.
     expect(learned(...slips)).toEqual(['asks-inside']);
-    expect(run.log.map(({ shown }) => shown[0]?.note?.includes('spelling'))).toEqual([true, true]);
+    const said = run.log.flatMap(({ shown }) =>
+      shown.map(({ note }) => note?.includes('spelling')),
+    );
+    expect(said).toEqual([true, true]);
   });
 
   it('still counts the short name, because Windows adds the rest', () => {
@@ -336,6 +339,12 @@ describe('hints', () => {
     expect(helped(guided)).toBe(false);
   });
 
+  /** The first complete proof that's in the notes. */
+  const proofIn = (run: Run) =>
+    ticket.causes
+      .find(({ id }) => id === run.cause)
+      ?.provenBy.find((set) => set.every((each) => known(run).includes(each))) ?? [];
+
   it.each(ticket.causes)('lead all the way to the end: $round', ({ id }) => {
     let run = start(ticket, id, 'hints');
     for (let i = 0; i < 40 && !run.closed; i++) {
@@ -349,7 +358,7 @@ describe('hints', () => {
               ? {
                   do: 'name',
                   cause: id,
-                  proof: ticket.causes.find((cause) => cause.id === id)?.provenBy[0] ?? [],
+                  proof: proofIn(run),
                 }
               : move.move === 'fix'
                 ? { do: 'fix', fix: move.fix }

@@ -1,17 +1,30 @@
 import { useState } from 'react';
-import { calls, isCall, lookAround } from '../../network/calls';
+import { another, calls, enoughToMix, isCall, lookAround } from '../../network/calls';
 import type { DeviceId } from '../../network/net';
-import { act, begin, type Do, faultOf, leftOver, nextAfter, type Play } from '../../network/play';
+import {
+  act,
+  begin,
+  type Do,
+  draw,
+  drawn,
+  elsewhere,
+  first,
+  leftOver,
+  nextAfter,
+  type Play,
+} from '../../network/play';
 import { keepCall } from '../../progress/store';
 import { Icon } from '../parts/Icon';
 import { Page } from '../parts/Page';
 import parts from '../parts/parts.module.css';
 import { Standing } from '../parts/Standing';
 import { TermText } from '../parts/TermText';
+import { useMedia } from '../parts/useMedia';
 import { store, useProgress } from '../progress';
 import { Device } from './Device';
 import styles from './Network.module.css';
 import { Plan } from './Plan';
+import { Trail } from './Trail';
 
 export function Network({ id }: { id?: string | undefined }) {
   return id && isCall(id) ? <Playing key={id} call={id} /> : <List />;
@@ -19,6 +32,7 @@ export function Network({ id }: { id?: string | undefined }) {
 
 function List() {
   const { network = {} } = useProgress().saved;
+  const found = calls.filter(({ id }) => id in network).length;
   const status = (id: string) => {
     const done = network[id];
     return !done ? 'Not started' : done.helped ? 'Done with help' : 'Done alone';
@@ -50,8 +64,24 @@ function List() {
         <h2 id="calls">Something’s wrong</h2>
         <p className={parts.quiet}>
           Same network, one fault each. Nobody tells you where to look. Find it, put it right, and
-          open the site again on a computer where it didn’t.
+          open the site again on a computer where it didn’t. Play one again and the fault is
+          somewhere else.
         </p>
+        <div className={parts.offer}>
+          <div>
+            <h3>Another call</h3>
+            <p className={parts.quiet}>
+              {found < enoughToMix
+                ? `One of the faults you’ve found, in another place, and nobody says which. It opens once you’ve found ${enoughToMix}.`
+                : 'One of the faults you’ve found, in another place. Nobody says which. There’s always another.'}
+            </p>
+          </div>
+          {found >= enoughToMix && (
+            <a className={parts.button} href={`#network/${another}`}>
+              Take a call
+            </a>
+          )}
+        </div>
         <ol>
           {calls.map((call) => (
             <li key={call.id}>
@@ -71,13 +101,55 @@ function List() {
 /** Calls that are open, for as long as the tab is. */
 const open = new Map<string, Play>();
 
+/** Which fault each open call has, so that loading the page again doesn't change it for another. */
+const memory = {
+  key: 'job-prepper-calls',
+  all(): Record<string, [kind: string, title: string]> {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(this.key) ?? '{}') ?? {};
+    } catch {
+      return {};
+    }
+  },
+  keep({ call, kind, fault, closed }: Play) {
+    const { [call]: _, ...others } = this.all();
+    const all = kind && fault && !closed ? { ...others, [call]: [kind, fault.title] } : others;
+    try {
+      window.sessionStorage.setItem(this.key, JSON.stringify(all));
+    } catch {
+      // Without it, a call that's loaded again only starts in another place.
+    }
+  },
+};
+
+/** What somebody finds when they open a call: where they were, or the fault in a new place. */
+function opened(call: string): Play {
+  const { network = {} } = store.get().saved;
+  const was = open.get(call);
+  if (was && !was.closed) return was;
+  const [kind = '', title = ''] = (!was && memory.all()[call]) || [];
+  const again = drawn(kind, title);
+  if (again) return begin(call, again);
+  if (call === another) return begin(call, draw(network, was?.fault));
+  return begin(
+    call,
+    call in network ? elsewhere(call, was?.fault ?? first(call)?.fault, network) : first(call),
+  );
+}
+
 function Playing({ call }: { call: string }) {
-  const [play, setPlay] = useState(() => open.get(call) ?? begin(call));
+  const [play, setPlay] = useState(() => {
+    const now = opened(call);
+    memory.keep(now);
+    return now;
+  });
+  const wide = useMedia('(min-width: 1000px)');
   const [device, setDevice] = useState<DeviceId | null>(null);
   const [tabs, setTabs] = useState<Partial<Record<DeviceId, string>>>({});
 
   function put(next: Play) {
     open.set(call, next);
+    memory.keep(next);
     setPlay(next);
   }
 
@@ -85,7 +157,11 @@ function Playing({ call }: { call: string }) {
     const next = act(play, action);
     put(next);
     if (next.closed && !play.closed) {
-      store.update(keepCall(call, new Date().toISOString(), next.hints > 0));
+      const typed = Object.values(next.typed).flatMap((lines) => lines.map((each) => each.command));
+      if (next.kind) {
+        const at = new Date().toISOString();
+        store.update(keepCall(next.kind, at, next.hints > 0, typed, next.fault?.title));
+      }
       // After the screen has changed, so there's something to move to.
       setTimeout(() => document.getElementById('closed')?.focus());
       return;
@@ -107,50 +183,62 @@ function Playing({ call }: { call: string }) {
     });
   }
 
-  const info = calls.find(({ id }) => id === call);
-  const fault = faultOf(call);
-  const again = () => {
-    put(begin(call));
+  const { fault, kind } = play;
+  const fresh = (next: Play) => {
+    put(next);
     setDevice(null);
-    setTimeout(() => document.querySelector('h1')?.focus());
+    setTabs({});
+    setTimeout(() => {
+      window.scrollTo(0, 0);
+      document.querySelector('h1')?.focus();
+    });
   };
+  const again = () => fresh(begin(call, fault && kind ? { fault, kind } : undefined));
+  const more = () => fresh(opened(call));
+  if (call === another && !fault) return <List />;
   return (
     <Page
-      title={info?.title ?? 'Look around'}
+      title={fault?.title ?? 'Look around'}
       beside={
         <a className={styles.back} href="#network">
           All calls
         </a>
       }
     >
-      {info && fault && (
+      {fault && (
         <figure className={styles.caller}>
           <blockquote>“{fault.says}”</blockquote>
-          <figcaption>{info.who}</figcaption>
+          <figcaption>{fault.who}</figcaption>
         </figure>
       )}
-      {play.closed && <Closed play={play} />}
-      <Plan play={play} chosen={device} open={show} />
-      <div className={styles.under}>
-        <div className={styles.work}>
-          {device ? (
-            <Device
-              key={device}
-              play={play}
-              id={device}
-              tab={tabs[device]}
-              setTab={(tab) => setTabs((all) => ({ ...all, [device]: tab }))}
-              send={send}
-              open={show}
-            />
-          ) : (
-            <p className={styles.empty}>
-              Choose a device on the plan to open it.
-              {info && ' The computer the caller is on is a good place to start.'}
-            </p>
-          )}
+      {play.closed && <Closed play={play} more={more} />}
+      <div className={styles.bench}>
+        <div className={styles.map}>
+          <Plan play={play} chosen={device} open={show} />
         </div>
-        <Aside play={play} send={send} again={again} />
+        <div>
+          <div className={styles.work}>
+            {device ? (
+              <Device
+                key={device}
+                play={play}
+                id={device}
+                tab={tabs[device]}
+                setTab={(tab) => setTabs((all) => ({ ...all, [device]: tab }))}
+                send={send}
+                open={show}
+                says={!wide && <Says play={play} send={send} />}
+              />
+            ) : (
+              <p className={styles.empty}>
+                Choose a device on the plan to open it.
+                {fault && ' The computer the caller is on is a good place to start.'}
+              </p>
+            )}
+            <Aside play={play} send={send} again={again} />
+          </div>
+          {(wide || !device) && <Says play={play} send={send} />}
+        </div>
       </div>
     </Page>
   );
@@ -158,31 +246,29 @@ function Playing({ call }: { call: string }) {
 
 function Aside(props: { play: Play; send: (action: Do) => void; again: () => void }) {
   const { play, send, again } = props;
-  const fault = faultOf(play.call);
+  const { fault } = play;
   return (
     <aside className={styles.aside} aria-label="Help and changes">
-      <p role="status" className={styles.still}>
-        {play.still}
-      </p>
       <Method />
       {fault && !play.closed && (
         <section>
-          <button
-            type="button"
-            className={parts.button}
-            disabled={play.hints === 3}
-            onClick={() => send({ do: 'hint' })}
-          >
-            {play.hints === 0 ? 'Hint' : `Hint ${Math.min(3, play.hints + 1)} of 3`}
-          </button>
           <div role="status">
             <ol className={styles.hints}>
               {fault.hints.slice(0, play.hints).map((hint) => (
-                <li key={hint}>{hint}</li>
+                <li key={hint}>
+                  <TermText not="Port">{hint}</TermText>
+                </li>
               ))}
             </ol>
           </div>
-          {play.hints === 0 && <p className={parts.quiet}>The third one gives it away.</p>}
+          {play.hints < 3 && (
+            <button type="button" className={parts.button} onClick={() => send({ do: 'hint' })}>
+              {['Get a hint', 'Get a second hint', 'Tell me what’s wrong'][play.hints]}
+            </button>
+          )}
+          {play.hints === 0 && (
+            <p className={parts.quiet}>There are three, and the last one gives it away.</p>
+          )}
         </section>
       )}
       {play.changed.length > 0 && (
@@ -205,10 +291,10 @@ function Aside(props: { play: Play; send: (action: Do) => void; again: () => voi
 
 /** Where to look, nearest first. The same words for every call, so they give nothing away. */
 const method: { ask: string; how: string }[] = [
-  { ask: 'Is it plugged in?', how: 'The light at the back, or ipconfig.' },
+  { ask: 'Is it connected?', how: 'The light at the back, or ipconfig.' },
   {
     ask: 'Has it got a proper address, and a gateway?',
-    how: 'ipconfig. Compare it with a computer that works.',
+    how: 'ipconfig /all. An address that starts with 169.254 isn’t. Compare with a computer that works: only the address should be different, and in another room the gateway too.',
   },
   {
     ask: 'Do its neighbour and its gateway answer?',
@@ -216,9 +302,12 @@ const method: { ask: string; how: string }[] = [
   },
   {
     ask: 'How far does it get after that?',
-    how: 'tracert. Then the route table where the replies stop, and the one after it.',
+    how: 'tracert. Then the route table where the replies stop, and the one after it. “Net unreachable” comes from a router that has no route. “Host unreachable” means that whoever sent it looked for the address on its own network, and nobody answered.',
   },
-  { ask: 'Does the name turn into an address?', how: 'nslookup.' },
+  {
+    ask: 'Does the name turn into the right address?',
+    how: 'nslookup. Compare the answer with ipconfig on the server itself.',
+  },
   {
     ask: 'Is it let in at the end?',
     how: 'Test-NetConnection with -Port 443. Then the firewall’s rules.',
@@ -241,24 +330,50 @@ function Method() {
   );
 }
 
-function Closed({ play }: { play: Play }) {
+/** What came of the last change, or why the call isn't over. It follows along at the bottom. */
+function Says({ play: { says, still }, send }: { play: Play; send: (action: Do) => void }) {
+  return (
+    <div id="says" tabIndex={-1} role="status" className={styles.says} data-ok={says?.ok ?? false}>
+      {(says || still) && (
+        <>
+          <p>
+            {says ? (
+              <>
+                <b>{says.ok ? 'Done.' : 'Not changed.'}</b> {says.text}
+                {!/[.?!]$/.test(says.text) && '.'}
+                {says.ok && ' Now test again.'}
+              </>
+            ) : (
+              <>
+                <b>Not over yet.</b> {still}
+              </>
+            )}
+          </p>
+          <button type="button" className={parts.quietButton} onClick={() => send({ do: 'heard' })}>
+            Close<span className={parts.hidden}> this message</span>
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Closed({ play, more }: { play: Play; more: () => void }) {
   const { network = {} } = useProgress().saved;
-  const fault = faultOf(play.call);
+  const { fault, call } = play;
   if (!fault) return null;
-  const next = nextAfter(play.call, (id) => id in network);
+  const next = call === another ? undefined : nextAfter(call, (id) => id in network);
   const left = leftOver(play.net);
   return (
     <section aria-labelledby="closed" className={styles.closed}>
       <h2 id="closed" tabIndex={-1}>
         <Icon name="working" /> The site opens again, for everyone
       </h2>
-      <p>{fault.was}</p>
+      <p>
+        <TermText not="Port">{fault.was}</TermText>
+      </p>
       <h3>A short way to it</h3>
-      <ol>
-        {fault.trail.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+      <Trail fault={fault} />
       <h3>So it doesn’t happen again</h3>
       <p>{fault.prevent}</p>
       {left.length > 0 && (
@@ -277,10 +392,17 @@ function Closed({ play }: { play: Play }) {
             Next call
           </a>
         )}
-        <a className={next ? parts.button : parts.mainButton} href="#network">
+        <button type="button" className={next ? parts.button : parts.mainButton} onClick={more}>
+          {call === another ? 'Another call' : 'The same fault, somewhere else'}
+        </button>
+        <a className={parts.button} href="#network">
           All calls
         </a>
       </div>
+      <p className={parts.quiet}>
+        What was wrong is in your <a href="#notebook">Notebook</a> now, under Network. The commands
+        you ran are under Commands.
+      </p>
     </section>
   );
 }

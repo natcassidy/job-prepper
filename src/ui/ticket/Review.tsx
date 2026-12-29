@@ -24,8 +24,8 @@ export function Review() {
       )}
       <p>
         {checks > enough
-          ? `You ran ${checks} checks before you named the cause. The shortest way takes ${enough === 1 ? 'one' : enough}.`
-          : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and that was enough.`}{' '}
+          ? `You ran ${checks} checks before you named the cause. If you knew just where to look, ${enough === 1 ? 'one' : enough} could prove it.`
+          : `You ran ${checks} ${checks === 1 ? 'check' : 'checks'} before you named the cause, and nobody could prove it with fewer.`}{' '}
         What decided it is marked.
       </p>
       {time && (
@@ -62,6 +62,7 @@ function Moment({ line }: { line: Line }) {
       <p>
         {line.did}
         {!!line.minutes && <span className={styles.took}> {short(line.minutes)}</span>}
+        {line.outcome && <b> {line.outcome}</b>}
         {line.decided && <b> This decided it.</b>}
       </p>
       {line.command && <code>{line.command}</code>}

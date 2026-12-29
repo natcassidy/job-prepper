@@ -67,7 +67,7 @@ learner ──► action ──► perform(world, action) ──► output to sh
 
 Two ideas carry the design:
 
-1. **One path for clicking and typing.** A check button holds a command string and runs it through the same interpreter as the console. So the Guided round and the On your own round can't drift apart.
+1. **One path for clicking and typing.** A check holds a command string, and runs it through the same interpreter as the console. So the walk-through, the hints and what a learner types can't drift apart.
 2. **Explanations belong to facts, not to buttons.** An action returns observations, such as "a lookup from this PC returned this address". Facts match observations. So a learner who types an equivalent command we didn't think of still learns the fact and sees the explanation.
 
 ## A mixed shift
@@ -87,9 +87,9 @@ A shift is three ordinary runs and one clock. `engine/shift.ts` passes each even
 - `flow.ts` follows traffic through it: who can hear whom, which gateway, which route, which rule, and the way back. Lights, tables and commands all come from here, so they can't disagree.
 - `windows.ts` prints what each command would. The words and the columns are checked: see `docs/tickets/network.md`.
 - `play.ts` is one call being worked on: what was typed, tested and changed. `act` takes an action and gives back the next state.
-- `faults.ts` has the seven faults. Each is a change to the healthy network and nothing else. `calls.ts` has only their titles, for the list.
+- `faults.ts` has fourteen kinds of fault, each in two or three places. Each is a change to the healthy network and nothing else. The first place is the one the call on the list describes. `calls.ts` has only their titles, for the list.
 
-A finished call is saved under `network`. One that's half done lives as long as the tab does.
+A finished call is saved under `network`, by kind of fault, with the commands that were typed and the places it's been found. The places are kept by title, so changing a title means that place counts as new. One that's half done lives as long as the tab does. When the page is loaded again it starts over with the same fault, which `sessionStorage` remembers.
 
 ## The contract
 
@@ -109,6 +109,8 @@ A run starts with everything the caller knows in its notes.
 |---|---|
 | `ask` | Nothing any more. A run saved before D66 can have some in its log, and they keep their place |
 | `act` | The only way to read or change the world. Then learn facts, including ones worked out from others |
+| `read` | What the learner says a result shows. All of it has to be right, or picking everything would be the way to do it. Only then do the facts go in the notes, with whatever follows from them. `engine/read.ts` makes the list: what's true, and what the same action teaches with another fault or none. A run from before D69 has no `reads` and learns as it used to |
+| `point` | Marks the part of a result that says so, after a wrong reading. Counts as help |
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
 | `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
 | `fix` | Runs the fix's actions and records it, so it can be undone |
@@ -121,7 +123,7 @@ A run starts with everything the caller knows in its notes.
 
 **The class clock.** Only classroom tickets have one. It adds up the story minutes of everything in the log until something shows on the big screen, and then it stops. Going below zero only means the class starts late. How long a thing takes is set in `world/things/`, never in a ticket.
 
-**Changes made early.** In the On your own round a learner may type a command, or work a control, that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught.
+**Changes made early.** In the On your own round a learner may type a command, or work a control, that changes something before naming the cause. Hold it: "This would change something. What do you think is wrong first?" That habit is worth more than the realism. After the cause is named, typed changes work. One that does the same as a listed fix counts as that fix, even over several commands, so a harmful one is still caught. When two fixes end the same, the one whose words were typed counts. A fix can say which option it `needs`: typed without it, it works and can't stay. `nearly` finds a fix that's half typed, or has a wrong value in it, so that hints can say which.
 
 ## Commands
 
@@ -162,7 +164,7 @@ A ticket's `lab` has a title, what you need, and steps under Set it up, Break it
 This is what keeps 36 causes honest. For every ticket and every cause, it plays the run and fails the build unless:
 
 1. The healthy world passes every goal, and the cause breaks at least one
-2. Every question has an answer
+2. Every question has an answer, and no answer names the broken step
 3. Every check on the path teaches something, and highlighted text really appears in the output
 4. Every mark on the path has evidence behind it
 5. The path proves the cause, and what the caller says isn't enough to
@@ -172,6 +174,7 @@ This is what keeps 36 causes honest. For every ticket and every cause, it plays 
 9. No other safe fix solves it
 10. In a classroom ticket, one of the ways offered always gets the class going, and the example fits in the time
 11. Once it's solved, no check calls anything broken. A log can still show what happened earlier
+12. Everything a check teaches has a wrong reading beside it, so there's something to read
 
 It also checks that ids point at things that exist, that every command is one the console knows, that undo leaves no trace, and that a run saved and loaded at any point carries on the same.
 

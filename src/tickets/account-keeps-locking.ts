@@ -380,6 +380,7 @@ export const ticket: Ticket = {
       id: 'rule-fair',
       note: 'It takes five wrong passwords in half an hour to lock an account',
       means: 'One slip doesn’t do it. Something has to send the wrong one again and again.',
+      unlike: ['One wrong password is enough to lock an account', 'Accounts here never lock'],
       highlight: 'LockoutThreshold            : 5',
       when: [{ topic: 'lockout.rule', threshold: 5 }],
       shows: { step: 'rule', state: 'working' },

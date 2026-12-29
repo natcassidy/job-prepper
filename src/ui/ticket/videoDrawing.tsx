@@ -68,7 +68,7 @@ function state(part: Part, room: VideoRoom, known: boolean): string {
       if (room.projector.power === 'off') return 'Its light is off';
       return known ? `On, showing ${room.projector.source}` : 'Its light is on';
     case 'cable': {
-      const socket = known ? `In socket ${room.laptop.pluggedInto}` : 'Not looked at';
+      const socket = known ? `In socket ${room.laptop.pluggedInto}` : 'Ends not looked at';
       return room.cable.name === 'spare' ? 'The spare is in' : socket;
     }
     case 'panel':

@@ -1,8 +1,7 @@
 import { useId, useState } from 'react';
 import { forClaude } from '../../engine/claude';
 import { fact } from '../../engine/learn';
-import type { Entry } from '../../engine/run';
-import { same } from '../../engine/run';
+import { type Entry, known, same } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { TermText } from '../parts/TermText';
 import { usePlaying } from './context';
@@ -13,12 +12,12 @@ import styles from './ticket.module.css';
  * Guided round, what it means is right under the output already, so that isn't said again.
  */
 export function Why({ entry }: { entry: Entry }) {
-  const { ticket, next, explains } = usePlaying();
+  const { ticket, run, next, explains } = usePlaying();
   const action = entry.shown[0]?.action;
   const check = ticket.steps
     .flatMap((step) => step.checks)
     .find((each) => same(each.action, action));
-  const facts = entry.shown.flatMap((one) => one.facts);
+  const facts = entry.shown.flatMap((one) => one.facts).filter((id) => known(run).includes(id));
 
   if (next) {
     return (

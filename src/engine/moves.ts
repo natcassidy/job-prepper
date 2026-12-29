@@ -1,14 +1,19 @@
-import type { StepState, Ticket } from './contract';
-import { amounts, fact } from './learn';
+import { inWords, perform } from '../world/perform';
+import type { Check, Fix, StepState, Ticket } from './contract';
+import { amounts, fact, teach } from './learn';
+import { readings } from './read';
 import {
   begun,
+  broken,
   causeOf,
   checked,
   checkOf,
+  fromCaller,
   goals,
   idle,
   known,
   type Level,
+  nearly,
   type Run,
   replaced,
   stepOf,
@@ -19,6 +24,7 @@ import {
 /** The next thing to do on the way to a closed ticket. Hints lead up to it, and “Show me” points at it. */
 export type Next =
   | { move: 'check'; step: string; check: string }
+  | { move: 'read'; entry: number }
   | { move: 'mark'; step: string; as: StepState }
   | { move: 'name' }
   | { move: 'fix'; fix: string }
@@ -33,23 +39,75 @@ export function next(ticket: Ticket, run: Run): Next {
 }
 
 function beforeNaming(ticket: Ticket, run: Run): Next {
-  const { path, provenBy } = causeOf(ticket, run.cause);
+  const { path, provenBy, breaks } = causeOf(ticket, run.cause);
   // Learners choose their own checks, and may get there another way. Don't send them back for more.
   const found = amounts(ticket, known(run));
-  if (provenBy.some((set) => set.every((id) => found.includes(id)))) {
-    return { move: 'name' };
+  if (provenBy.some((set) => set.every((id) => found.includes(id)))) return { move: 'name' };
+
+  // What they've run already comes before anything new, if there's something in it for the proof.
+  const wanted = provenBy.flatMap((set) => parts(ticket, set));
+  const unread = run.log.flatMap((_, entry) => {
+    const left = readings(ticket, run, entry).filter(({ right }) => right);
+    return left.length > 0 ? [{ entry, matters: left.some(({ id }) => wanted.includes(id)) }] : [];
+  });
+  const matters = unread.findLast((each) => each.matters);
+  if (matters) return { move: 'read', entry: matters.entry };
+  if (unread.at(-1)?.entry === run.log.length - 1)
+    return { move: 'read', entry: run.log.length - 1 };
+
+  const shown = (step: string) =>
+    known(run).flatMap((id) => {
+      const { shows } = fact(ticket, id);
+      return shows?.step === step ? [shows.state] : [];
+    });
+  const undone = path.flatMap((move) => {
+    if (!('check' in move) || checked(ticket, run, checkOf(ticket, move.check))) return [];
+    const step = ticket.steps.find((each) => each.checks.some(({ id }) => id === move.check));
+    return [{ step: step?.id ?? '', check: move.check }];
+  });
+
+  // Whoever has the broken step already wants the rest of the proof, not the steps before it.
+  const has = provenBy.some((set) => parts(ticket, set).some((id) => seen(run).includes(id)));
+  if (has || run.marks[breaks] === 'broken' || shown(breaks).includes('broken')) {
+    const missing = stillNeeds(ticket, run, known(run));
+    const gives = (id: string) =>
+      teaches(ticket, run, checkOf(ticket, id)).some((each) => missing.includes(each));
+    const all = ticket.steps.flatMap(({ id, checks }) =>
+      checks.map((check) => ({ step: id, check: check.id })),
+    );
+    const one = [...undone, ...all].find(({ check }) => gives(check));
+    if (one) return { move: 'check', ...one };
   }
+
+  // A step the learner has settled is left alone, and so is one whose mark has nothing behind it.
+  const settledAs = (step: string) =>
+    step !== breaks && (run.marks[step] === 'working' || shown(step).includes('working'));
   for (const move of path) {
-    if ('check' in move) {
-      if (!checked(ticket, run, checkOf(ticket, move.check))) {
-        const step = ticket.steps.find((each) => each.checks.some(({ id }) => id === move.check));
-        return { move: 'check', step: step?.id ?? '', check: move.check };
-      }
-    } else if (run.marks[move.mark] !== move.as) {
+    if ('mark' in move && run.marks[move.mark] !== move.as && shown(move.mark).includes(move.as)) {
       return { move: 'mark', step: move.mark, as: move.as };
     }
+    if ('check' in move) {
+      const one = undone.find(({ check }) => check === move.check);
+      if (one && !settledAs(one.step)) return { move: 'check', ...one };
+    }
   }
-  return { move: 'name' };
+  const [any] = undone;
+  return any ? { move: 'check', ...any } : { move: 'name' };
+}
+
+/** Some facts, with everything they're worked out from. */
+function parts(ticket: Ticket, ids: string[]): string[] {
+  return ids.flatMap((id) => [id, ...parts(ticket, fact(ticket, id).from ?? [])]);
+}
+
+/** What the learner found out, without what the caller said. */
+function seen(run: Run): string[] {
+  return run.notes.flatMap((note) => (note.entry === fromCaller ? [] : [note.fact]));
+}
+
+function teaches(ticket: Ticket, run: Run, check: Check): string[] {
+  const world = broken(ticket, causeOf(ticket, run.cause));
+  return teach(ticket, perform(world, check.action).observed, known(run));
 }
 
 function afterNaming(ticket: Ticket, run: Run): Next {
@@ -107,10 +165,21 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
         begun
           ? `There’s more to find out about “${step?.label}”.`
           : `You haven’t tested “${step?.label}” yet.`,
-        check.hint ?? `One of the checks under “${step?.label}” would help. ${check.why}`,
-        run.round === 'solo'
-          ? exactly(check.label, check.action)
-          : `Open “${step?.label}” and choose “${check.label}”.`,
+        check.hint ?? `There’s a way to test “${step?.label}” that would help. ${check.why}`,
+        exactly(run, check),
+      ];
+    }
+    case 'read': {
+      const { event } = run.log[move.entry] ?? {};
+      const right = readings(ticket, run, move.entry).filter((each) => each.right);
+      const what =
+        event?.do === 'act' && event.action.do === 'run'
+          ? `what “${event.action.command}” printed`
+          : 'what you opened';
+      return [
+        'You’ve run something and not said what it told you yet.',
+        `Read ${what} again, and pick what it shows.`,
+        `It shows this: ${right.map(({ says }) => says).join('. ')}.`,
       ];
     }
     case 'mark': {
@@ -149,16 +218,27 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
     case 'fix': {
       const fix = ticket.fixes.find(({ id }) => id === move.fix);
       const half = begun(ticket, run)?.half;
-      if (half)
-        return ['You’re on the way. There’s a second part to it.', half, `Choose “${fix?.label}”.`];
+      const near = nearly(ticket, run);
+      if (half || near?.done)
+        return [
+          'You’re on the way. There’s a second part to it.',
+          half ??
+            `“${near?.fix.label}” takes ${near?.fix.actions.length} commands. Which is missing?`,
+          fix ? inFull(run, fix, near?.done || 1) : '',
+        ];
+      if (near)
+        return [
+          'That’s the right command. Something in it isn’t right yet.',
+          'Compare each part of what you typed with what you found out. Which computer is it about?',
+          fix ? inFull(run, fix) : '',
+        ];
       const soFar = cause.notYet?.find(({ after }) => run.fixes.some((each) => each.fix === after));
       return [
         soFar
           ? 'Your change went in, and something is still in the way.'
           : 'Choose the change that corrects what you found, and nothing else.',
-        // The other rounds have said it already, under the check that still failed.
-        (run.round === 'solo' && soFar?.says) || `It has to put this right: ${cause.label}.`,
-        `Choose “${fix?.label}”.`,
+        soFar?.says ?? `It has to put this right: ${cause.label}.`,
+        fix ? inFull(run, fix) : '',
       ];
     }
     case 'undo': {
@@ -177,7 +257,7 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
           ? 'That works. There’s more to see before you close it.'
           : 'A fix isn’t finished until you’ve seen it work.',
         some ? (goal?.why ?? '') : 'Run the check that failed at the start again.',
-        goal ? exactly(goal.label, goal.action) : '',
+        goal ? exactly(run, goal) : '',
       ];
     }
     case 'close':
@@ -191,6 +271,20 @@ function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
   }
 }
 
-function exactly(label: string, action: { do: string; command?: string }): string {
-  return action.do === 'run' ? `${label}: ${action.command}` : `${label}.`;
+/** What to do, to the letter: the computer and the command, or the thing to open. */
+function exactly(run: Run, { label, action }: Pick<Check, 'label' | 'action'>): string {
+  if (action.do !== 'run') return `${label}.`;
+  return `On ${run.world.machines?.[action.on]?.label}, type: ${action.command}`;
+}
+
+/** A whole fix, one part after the other. `done` is how many of them are in place. */
+function inFull(run: Run, { label, actions }: Fix, done = 0): string {
+  if (actions.every(({ do: how }) => how !== 'run')) return `Choose “${label}”.`;
+  const left = actions.slice(done);
+  const says = left.map((action) => {
+    if (action.do === 'run') return exactly(run, { label, action });
+    const { where, does } = inWords(run.world, action);
+    return `${where}: ${does}`;
+  });
+  return `${label}. ${says.join('. Then: ')}`;
 }

@@ -293,6 +293,7 @@ export const ticket: Ticket = {
       id: 'server-awake',
       note: 'The live server replies',
       means: 'It came back from last night’s restart. So the trouble is on it, not with it.',
+      unlike: ['The live server is switched off', 'The app is running, because its server replies'],
       highlight: `Reply from ${LIVE}`,
       when: [{ topic: 'ping', on: 'caller', ip: LIVE, ok: true }],
       shows: { step: 'up', state: 'working' },
@@ -302,6 +303,7 @@ export const ticket: Ticket = {
       note: 'The live server was updated last night. The test server wasn’t',
       means:
         'They run the same app, and last night is the difference between them. So compare the two.',
+      unlike: ['Both servers were updated last night', 'Neither server was updated last night'],
       highlight: 'Not yet',
       when: [{ topic: 'document.read', id: 'patch list' }],
     },
@@ -311,6 +313,7 @@ export const ticket: Ticket = {
       means:
         'Nobody planned it, and the time set aside for restarts ended at 23:00. See whether it needed one.',
       highlight: '22:48',
+      unlike: ['Everything that was installed went in before the restart'],
       when: [{ topic: 'document.read', id: 'patch list', proves: 'second update' }],
     },
     {
@@ -318,6 +321,7 @@ export const ticket: Ticket = {
       note: `${UPDATE} was installed on the live server on 8 December`,
       means:
         'So the update really did go in, as planned. This doesn’t say whether it did any harm.',
+      unlike: ['KB5990117 isn’t on the live server', 'KB5990117 went in on Friday'],
       highlight: UPDATE,
       when: [{ topic: 'update.listed', on: 'app01', id: UPDATE }],
     },

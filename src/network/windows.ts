@@ -192,7 +192,7 @@ const commands: Command[] = [
       words[0]?.toLowerCase() === 'print'
         ? {
             text: routeTable(net, on),
-            note: 'This is the IPv4 half. A real one goes on with IPv6.',
+            note: 'This is the IPv4 half. A real one goes on with IPv6. On-link means that it’s right here, with no router in between.',
           }
         : { text: '', note: 'This console knows route print.' },
   },
@@ -372,6 +372,12 @@ function find(typed: string): Command | undefined {
   return commands.find(({ name, aliases = [] }) =>
     [name, ...aliases].some((each) => each.toLowerCase() === want),
   );
+}
+
+/** The command a line runs, or nothing when there's no such one. `help` isn't worth keeping. */
+export function knownAs(line: string): Pick<Command, 'name' | 'summary' | 'source'> | undefined {
+  const command = find(/^\s*(\S+)/.exec(line)?.[1] ?? '');
+  return command?.name === 'help' ? undefined : command;
 }
 
 /** Types one line on one computer. */
@@ -583,6 +589,8 @@ function trace(
   const last = hops.at(-1);
   const done = end.is === 'arrived' && asked.ok;
   const seen = !!last && hearsFrom(net, on, last, source).ok;
+  // A router looks for a route before it counts hops, so one without a route only ever says so.
+  if (seen && end.is === 'no route') rows.pop();
   let complete = done || rows.length === 30;
   if (last && seen && (end.is === 'no route' || end.is === 'no neighbour')) {
     const what = end.is === 'no route' ? 'net' : 'host';

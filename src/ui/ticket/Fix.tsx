@@ -8,6 +8,7 @@ import {
   goals,
   idle,
   mostProof,
+  nearly,
   passedBefore,
   type Run,
   ran,
@@ -16,6 +17,7 @@ import {
   settled,
   unwanted,
 } from '../../engine/run';
+import { commandFor } from '../../world/console';
 import { inWords } from '../../world/perform';
 import { Icon } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
@@ -28,6 +30,8 @@ import { Cost } from './Cost';
 import { usePlaying } from './context';
 import { Findings } from './Findings';
 import { GuideLine } from './GuideLine';
+import { mixed } from './mixed';
+import { Places } from './Places';
 import { Controls, Room } from './Room';
 import styles from './ticket.module.css';
 
@@ -38,10 +42,7 @@ export function Fix() {
 
 function Name() {
   const { ticket, run, send, picked, pick, next } = usePlaying();
-  // In order of their first letters, so the true one is never always first.
-  const causes = [...ticket.causes, ...ticket.decoys].sort((a, b) =>
-    a.label.localeCompare(b.label),
-  );
+  const causes = mixed([...ticket.causes, ...ticket.decoys], run.cause);
   const { cause, proof } = picked;
   const full = proof.length >= mostProof;
   const early = next && next.move !== 'name';
@@ -63,39 +64,43 @@ function Name() {
             send({ do: 'name', cause, proof }, 'reply');
           }}
         >
-          <fieldset className={styles.group}>
-            <legend>What’s wrong?</legend>
-            {causes.map(({ id, label }) => (
-              <label key={id} className={styles.option}>
-                <input
-                  type="radio"
-                  name="cause"
-                  checked={cause === id}
-                  onChange={() => pick({ cause: id, proof })}
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className={styles.group}>
-            <legend>What proves it? Pick up to three notes</legend>
-            {run.notes.map(({ fact: id }) => (
-              <label key={id} className={styles.option}>
-                <input
-                  type="checkbox"
-                  checked={proof.includes(id)}
-                  disabled={full && !proof.includes(id)}
-                  onChange={({ target }) =>
-                    pick({
-                      cause,
-                      proof: target.checked ? [...proof, id] : proof.filter((each) => each !== id),
-                    })
-                  }
-                />
-                {fact(ticket, id).note}
-              </label>
-            ))}
-          </fieldset>
+          <div className={styles.naming}>
+            <fieldset className={styles.group}>
+              <legend>What’s wrong?</legend>
+              {causes.map(({ id, label }) => (
+                <label key={id} className={styles.option}>
+                  <input
+                    type="radio"
+                    name="cause"
+                    checked={cause === id}
+                    onChange={() => pick({ cause: id, proof })}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset className={styles.group}>
+              <legend>What proves it? Pick up to three notes</legend>
+              {run.notes.map(({ fact: id }) => (
+                <label key={id} className={styles.option}>
+                  <input
+                    type="checkbox"
+                    checked={proof.includes(id)}
+                    disabled={full && !proof.includes(id)}
+                    onChange={({ target }) =>
+                      pick({
+                        cause,
+                        proof: target.checked
+                          ? [...proof, id]
+                          : proof.filter((each) => each !== id),
+                      })
+                    }
+                  />
+                  {fact(ticket, id).note}
+                </label>
+              ))}
+            </fieldset>
+          </div>
           <div>
             <button
               type="submit"
@@ -147,7 +152,7 @@ function NameReply() {
 }
 
 function Repair() {
-  const { ticket, run, send, next, typing } = usePlaying();
+  const { ticket, run, send, next, typing, wide } = usePlaying();
   const states = goals(ticket, run);
   const works = states.every((state) => state === 'passing');
   const { proof, leads } = settled(ticket, run);
@@ -211,10 +216,35 @@ function Repair() {
         </fieldset>
       )}
 
+      {!wide && <Changes />}
+      {typing && ticket.clock && <Controls />}
+      {typing && !ticket.clock && (
+        <>
+          <section aria-label="Console">
+            <Console />
+          </section>
+          <Places />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Everything that could be changed, and what has been. */
+export function Changes() {
+  const { ticket, run, typing } = usePlaying();
+  if (!run.named) return null;
+  return (
+    <>
       <section aria-labelledby="fixes" className={styles.group}>
         <h3 id="fixes">What you could change</h3>
+        {typing && !ticket.clock && (
+          <p className={parts.quiet}>
+            Decide which one, then do it by hand. Opening one says how, and what it risks.
+          </p>
+        )}
         <ul className={styles.cards}>
-          {ticket.fixes.map((fix) => (
+          {mixed(ticket.fixes, run.cause).map((fix) => (
             <Card key={fix.id} fix={fix} />
           ))}
           {run.fixes
@@ -225,12 +255,6 @@ function Repair() {
         </ul>
       </section>
       <Held />
-      {typing && ticket.clock && <Controls />}
-      {typing && !ticket.clock && (
-        <section aria-label="Console">
-          <Console />
-        </section>
-      )}
     </>
   );
 }
@@ -293,7 +317,7 @@ function RepairReply() {
               ? 'It works, but it can’t stay like this.'
               : 'One of your changes can’t stay.'}
           </b>{' '}
-          Undo the change marked below first.
+          Undo the one that says so first.
         </p>
       )}
     </div>
@@ -302,23 +326,35 @@ function RepairReply() {
 
 /** What the last change or the last re-run check showed. */
 function Proof() {
-  const { ticket, run, inShift, typing, cause } = usePlaying();
-  // Until something changes, an old result here would read as if it had just come in.
-  if (run.changedAt === 0) return null;
+  const { ticket, run, inShift, cause, explains } = usePlaying();
   const isGoal = (entry: Entry) =>
     entry.shown.some((shown) => ticket.goal.some((goal) => same(goal.action, shown.action)));
-  const latest = run.log.slice(run.changedAt).findLast(isGoal);
+  // Until something changes, an old result here would read as if it had just come in.
+  const latest = run.changedAt > 0 ? run.log.slice(run.changedAt).findLast(isGoal) : undefined;
   const change = run.log[run.changedAt - 1];
-  const entry = latest ?? (change?.reply.is === 'fixed' ? change : undefined);
+  const last = run.log.at(-1);
+  // Something can still be looked up on the way to a fix, such as an address.
+  const opened = last?.event.do === 'act' && last.event.action.do === 'look' ? last : undefined;
+  const entry = opened ?? latest ?? (change?.reply.is === 'fixed' ? change : undefined);
   if (!entry) return null;
 
   const failing = goals(ticket, run).includes('failing');
   const newest = run.fixes.at(-1)?.fix;
   // On your own, the reason waits for the review. A hint would give it now.
-  const surprise = failing && !typing && cause.notYet?.find(({ after }) => after === newest)?.says;
+  const surprise =
+    failing &&
+    entry === latest &&
+    (run.round !== 'solo' || run.showing) &&
+    (cause.notYet?.find(({ after }) => after === newest)?.says ??
+      (explains && nearly(ticket, run)?.done === 0
+        ? 'You used a command that can put this right, and something in it doesn’t fit. Compare each part of what you typed with what you found out.'
+        : undefined));
+  // What was typed is in the console, with its answer.
+  const typed = entry.event.do === 'act' && entry.event.typed && entry.event.action.do === 'run';
+  if (typed && !surprise) return null;
   return (
     <section tabIndex={-1} data-focus="output" aria-label="Result">
-      <Findings entry={entry} />
+      {!typed && <Findings entry={entry} />}
       {surprise && (
         <p className={styles.proved}>
           <span>
@@ -326,7 +362,7 @@ function Proof() {
           </span>
         </p>
       )}
-      {inShift && (
+      {inShift && !typed && (
         <>
           <Took entry={entry} />
           <Rang here={ticket} entry={entry} />
@@ -418,18 +454,24 @@ function Held() {
 
 /** One possible change. Its name first: opening it shows exactly what it would do. */
 function Card({ fix }: { fix: FixCard }) {
-  const { ticket, run, send, next } = usePlaying();
+  const { ticket, run, send, next, typing } = usePlaying();
   const placed = run.fixes.findLast((each) => each.fix === fix.id);
   const nothing = placed && idle(run, placed);
   const gone = !!placed && !nothing && replaced(run, placed);
   // One that does harm says so at once. One that did none until now says so when it's in the way.
   const refused = placed && !nothing && !gone && (fix.harm ?? refusal(ticket, run, placed));
   const redo = placed && (fix.again || nothing || gone);
-  const undo = fix.forGood ? 'Go back to before this' : 'Undo';
+  // Where there's nothing to undo at work, the button only takes the story back.
+  const back = fix.forGood || fix.undo.startsWith('Nothing to undo');
+  const undo = back ? 'Go back to before this' : 'Undo';
   const isNext = next?.move === 'fix' && next.fix === fix.id;
   const mustGo = next?.move === 'undo' && next.entry === placed?.entry;
   const [open, setOpen] = useState(false);
   const shown = open || isNext || !!refused;
+  // What's done in a window has a button. What's done with a command is typed.
+  const byHand = typing && fix.actions.some((action) => action.do === 'run');
+  const near = nearly(ticket, run);
+  const typed = near?.fix === fix ? near.done : 0;
 
   return (
     <li className={styles.card}>
@@ -455,9 +497,17 @@ function Card({ fix }: { fix: FixCard }) {
       {shown && (
         <div className={styles.inside}>
           <ul className={styles.commands}>
-            {fix.actions.map((action) => (
-              <Does key={JSON.stringify(action)} action={action} />
-            ))}
+            {fix.actions.map((action, i) =>
+              byHand && action.do === 'run' ? (
+                <ToType key={JSON.stringify(action)} action={action} done={i < typed} />
+              ) : (
+                <Does
+                  key={JSON.stringify(action)}
+                  action={action}
+                  {...(byHand && !placed && { button: true })}
+                />
+              ),
+            )}
           </ul>
           <dl>
             <div>
@@ -475,7 +525,7 @@ function Card({ fix }: { fix: FixCard }) {
             </p>
           )}
           <div className={parts.row}>
-            {(!placed || redo) && (
+            {!byHand && (!placed || redo) && (
               <button
                 type="button"
                 className={isNext ? parts.mainButton : parts.button}
@@ -506,9 +556,32 @@ function Card({ fix }: { fix: FixCard }) {
   );
 }
 
-/** The exact command or control a fix uses. */
-function Does({ action }: { action: Action }) {
+/** A command that's left to the learner: less is said about it from one round to the next. */
+function ToType({ action, done }: { action: Extract<Action, { do: 'run' }>; done: boolean }) {
   const { run } = usePlaying();
+  const command = commandFor(action.command);
+  if (run.round === 'solo' || !command) return <li>Type it in the console.</li>;
+  if (done) return <li className={parts.quiet}>That part is done.</li>;
+  return (
+    <li>
+      <span>{run.world.machines?.[action.on]?.label}: type this command yourself</span>
+      <code>{command.name}</code>
+      {run.round === 'guided' && (
+        <>
+          <p>{command.summary}. An example, for something else:</p>
+          <code>
+            <Command>{command.example}</Command>
+          </code>
+        </>
+      )}
+    </li>
+  );
+}
+
+/** The exact command or control a fix uses. `button` does this part of it by itself. */
+function Does({ action, button }: { action: Action; button?: boolean }) {
+  const { run, send } = usePlaying();
+  const done = run.fixes.some(({ actions }) => actions.some((each) => same(each, action)));
   if (action.do === 'run') {
     return (
       <li>
@@ -524,7 +597,18 @@ function Does({ action }: { action: Action }) {
   return (
     <li>
       <span>{where}</span>
-      {run.world.room || run.world.sound ? does : <code>{does}</code>}
+      {does}
+      {button && done && <p className={parts.quiet}>That part is done.</p>}
+      {button && !done && (
+        <button
+          type="button"
+          className={parts.button}
+          aria-label={`Do this part: ${does}`}
+          onClick={() => send({ do: 'act', action, typed: true }, 'output')}
+        >
+          Do this part
+        </button>
+      )}
     </li>
   );
 }

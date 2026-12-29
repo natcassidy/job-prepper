@@ -1,5 +1,5 @@
-import { isAddress, isIn, lastOf, networkOf, number } from './address';
-import { calls, lookAround } from './calls';
+import { isAddress, isIn, lastOf, mask, networkOf, number } from './address';
+import { another, calls, lookAround } from './calls';
 import { type Fault, faults } from './faults';
 import {
   ask,
@@ -13,6 +13,7 @@ import {
   remember,
   using,
 } from './flow';
+import { names } from './names';
 import {
   type DeviceId,
   desks,
@@ -31,6 +32,8 @@ import { type Test, type, unsent } from './windows';
 /** One call on the Network screen, from the first look to the site opening again. */
 export interface Play {
   call: string;
+  kind?: string; // the call that introduces its fault. The same as `call`, except in “Another call”
+  fault?: Fault;
   net: Net;
   cutOff: HostId[]; // the computers the site didn't open on at first. Any of them can end the call
   tests: Test[]; // since the last change, because a change can make any of them untrue
@@ -40,7 +43,7 @@ export interface Play {
   changed: string[]; // what the learner did, in order
   hints: number;
   says?: { ok: boolean; text: string }; // about the last change
-  still?: string; // the caller can work, and somebody else can't
+  still?: string; // the site opened, and the call isn't over: why not
   closed?: true;
 }
 
@@ -78,30 +81,70 @@ export type Do =
   | { do: 'range'; scope: string; first: string; last: string }
   | { do: 'remove lease'; ip: string }
   | { do: 'record'; name: string; ip: string }
+  | { do: 'heard' } // what was said about the last change
   | { do: 'hint' };
 
-export const names: Record<DeviceId, string> = {
-  teach: 'RM12-TEACH',
-  student: 'RM12-01',
-  dana: 'LT-DANA',
-  sw01: 'sw01',
-  rt01: 'rt01',
-  fw01: 'fw01',
-  dns01: 'dns01',
-  lms01: 'lms01',
-};
-
-export function faultOf(call: string): Fault | undefined {
-  return faults.find(({ id }) => id === call);
+export interface Drawn {
+  kind: string;
+  fault: Fault;
 }
 
-export function begin(call: string): Play {
+/** The fault of a call, in the place that its line on the list describes. */
+export function first(call: string): Drawn | undefined {
+  const fault = faults[call]?.[0];
+  return fault && { kind: call, fault };
+}
+
+const any = <T>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+
+/** The places where each kind of fault has been found, by title. What was found first is on the list. */
+export type Been = Record<string, { places?: string[] }>;
+
+const isNew = (been: Been, kind: string) => (fault: Fault, i: number) =>
+  !been[kind]?.places?.includes(fault.title) && !(i === 0 && kind in been);
+
+/** The same kind of fault, in another place than last time. One they haven't had comes first. */
+export function elsewhere(kind: string, last?: Fault, been: Been = {}): Drawn | undefined {
+  const others = (faults[kind] ?? []).filter((each) => each !== last);
+  const places = (faults[kind] ?? []).filter(isNew(been, kind)).filter((each) => each !== last);
+  const fault = any(places.length > 0 ? places : others) ?? last;
+  return fault && { kind, fault };
+}
+
+/** A fault by its title, for a call that was open when the page was loaded again. */
+export function drawn(kind: string, title: string): Drawn | undefined {
+  const fault = faults[kind]?.find((each) => each.title === title);
+  return fault && { kind, fault };
+}
+
+/** One of the kinds they've found before, and not the one they've just had. */
+export function draw(been: Been, last?: Fault): Drawn | undefined {
+  const known = Object.keys(been).filter((kind) => faults[kind]);
+  const other = known.filter((kind) => !last || !faults[kind]?.includes(last));
+  const fresh = (kind: string) => faults[kind]?.some(isNew(been, kind));
+  const best = [other.filter(fresh), known.filter(fresh), other, known];
+  const kind = any(best.find((kinds) => kinds.length > 0) ?? []);
+  return kind ? elsewhere(kind, last, been) : undefined;
+}
+
+export function begin(call: string, drawn = first(call)): Play {
   const net = healthy();
-  faultOf(call)?.change(net);
+  drawn?.fault.change(net);
   // People have been trying the site before they called, and that leaves traces.
   for (const desk of desks) visit(net, desk);
   const cutOff = desks.filter((desk) => !opens(net, desk, site));
-  return { call, net, cutOff, tests: [], typed: {}, pages: {}, pings: {}, changed: [], hints: 0 };
+  return {
+    call,
+    ...drawn,
+    net,
+    cutOff,
+    tests: [],
+    typed: {},
+    pages: {},
+    pings: {},
+    changed: [],
+    hints: 0,
+  };
 }
 
 /** The call after this one, for the button at the end. */
@@ -112,6 +155,10 @@ export function nextAfter(call: string, done: (id: string) => boolean) {
 
 export function act(before: Play, action: Do): Play {
   if (action.do === 'hint') return { ...before, hints: Math.min(3, before.hints + 1) };
+  if (action.do === 'heard') {
+    const { says: _, still: __, ...rest } = before;
+    return rest;
+  }
   if (action.do === 'clear') return { ...before, typed: { ...before.typed, [action.on]: [] } };
   const net = structuredClone(before.net);
   // What was said about the last change has been read once something is tested.
@@ -139,7 +186,7 @@ export function act(before: Play, action: Do): Play {
   }
 }
 
-type Change = Exclude<Do, { do: 'hint' | 'clear' | 'type' | 'browse' | 'ping' }>;
+type Change = Exclude<Do, { do: 'hint' | 'heard' | 'clear' | 'type' | 'browse' | 'ping' }>;
 
 function change(play: Play, net: Net, action: Change): Play {
   const result = apply(net, action);
@@ -155,7 +202,7 @@ function change(play: Play, net: Net, action: Change): Play {
   };
 }
 
-/** A computer that made up its own address doesn't notice when the real trouble is over. */
+/** A computer that made up its own address keeps it here until it's told to ask. A real one keeps trying. */
 function waiting(net: Net): string[] {
   return desks
     .filter((desk) => using(net, desk)?.itself)
@@ -298,6 +345,7 @@ function apply(net: Net, action: Change): Applied {
 
 function settings(net: Net, on: HostId, typed: Settings | null): Applied {
   const host = net.hosts[on];
+  const was = using(net, on);
   if (!typed) {
     delete host.typed;
     reconnect(net, on);
@@ -315,7 +363,16 @@ function settings(net: Net, on: HostId, typed: Settings | null): Applied {
     else delete host.typed;
     return { refused: `Something else on this network has ${ip} already.` };
   }
-  return { did: `${names[on]}: address ${ip}, gateway ${gateway || 'none'}, typed in` };
+  const parts = [
+    { what: 'address', from: was?.ip, to: ip },
+    { what: 'mask', from: was && mask(was.length), to: mask(length) },
+    { what: 'gateway', from: was?.gateway, to: gateway },
+    { what: 'DNS server', from: was?.dns, to: dns },
+  ].filter(({ from = '', to }) => from !== to);
+  const says = parts.map(({ what, from, to }) => `${what} ${from || 'none'} to ${to || 'none'}`);
+  return {
+    did: `${names[on]}: ${says.length > 0 ? `${says.join(', ')}, typed in` : 'the same settings, typed in'}`,
+  };
 }
 
 const socket = ({ device, port }: End) =>
@@ -399,7 +456,16 @@ function browse(play: Play, net: Net, on: HostId): Play {
     pages: { ...play.pages, [on]: page },
     tests: [...play.tests, ...tests],
   };
-  if (play.closed || !page.ok || !play.cutOff.includes(on)) return next;
+  if (play.closed || !page.ok) return next;
+  if (!play.cutOff.includes(on)) {
+    // It's no proof from a computer where it worked all along.
+    return play.changed.length === 0 || play.cutOff.length === 0
+      ? next
+      : {
+          ...next,
+          still: `The site opens on ${names[on]}, and it did at the start as well. To see whether it’s over, open it on a computer where it didn’t.`,
+        };
+  }
   const out = desks.filter((desk) => !opens(net, desk, site)).map((desk) => names[desk]);
   if (out.length === 0) return { ...next, closed: true };
   return {
@@ -432,13 +498,22 @@ function pingFrom(play: Play, net: Net, on: RouterId, to: string): Play {
   return done(ok ? `Answered${from}` : `No answer${from}`, tests);
 }
 
-export type Mark = 'here' | 'stuck' | 'answered' | 'silent' | 'partly' | 'passed' | 'unknown';
+export type Mark =
+  | 'here'
+  | 'stuck'
+  | 'answered'
+  | 'silent'
+  | 'partly'
+  | 'passed'
+  | 'opened' // the site, on a computer that isn't the one testing now
+  | 'shut'
+  | 'unknown';
 
 const asked = (service: Test['asks']) =>
   service === 'HTTPS' ? '443' : service === 'Ping' ? 'ping' : service.replace('TCP ', '');
 
 /** What the plan shows: how far things got, from wherever the last test was made. */
-export function marks({ tests }: Play): {
+export function marks({ tests, pages }: Play): {
   from: DeviceId | undefined;
   marks: Partial<Record<DeviceId, Mark>>;
   partly: Partial<Record<DeviceId, string>>; // what it answered, and what it didn't
@@ -450,12 +525,19 @@ export function marks({ tests }: Play): {
   const found: Partial<Record<DeviceId, Mark>> = {};
   const partly: Partial<Record<DeviceId, string>> = {};
   const live: [DeviceId, DeviceId][] = [];
-  for (const { path } of latest.values()) {
+  const stopped = [...latest.values()].some(({ ok }) => !ok);
+  for (const { path, asks } of latest.values()) {
     for (const [i, device] of path.entries()) {
       const before = path[i - 1];
       if (!before) continue;
       live.push([before, device]);
       found[device] ??= 'passed';
+      // One kind can get through a firewall that stops another, so say which did.
+      const did = partly[device] ?? 'Passed on ';
+      const kind = asked(asks);
+      if (stopped && !did.split(/, | on /).includes(kind)) {
+        partly[device] = did.endsWith(' ') ? `${did}${kind}` : `${did}, ${kind}`;
+      }
     }
   }
   for (const { to } of latest.values()) {
@@ -463,12 +545,20 @@ export function marks({ tests }: Play): {
     const yes = about.find(({ ok }) => ok);
     const no = about.find(({ ok }) => !ok);
     found[to] = !no ? 'answered' : !yes ? 'silent' : 'partly';
+    delete partly[to];
     if (yes && no) {
       const words = `${asked(yes.asks)}, not ${asked(no.asks)}`;
       partly[to] = words[0]?.toUpperCase() + words.slice(1);
     }
   }
-  if (from) found[from] = mine.at(-1)?.to === from ? 'stuck' : 'here';
+  if (from) {
+    found[from] = mine.at(-1)?.to === from ? 'stuck' : 'here';
+    delete partly[from];
+  }
+  for (const desk of desks) {
+    const page = pages[desk];
+    if (page) found[desk] ??= page.ok ? 'opened' : 'shut';
+  }
   return { from, marks: found, partly, live };
 }
 
@@ -485,6 +575,13 @@ export function leftOver(net: Net): string[] {
         `${names[desk]} has ${now.ip}, which is an address for ${place ? `another network, ${place.name}` : 'another network'}. The site opens there too, and it isn’t where this computer belongs.`,
       );
     }
+    const at = net.cables[desk]?.ends[1];
+    const home = usual.cables[desk]?.ends[1];
+    if (at && home && at.port !== home.port && net.ports[at.port]?.name === 'Spare') {
+      said.push(
+        `${names[desk]}’s cable is in port ${at.port} of sw01 now, and it belongs in port ${home.port}. That works, as long as somebody writes it down.`,
+      );
+    }
     if (net.hosts[desk].typed) {
       said.push(
         `${names[desk]} has its address typed in. It works, and nobody will remember it when the network changes.`,
@@ -493,13 +590,15 @@ export function leftOver(net: Net): string[] {
   }
   const block = net.rules.find((rule) => rule.on && !rule.allow);
   if (block) said.push(`The rule “${block.name}” is still on fw01, and still turned on.`);
-  const strays = net.routers.fw01.routes.filter(
-    ({ to }) => !usual.routers.fw01.routes.some((each) => each.to === to),
-  );
-  for (const { to, length } of strays) {
-    said.push(`fw01 still has a route to ${to}/${length}, which nothing here uses.`);
+  for (const router of ['rt01', 'fw01'] as const) {
+    const strays = net.routers[router].routes.filter(
+      ({ to }) => !usual.routers[router].routes.some((each) => each.to === to),
+    );
+    for (const { to, length } of strays) {
+      said.push(`${router} still has a route to ${to}/${length}, which nothing here uses.`);
+    }
   }
   return said;
 }
 
-export { lookAround };
+export { another, lookAround };

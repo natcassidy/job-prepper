@@ -262,6 +262,7 @@ export const ticket: Ticket = {
       id: 'share-opens',
       note: 'The shared drive opens, with the other courses on it',
       means: 'So the file server is up, and Priya’s laptop gets to it. It’s about this one folder.',
+      unlike: ['The shared drive doesn’t open', 'The shared drive opens, and it’s empty'],
       when: [{ topic: 'share.opened', on: 'caller', ok: true }],
       shows: { step: 'share', state: 'working' },
     },
@@ -311,6 +312,7 @@ export const ticket: Ticket = {
       note: 'It isn’t in Priya’s Recycle Bin',
       means:
         'That says nothing either way. What’s deleted from a network folder doesn’t normally go to anyone’s Recycle Bin.',
+      unlike: ['The folder is in Priya’s Recycle Bin'],
       when: [{ topic: 'bin.read', on: 'caller', there: false }],
     },
     {
@@ -318,6 +320,7 @@ export const ticket: Ticket = {
       note: 'Somebody tidied the shared drive this morning, and removed old folders',
       means: 'That’s a lead. It doesn’t say that First Aid was one of them.',
       highlight: 'last year’s folders removed',
+      unlike: ['Folders were copied this morning, and nothing was removed'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'tidied today' }],
     },
     {
@@ -325,6 +328,7 @@ export const ticket: Ticket = {
       note: 'Somebody was rearranging Fire Safety yesterday afternoon',
       means: 'They were working right beside the First Aid folder. That’s a lead, and not proof.',
       highlight: 'Fire Safety',
+      unlike: ['Fire Safety was taken off the shared drive yesterday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'reorganized' }],
     },
     {
@@ -332,6 +336,7 @@ export const ticket: Ticket = {
       note: 'The backup of this server was switched off on 27 October',
       means: 'It was for one day, and the list doesn’t say that anyone switched it back on. Check.',
       highlight: 'backup of files01 switched off',
+      unlike: ['The backup was switched off after the shared drive was tidied'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'paused' }],
     },
     {
@@ -424,6 +429,7 @@ export const ticket: Ticket = {
       id: 'may-open',
       note: 'Instructors may use everything under Courses',
       means: 'Priya and Dana are instructors, so nothing is being kept from them there.',
+      unlike: ['Instructors may only see their own courses'],
       highlight: 'Modify',
       when: [{ topic: 'permission.read', on: 'files01', ok: true }],
       shows: { step: 'open', state: 'working' },

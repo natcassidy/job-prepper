@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, playing, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the two tickets about sound, all three rounds of each.
@@ -18,7 +18,7 @@ const micGoals = [
 test('the silent mic, Guided: what Marcus says clears half the chain', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${mic}`);
-  const press = withMouse(page);
+  const press = playing(page, mic);
   const look = looking(page, 'mic-guided');
 
   await press('Start checking');
@@ -50,10 +50,10 @@ test('the silent mic, With hints: class first, cause after', async ({ page }) =>
   test.setTimeout(60_000);
   await after(page, { [mic]: ['wrong-mic'] });
   await page.goto(`./#ticket/${mic}`);
-  const press = withMouse(page);
+  const press = playing(page, mic);
   const look = looking(page, 'mic-hints');
 
-  await press('Get the class going');
+  await press('Start the class another way');
   await look('ways');
   await press(/^Lend Marcus the spare mic for now/);
   await expect(page.getByLabel('Class clock')).toContainText('The class can start');
@@ -86,7 +86,7 @@ test('the silent mic, On your own: with the keyboard only', async ({ page }) => 
   await after(page, { [mic]: ['wrong-mic', 'send-down'] });
   await page.goto(`./#ticket/${mic}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, mic, 'keyboard');
   const look = looking(page, 'mic-solo');
 
   await press('Start checking');
@@ -120,7 +120,7 @@ const echoGoals = [
 test('the echo, Guided: it isn’t at their end', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${echo}`);
-  const press = withMouse(page);
+  const press = playing(page, echo);
   const look = looking(page, 'echo-guided');
 
   await press(/^The students’ computers are fine/);
@@ -152,7 +152,7 @@ test('the echo, With hints: turning it down only makes it quieter', async ({ pag
   test.setTimeout(60_000);
   await after(page, { [echo]: ['second-laptop'] });
   await page.goto(`./#ticket/${echo}`);
-  const press = withMouse(page);
+  const press = playing(page, echo);
   const look = looking(page, 'echo-hints');
 
   await press('Start checking');
@@ -183,7 +183,7 @@ test('the echo, On your own: with the keyboard only', async ({ page }) => {
   await after(page, { [echo]: ['second-laptop', 'laptop-mic'] });
   await page.goto(`./#ticket/${echo}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, echo, 'keyboard');
   const look = looking(page, 'echo-solo');
 
   await press('Start checking');

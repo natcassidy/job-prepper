@@ -234,6 +234,11 @@ export const ticket: Ticket = {
         'Windows remembers people who have signed in on a PC, and can let them in without asking the domain. It has nothing to go on for someone new.',
     },
     {
+      id: 'says-failed',
+      note: 'The screen says that a relationship failed',
+      means: 'Read it on the screen itself. The exact words name what failed.',
+    },
+    {
       id: 'says-trust',
       note: 'The screen says the trust between this PC and the domain has failed',
       means:
@@ -310,6 +315,7 @@ export const ticket: Ticket = {
       id: 'sockets',
       note: `In Room 12, sockets ${DEAD} and 12-08 don’t lead anywhere. The teaching PC belongs in ${LIVE}`,
       means: 'A cable can be pushed all the way in and still lead nowhere.',
+      unlike: ['Every socket in Room 12 leads somewhere', 'The teaching PC belongs in 12-07'],
       highlight: 'Not connected',
       when: [{ topic: 'document.read', id: 'socket list' }],
     },
@@ -384,6 +390,7 @@ export const ticket: Ticket = {
       id: 'clock-right',
       note: 'The PC’s clock is right',
       means: 'So the time isn’t what’s in the way.',
+      unlike: ['The PC’s clock is an hour out'],
       when: [{ topic: 'clock.read', on: 'room12', right: true }],
     },
 
@@ -391,6 +398,7 @@ export const ticket: Ticket = {
       id: 'dana-elsewhere',
       note: 'Dana signs in on the PC beside it',
       means: 'Her name and her password work. The trouble is with the other PC.',
+      unlike: ['Dana can’t sign in on any PC'],
       highlight: 'Signed in',
       when: [{ topic: 'pc.signed-in', on: 'student', who: 'dana', ok: true }],
       shows: { step: 'person', state: 'working' },
@@ -415,6 +423,7 @@ export const ticket: Ticket = {
       note: 'Dana’s account is on, and it isn’t locked',
       means:
         'There’s nothing to fix there. Resetting her password wouldn’t change anything on this PC.',
+      unlike: ['Dana’s account is locked', 'Dana’s account is switched off'],
       highlight: 'LockedOut : False',
       when: [{ topic: 'account.read', who: 'dana', ok: true }],
       shows: { step: 'person', state: 'working' },
@@ -458,6 +467,10 @@ export const ticket: Ticket = {
       means:
         'Everything on it went back to June, and that includes the password of the PC’s own account. The domain’s side didn’t.',
       highlight: 'restored from the image made in June',
+      unlike: [
+        'This PC was put back to an image from this week',
+        'Nobody has done anything to this PC lately',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'image' }],
     },
     {
@@ -466,6 +479,7 @@ export const ticket: Ticket = {
       means:
         'The PC would have been unplugged and plugged in again. Check that it went back where it was.',
       highlight: 'desks moved',
+      unlike: ['The desks in Room 7 were moved', 'This PC was replaced over the weekend'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'desks' }],
     },
     {
@@ -473,6 +487,10 @@ export const ticket: Ticket = {
       note: 'This PC was set up for an exam on Thursday',
       means: 'Something was done to keep people off it. Check whether all of it was put back.',
       highlight: 'set up for the exam',
+      unlike: [
+        'The exam was in Room 4, and not here',
+        'Nobody has done anything to this PC lately',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'exam' }],
     },
   ],
@@ -667,8 +685,8 @@ export const ticket: Ticket = {
       },
       answers: {
         message: {
-          says: '“The trust relationship between this workstation and the primary domain failed.” I thought that was about me.',
-          facts: ['says-trust'],
+          says: 'Something about a relationship that failed. I thought that was about me.',
+          facts: ['says-failed'],
         },
         elsewhere: elsewhere('Yes. I’m on the student PC beside it, and that’s fine.'),
         who: { says: 'Priya did, just now. She gets the same thing.', facts: ['nobody-else'] },
@@ -705,7 +723,7 @@ export const ticket: Ticket = {
       ],
       provenBy: [['untrusted']],
       doubts: {
-        untrusted: 'The screen blames the trust. Does the PC’s own test say so too?',
+        untrusted: 'What does the PC say when it tests that for itself?',
       },
       notThese: {
         'dead-socket': {

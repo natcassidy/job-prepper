@@ -6,11 +6,11 @@ import styles from './ticket.module.css';
 
 const about = {
   guided:
-    'One of the steps above isn’t working. You decide which to check, in any order, and what you find is explained as you go. There’s a hint on every screen if you want one.',
+    'One of the steps above isn’t working. You test them by hand: pick a computer, type a command or open something on it, and say what it tells you. Each step lists what can test it, and what you find is explained once you’ve read it. There’s a hint on every screen.',
   hints:
-    'Something else is wrong this time, and nothing is explained unless you ask. Open any of the steps above, in any order. There’s still a hint on every screen.',
-  solo: 'Something else is wrong this time, and nobody picks the checks for you. Type commands on any of the computers, starting with help. The buttons under the console open everything else.',
-  room: 'Something else is wrong this time, and the checks aren’t picked out for you. Choose anything in the room to see what you can do with it.',
+    'Something else is wrong this time. Nobody lists the commands for you now, but typing help does, and nothing is explained unless you ask. There’s still a hint on every screen.',
+  solo: 'Something else is wrong this time, and you’re by yourself. Nothing is explained until the end, and a hint counts as help.',
+  room: 'One of the steps above isn’t working. Choose anything in the room to see what you can do with it, and say what it tells you. There’s a hint on every screen.',
   shift:
     'You have three calls. What each caller says tells you who can’t work, and how soon it matters.',
   again:
@@ -33,7 +33,7 @@ export function TheCall() {
             ? about.shift
             : run.again
               ? about.again
-              : run.round === 'solo' && ticket.clock
+              : run.round === 'guided' && ticket.clock
                 ? about.room
                 : about[run.round]}
         </p>

@@ -35,10 +35,24 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   align-items: start;
   gap: var(--gap-3);
   width: 100%;
+}
+
+.layout[data-alone="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What goes with the work stays beside it, however long the work gets. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .layout > aside {
+    position: sticky;
+    top: var(--gap-2);
+    max-height: calc(100vh - 2 * var(--gap-2));
+    overflow-y: auto;
+  }
 }
 
 .panel {
@@ -166,6 +180,64 @@
   gap: var(--gap-4);
 }
 
+/* The question about a result. Its edge is the console's, because it's about what's in there. */
+.reading {
+  display: grid;
+  gap: var(--gap-2);
+  max-width: 66ch;
+  padding: var(--gap-2) var(--gap-2) var(--gap-3);
+  border: 2px solid var(--cable);
+  border-radius: var(--round-panel);
+}
+
+.reading .form {
+  gap: var(--gap-2);
+}
+
+.reading .says {
+  display: grid;
+  gap: var(--gap-1);
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options legend {
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.howto {
+  display: grid;
+  gap: var(--gap-1);
+  max-width: 66ch;
+}
+
+.howto > p {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-1);
+  padding: 0;
+  list-style: none;
+}
+
+/* The causes on one side and the notes on the other, so picking one shows what would prove it. */
+.naming {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--gap-4);
+}
+
 .option {
   display: flex;
   align-items: flex-start;
@@ -203,6 +275,10 @@
   margin: 0;
   font-size: var(--text-body);
   font-weight: 600;
+}
+
+.commands button {
+  margin-top: var(--gap-1);
 }
 
 .card h4 button {
@@ -258,6 +334,12 @@
 
 .commands li > span {
   display: block;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.commands p {
+  margin-block: 4px;
   color: var(--ink-2);
   font-size: var(--text-small);
 }
@@ -455,6 +537,35 @@
   overflow-wrap: anywhere;
 }
 
+.way {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--gap-1);
+}
+
+.way p code {
+  font: var(--text-small) / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.way > :first-child {
+  min-height: 24px;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.way > :first-child code {
+  font: 600 var(--text-small) / 1.55 var(--mono);
+}
+
+.way > :first-child span {
+  color: var(--ink-2);
+}
+
+.way p {
+  margin-top: 4px;
+  font-size: var(--text-small);
+}
+
 .dialog {
   max-width: min(480px, calc(100vw - 32px));
   padding: 20px;
@@ -555,8 +666,13 @@ button > .cost {
 }
 
 @media (max-width: 699px) {
-  .fold summary {
+  .fold summary,
+  .way summary {
     min-height: 44px;
+  }
+
+  .naming {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stage {

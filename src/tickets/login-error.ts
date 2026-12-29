@@ -222,6 +222,10 @@ export const ticket: Ticket = {
       id: 'name-right',
       note: `The web server finds the database at ${DB}`,
       means: 'That’s the database server’s address, so the name is fine.',
+      unlike: [
+        'The web server can’t find the database’s name',
+        'The database’s name leads to the web server',
+      ],
       highlight: DB,
       when: [{ topic: 'dns.answer', on: 'lms01', name: DB_NAME, address: DB }],
       shows: { step: 'dns', state: 'working' },
@@ -230,6 +234,7 @@ export const ticket: Ticket = {
       id: 'listed',
       note: 'The database should be on db01, port 1433',
       means: 'That’s what the site is set up to use.',
+      unlike: ['The database should be on lms01, port 443'],
       highlight: 'port 1433',
       when: [{ topic: 'document.read', id: 'server list' }],
     },
@@ -238,6 +243,10 @@ export const ticket: Ticket = {
       note: 'The database server replies to the web server',
       means:
         'It’s on, and the network between them works. Whether the database on it answers is a separate question.',
+      unlike: [
+        'The database server is switched off',
+        'The database is working, because its server replies',
+      ],
       highlight: ['Reply from 10.20.4.40', 'PingSucceeded          : True'],
       when: [{ topic: 'ping', on: 'lms01', ip: DB, ok: true }],
       shows: { step: 'network', state: 'working' },
@@ -374,6 +383,10 @@ export const ticket: Ticket = {
       note: 'The servers’ firewall rules were replaced last night',
       means: 'That could have dropped a rule somebody needed. Check whether it did.',
       highlight: 'firewall rules replaced',
+      unlike: [
+        'Only the web server’s firewall rules were replaced',
+        'The firewall rules were replaced last week',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'rules' }],
     },
     {
@@ -381,6 +394,10 @@ export const ticket: Ticket = {
       note: 'The database server was updated and restarted last night',
       means: 'After a restart, everything on a server has to start again. Check whether it did.',
       highlight: 'restarted',
+      unlike: [
+        'The web server was updated last night, and the database wasn’t touched',
+        'The database went on running while its server was updated',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'restart' }],
     },
     {
@@ -388,6 +405,10 @@ export const ticket: Ticket = {
       note: 'The database had maintenance on Saturday, and was kept private while it ran',
       means: 'Something was done to keep people out. Check whether all of it was put back.',
       highlight: 'Kept private',
+      unlike: [
+        'The maintenance on the database is still going on',
+        'The maintenance was on the web server',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'maintenance' }],
     },
   ],
@@ -411,6 +432,10 @@ export const ticket: Ticket = {
       ],
       risk: 'Very little. It lets in one server, on one port. Without -RemoteAddress it would let in every computer that can reach this one.',
       undo: 'Remove the rule with Remove-NetFirewallRule.',
+      needs: {
+        option: 'RemoteAddress',
+        says: 'Your rule has no -RemoteAddress, so it lets in every computer that can reach this server. Only the web server needs to get in. Undo it, and add one that says so.',
+      },
     },
     {
       id: 'start-service',

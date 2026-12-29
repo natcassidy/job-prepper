@@ -247,6 +247,7 @@ export const ticket: Ticket = {
       id: 'online',
       note: 'Other sites open on her laptop',
       means: 'Her laptop, her Wi-Fi and her internet all work. The trouble is further along.',
+      unlike: ['Nothing opens on her laptop, so her internet is down'],
       when: [{ topic: 'site.opened', on: 'caller', site: 'any-other-site', ok: true }],
       shows: { step: 'online', state: 'working' },
     },
@@ -269,6 +270,7 @@ export const ticket: Ticket = {
       id: 'name-found',
       note: `Her laptop finds the VPN server at ${GATEWAY}`,
       means: 'That’s the right address, so the name works.',
+      unlike: ['Her laptop can’t find the VPN server’s address'],
       highlight: GATEWAY,
       when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: VPN, address: GATEWAY }],
       shows: { step: 'dns', state: 'working' },
@@ -284,6 +286,7 @@ export const ticket: Ticket = {
       id: 'connects-to',
       note: `Her laptop connects to ${VPN}`,
       means: 'So that’s the name the server’s certificate has to be made out to.',
+      unlike: ['Her laptop connects to vpn01.centre.test', 'Her laptop is connected already'],
       highlight: VPN,
       when: [{ topic: 'vpn.settings', on: 'caller', server: VPN }],
     },
@@ -293,6 +296,7 @@ export const ticket: Ticket = {
       note: 'The VPN server answers on port 443',
       means:
         'Her home network lets it through, and something is listening at the other end. The firewall isn’t the problem.',
+      unlike: ['Something blocks port 443 on the way to the VPN server'],
       highlight: 'True',
       when: [{ topic: 'tcp.test', on: 'caller', ip: GATEWAY, port: 443, ok: true }],
       shows: { step: 'port', state: 'working' },
@@ -301,10 +305,17 @@ export const ticket: Ticket = {
       id: 'service-running',
       note: 'The VPN service is running',
       means: 'It’s there to answer. That doesn’t tell you whether laptops trust it.',
+      unlike: ['The VPN service has stopped'],
       highlight: 'Running',
       when: [{ topic: 'service.read', on: 'vpn01', name: 'RemoteAccess', status: 'Running' }],
     },
 
+    {
+      id: 'says-certificate',
+      note: 'The VPN’s message mentions a certificate',
+      means:
+        'That’s where it stops. Several things can be wrong with a certificate, and the message says which. Have her try again, and read all of it.',
+    },
     {
       id: 'says-expired',
       note: 'Windows says a certificate isn’t within its validity period',
@@ -444,6 +455,7 @@ export const ticket: Ticket = {
       id: 'nothing-changed',
       note: 'Nobody has changed the VPN server lately',
       means: 'Some things break because nobody touched them. They run out by themselves.',
+      unlike: ['The VPN server was replaced on Friday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'quiet' }],
     },
     {
@@ -451,6 +463,7 @@ export const ticket: Ticket = {
       note: 'The replacement laptop was sent out before its setup was finished',
       means: 'Whatever the last setup steps would have given it is missing.',
       highlight: 'Still to do',
+      unlike: ['The laptop was completely set up before it was sent'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'laptop' }],
     },
     {
@@ -459,6 +472,7 @@ export const ticket: Ticket = {
       means:
         'So the date should be fine. It’s tempting to stop there, but a new certificate has to pass every test, like any other.',
       highlight: 'new certificate',
+      unlike: ['The VPN server hasn’t changed since April'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
 
@@ -466,6 +480,7 @@ export const ticket: Ticket = {
       id: 'account-ok',
       note: 'Elena’s account is on, and it isn’t locked',
       means: 'Nothing is stopping her account. Her password hasn’t even been sent yet.',
+      unlike: ['Elena’s account is locked', 'Elena’s account is switched off'],
       highlight: 'False',
       when: [{ topic: 'account.read', who: 'elena', ok: true }],
       shows: { step: 'sign-in', state: 'working' },
@@ -474,6 +489,7 @@ export const ticket: Ticket = {
       id: 'inside-works',
       note: 'The learning site opens for people at the centre',
       means: 'What she needs is up. She just can’t get to it.',
+      unlike: ['The learning site is down for everyone'],
       when: [{ topic: 'site.opened', on: 'desk', site: LMS, ok: true }],
       shows: { step: 'inside', state: 'working' },
     },
@@ -700,8 +716,8 @@ export const ticket: Ticket = {
           facts: ['worked-yesterday'],
         },
         message: {
-          says: 'It’s rather long. “A required certificate is not within its validity period when verifying against the current system clock…” and it goes on.',
-          facts: ['says-expired'],
+          says: 'It’s rather long. Something about a certificate. I’m afraid I closed it.',
+          facts: ['says-certificate'],
         },
         changed: { says: 'No, it’s the same one I’ve had all year.' },
       },
@@ -780,8 +796,8 @@ export const ticket: Ticket = {
           says: 'Not yet, on this one. My old laptop connected every day until it gave up last week.',
         },
         message: {
-          says: '“A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider.” I’m afraid that means nothing to me.',
-          facts: ['says-untrusted'],
+          says: 'It’s about a certificate, and a chain. I’m afraid that means nothing to me, so I closed it.',
+          facts: ['says-certificate'],
         },
         changed: {
           says: 'It’s a whole new laptop. It came yesterday, and I set the VPN up myself from the instructions. Sam says there’s more to do on it when I’m next in.',
@@ -888,8 +904,8 @@ export const ticket: Ticket = {
           says: 'Last Tuesday. I’ve been teaching at the centre since then, so I haven’t needed it.',
         },
         message: {
-          says: '“The certificate’s CN name does not match the passed value.” I don’t think I passed it anything.',
-          facts: ['says-wrong-name'],
+          says: 'Something about the certificate, and a value that was passed. I don’t think I passed it anything.',
+          facts: ['says-certificate'],
         },
         changed: {
           says: 'Nothing on mine. Sam did say something about working on the VPN server last week.',

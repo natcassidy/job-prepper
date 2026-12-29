@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import { names } from '../../network/names';
 import { type DeviceId, desks } from '../../network/net';
-import { type Mark, marks, names, type Play } from '../../network/play';
+import { type Mark, marks, type Play } from '../../network/play';
 import { Icon, type IconName } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
-import { useMedia } from '../parts/useMedia';
 import styles from './Network.module.css';
 
 export const kinds: Record<DeviceId, string> = {
@@ -23,27 +23,8 @@ interface Layout {
   zones: { name: string; at: [x: number, y: number, wide: number, tall: number] }[];
 }
 
-const wide: Layout = {
-  devices: {
-    teach: [10.5, 23],
-    student: [10.5, 47.5],
-    dana: [10.5, 82],
-    sw01: [33, 50],
-    rt01: [54, 50],
-    fw01: [74, 50],
-    dns01: [90.5, 24],
-    lms01: [90.5, 78],
-  },
-  zones: [
-    { name: 'Room 12', at: [1, 2.5, 19, 58] },
-    { name: 'Staff room', at: [1, 63, 19, 34.5] },
-    { name: 'Cupboard', at: [23.5, 2.5, 40, 95] },
-    { name: 'Server room', at: [65.5, 2.5, 33.5, 95] },
-  ],
-};
-
-/** On a phone, everything runs down the screen. */
-const tall: Layout = {
+/** Everything runs down the screen, so it fits on a phone, and beside the work on anything wider. */
+const layout: Layout = {
   devices: {
     teach: [17, 15],
     student: [50, 15],
@@ -62,7 +43,7 @@ const tall: Layout = {
   ],
 };
 
-/** Three stand side by side on a phone, so their words go below the drawing. */
+/** Three stand side by side, so their words go below the drawing. */
 const isDesk = (device: DeviceId) => desks.some((each) => each === device);
 
 const cables: [DeviceId, DeviceId][] = [
@@ -82,6 +63,8 @@ const says: Record<Mark, { words: string; icon?: IconName }> = {
   silent: { words: 'No answer', icon: 'broken' },
   partly: { words: 'Answered in part', icon: 'broken' },
   passed: { words: 'Passed it on' },
+  opened: { words: 'The site opened', icon: 'working' },
+  shut: { words: 'The site didn’t open', icon: 'broken' },
   unknown: { words: 'Not tested' },
 };
 
@@ -95,15 +78,12 @@ export function Plan(props: {
   open: (device: DeviceId) => void;
 }) {
   const { play, chosen, open } = props;
-  const narrow = useMedia('(max-width: 999px)');
-  const { devices, zones } = narrow ? tall : wide;
+  const { devices, zones } = layout;
   const { from, marks: found, partly, live } = marks(play);
   const isLive = (a: DeviceId, b: DeviceId) =>
     live.some(([one, two]) => (one === a && two === b) || (one === b && two === a));
   const line = ([x1, y1]: Place, [x2, y2]: Place) =>
-    narrow
-      ? `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`
-      : `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
+    `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
 
   return (
     <figure className={styles.plan}>
@@ -140,7 +120,7 @@ export function Plan(props: {
               key={device}
               type="button"
               className={styles.device}
-              data-tall={narrow && isDesk(device)}
+              data-tall={isDesk(device)}
               style={{ left: `${x}%`, top: `${y}%` }}
               data-mark={mark}
               aria-pressed={device === chosen}

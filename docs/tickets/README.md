@@ -37,20 +37,21 @@ A ticket is done when all of these are true. `/new-ticket` goes through them in 
 4. **One deciding check per cause.** After it, there's no doubt. One check can decide all three, if what it shows is different each time.
 5. **A tempting wrong answer,** with a reason sensible people fall for it. The same goes for one of the fixes.
 6. **Every wrong answer is ruled out by something on screen,** not by our say-so.
+7. **Something to read in every check.** What a result shows is picked from a list, and the wrong ones come from the other faults by themselves. When none does, the fact needs `unlike`: a misreading somebody could really make, and that's never true where the fact is. A change list always needs them, since another fault's story would give that round away. The walkthrough check fails without.
 
 **The truth**
 
-7. **Every technical claim has a source.** Commands, output, codes, menu names and behaviour. Nothing under "Check before building" is left open.
-8. **Nothing claims more than it shows.** A second screen turning up makes a bad cable unlikely, not impossible. Most of what the fact-checker finds is of this kind.
-9. **Every line is true whenever it can appear:** in all three rounds, and again after the fix, when the learner checks their work.
-10. **One fault, worked out once.** A message, a log and a certificate about the same fault come from the same rule in `src/world/`, so they can't disagree.
-11. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
+8. **Every technical claim has a source.** Commands, output, codes, menu names and behaviour. Nothing under "Check before building" is left open.
+9. **Nothing claims more than it shows.** A second screen turning up makes a bad cable unlikely, not impossible. Most of what the fact-checker finds is of this kind.
+10. **Every line is true whenever it can appear:** in all three rounds, and again after the fix, when the learner checks their work.
+11. **One fault, worked out once.** A message, a log and a certificate about the same fault come from the same rule in `src/world/`, so they can't disagree.
+12. **Prevention that's a real change:** a checklist, an alert, a setting. Never "be more careful".
 
 **The check**
 
-12. **The walkthrough check passes** for every cause.
-13. **The playtester finished all three rounds** without outside knowledge, and the reasons for anything they got stuck on are fixed or written down.
-14. **The lab has been read through step by step** for gaps, and says whether anyone has run it on a real machine.
+13. **The walkthrough check passes** for every cause.
+14. **The playtester finished all three rounds** without outside knowledge, and the reasons for anything they got stuck on are fixed or written down.
+15. **The lab has been read through step by step** for gaps, and says whether anyone has run it on a real machine.
 
 ## Checking facts
 

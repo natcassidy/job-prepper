@@ -412,6 +412,7 @@ export const ticket: Ticket = {
       id: 'root-there',
       note: 'The laptop trusts Centre CA, the issuer at the top',
       means: 'So the laptop believes anything that leads back to it.',
+      unlike: ['The laptop doesn’t trust Centre CA'],
       highlight: ROOT,
       when: [
         {
@@ -428,6 +429,7 @@ export const ticket: Ticket = {
       id: 'server-in-date',
       note: 'The web server has a certificate for the site that’s in date',
       means: 'So there is a good one. Whether the site uses it is a separate question.',
+      unlike: ['Every certificate for the site has run out'],
       when: [{ topic: 'cert.read', on: 'lms01', name: SITE, inDate: true }],
     },
     {
@@ -458,6 +460,7 @@ export const ticket: Ticket = {
       id: 'clock-right',
       note: 'The laptop has the right date and time',
       means: 'So it isn’t misjudging the dates.',
+      unlike: ['The laptop’s clock is a year behind'],
       when: [{ topic: 'clock.read', on: 'caller', right: true }],
     },
     {
@@ -512,6 +515,7 @@ export const ticket: Ticket = {
       note: 'Dana’s laptop has Centre Issuing CA’s certificate already',
       means:
         'The centre’s domain hands it to its own computers. So they can fill a gap that nobody else can, and never notice there was one.',
+      unlike: ['Dana’s laptop is missing Centre Issuing CA’s certificate'],
       highlight: ISSUING,
       when: [
         {
@@ -528,6 +532,7 @@ export const ticket: Ticket = {
       id: 'full-address',
       note: `The site’s address is ${SITE}`,
       means: 'That’s the name to compare everything else with.',
+      unlike: ['The site’s address is lms, and nothing more'],
       highlight: SITE,
       when: [{ topic: 'document.read', id: 'server list' }],
     },
@@ -536,6 +541,7 @@ export const ticket: Ticket = {
       note: 'The welcome email was put back into use yesterday',
       means: 'It’s last year’s. What was good enough then may not be now.',
       highlight: 'Last year’s',
+      unlike: ['The learning site itself was changed yesterday'],
       when: [{ topic: 'document.read', id: 'change list', proves: 'email' }],
     },
     {
@@ -543,6 +549,10 @@ export const ticket: Ticket = {
       note: 'The site’s certificate was renewed on Friday',
       means: 'Renewed means there’s a new one. Check that it’s the one people get.',
       highlight: 'Installed on lms01',
+      unlike: [
+        'The certificate ran out before anybody renewed it',
+        'A new certificate is planned, and isn’t installed yet',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'renewed' }],
     },
     {
@@ -550,6 +560,10 @@ export const ticket: Ticket = {
       note: 'The learning site was moved to a new server on Saturday',
       means: 'Everything the old server had needs to be on the new one. Check what was copied.',
       highlight: 'moved to a new server',
+      unlike: [
+        'The learning site got a new name and address on Saturday',
+        'The site was moved, and its certificate was left behind',
+      ],
       when: [{ topic: 'document.read', id: 'change list', proves: 'moved' }],
     },
   ],

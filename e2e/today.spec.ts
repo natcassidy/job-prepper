@@ -27,7 +27,7 @@ test('a new ticket comes next, and the first one comes back', async ({ page }) =
   await after(page, site);
   await on(page, 1, '20:00');
   await page.goto('./');
-  await expect(title(page)).toHaveText('That’s enough for today');
+  await expect(title(page)).toHaveText('One done today');
   await expect(offer(page, 'Nothing on the projector')).toBeVisible(); // a classroom, for a change
   await expect(list(page).getByText('Round 2, with hints, tomorrow')).toBeVisible();
   await picture(page, 'today-new');

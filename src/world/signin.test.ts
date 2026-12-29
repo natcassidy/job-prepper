@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Ticket, World } from '../engine/contract';
+import { attend } from '../engine/read';
 import { review } from '../engine/review';
-import { type Event, play, start } from '../engine/run';
+import { type Event, start } from '../engine/run';
 import { ticket as locking } from '../tickets/account-keeps-locking';
 import { ticket as refusing } from '../tickets/pc-wont-let-me-in';
 import { behind, later, sources } from './lockout';
@@ -218,7 +219,7 @@ describe('the domain’s rules', () => {
   it('says what’s left when only the first half of the fix was typed', () => {
     let run = start(refusing, 'exam-rules', 'solo');
     const send = (...events: Event[]) => {
-      for (const event of events) run = play(refusing, run, event);
+      for (const event of events) run = attend(refusing, run, event);
     };
     const look = (at: string): Event => ({ do: 'act', action: { do: 'look', at }, typed: true });
     const type = (on: string, command: string): Event => ({

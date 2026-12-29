@@ -212,6 +212,7 @@ export const ticket: Ticket = {
       id: 'online',
       note: 'Other sites open normally',
       means: 'The PC is online, so the trouble is further along.',
+      unlike: ['Nothing opens on this PC, so it’s offline'],
       when: [{ topic: 'site.opened', on: 'caller', site: 'any-other-site', ok: true }],
       shows: { step: 'network', state: 'working' },
     },
@@ -222,6 +223,12 @@ export const ticket: Ticket = {
         'It found an address and got no reply from it. Either the address is wrong or the server isn’t answering.',
       highlight: 'took too long to respond',
       when: [{ topic: 'site.opened', on: 'caller', site: NAME, error: 'timed out' }],
+    },
+    {
+      id: 'says-typo',
+      note: 'The browser says the site can’t be reached, and asks if there’s a typo',
+      means:
+        'A browser has a different message for each way of failing. Open the site yourself, and read all of it.',
     },
     {
       id: 'no-address',
@@ -260,6 +267,7 @@ export const ticket: Ticket = {
       id: 'moved',
       note: `The site moved to ${NEW} on Friday night`,
       means: 'Anything still using the old address will fail from now on.',
+      unlike: ['The site is still on 10.20.4.15', 'The site moves to 10.20.4.32 next Friday'],
       highlight: NEW,
       when: [{ topic: 'document.read', id: 'server list' }],
     },
@@ -350,6 +358,7 @@ export const ticket: Ticket = {
       id: 'new-open',
       note: 'The new server answers on port 443',
       means: 'The way to the new server is open, so the firewall isn’t the problem.',
+      unlike: ['Nothing answers at the new address', 'The new server replies, but not on port 443'],
       highlight: 'True',
       when: [{ topic: 'tcp.test', ip: NEW, port: 443, ok: true }],
       shows: { step: 'firewall', state: 'working' },
@@ -359,6 +368,7 @@ export const ticket: Ticket = {
       note: 'Nothing answers at the old address',
       means:
         'It could be switched off or blocked. Either way, anyone sent there will wait and then fail.',
+      unlike: ['The old server still answers on port 443'],
       highlight: 'False',
       when: [{ topic: 'tcp.test', ip: OLD, port: 443, ok: false }],
     },
@@ -366,6 +376,7 @@ export const ticket: Ticket = {
       id: 'cert-good',
       note: 'The site’s certificate is in date and covers the right name',
       means: 'Nothing here would make a browser refuse the site.',
+      unlike: ['The certificate has run out', 'The certificate is for a different name'],
       highlight: '2026-11-14',
       when: [{ topic: 'cert.read', name: NAME, inDate: true }],
       shows: { step: 'certificate', state: 'working' },
@@ -375,6 +386,7 @@ export const ticket: Ticket = {
       note: 'The web service is running',
       means:
         'The web server is up. One site on it can still be stopped, so opening the site is the real test.',
+      unlike: ['The web service has stopped'],
       highlight: 'Running',
       when: [{ topic: 'service.read', name: 'W3SVC', status: 'Running' }],
       shows: { step: 'server', state: 'working' },
@@ -703,7 +715,7 @@ export const ticket: Ticket = {
         when: { says: 'I haven’t taught in here since last month. It was fine then.' },
         message: {
           says: '“This site can’t be reached. Check if there is a typo.” There isn’t. It’s the same bookmark I always use.',
-          facts: ['no-address'],
+          facts: ['says-typo'],
         },
         changed: {
           says: 'Somebody was in here setting the PCs up again last week.',

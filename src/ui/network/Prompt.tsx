@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { names } from '../../network/names';
 import type { HostId } from '../../network/net';
-import { names } from '../../network/play';
 import { commandNames } from '../../network/windows';
 import parts from '../parts/parts.module.css';
 import { Command } from '../ticket/Command';

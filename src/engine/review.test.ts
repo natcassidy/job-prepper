@@ -4,6 +4,7 @@ import { ticket } from '../tickets/site-wont-open';
 import { forClaude } from './claude';
 import type { Cause } from './contract';
 import { fact } from './learn';
+import { attend } from './read';
 import { review } from './review';
 import { checkOf, type Event, known, play, type Run, settled, start } from './run';
 
@@ -14,7 +15,7 @@ const typed = (command: string, on = 'caller'): Event => ({
   typed: true,
 });
 const doing = (run: Run, ...events: Event[]) =>
-  events.reduce((now, event) => play(ticket, now, event), run);
+  events.reduce((now, event) => attend(ticket, now, event), run);
 
 describe('equivalent commands', () => {
   // Commands the ticket never mentions, and the facts they have to teach anyway.
@@ -71,7 +72,7 @@ describe('looking back', () => {
 
   it('tells a note that proved it from one that only fits', () => {
     const run = ['change-list', 'port-from-site', 'port-on-db'].reduce(
-      (now, id) => play(database, now, { do: 'act', action: checkOf(database, id).action }),
+      (now, id) => attend(database, now, { do: 'act', action: checkOf(database, id).action }),
       start(database, 'port-blocked', 'hints'),
     );
     const named = play(database, run, {
@@ -84,7 +85,10 @@ describe('looking back', () => {
       leads: ['rules-replaced'],
     });
     const deciding = review(database, named).lines.filter((line) => line.decided);
-    expect(deciding.map(({ entry }) => entry)).toEqual([1, 2]);
+    expect(deciding.map(({ did }) => did)).toEqual([
+      'Test the port from the web server',
+      'Run the same test on the database server itself',
+    ]);
   });
 
   it('doesn’t count a line that printed nothing as a check', () => {

@@ -9,6 +9,24 @@ export const terms: Term[] = [
       'A way to split one switch into several networks that can’t hear each other, like namespaces on the same machine. Each has a number, and getting from one to another takes a router.',
   },
   {
+    name: 'Trunk',
+    words: ['trunk', 'Trunk'],
+    means:
+      'One cable that carries several VLANs at once. What it carries is marked with the VLAN’s number, except for one VLAN that can go unmarked, so the other end can tell them apart.',
+  },
+  {
+    name: 'Subnet mask',
+    words: ['subnet mask', 'mask'],
+    means:
+      'Says how much of an address is the network. With 255.255.255.0, addresses that share the first three numbers are on the same network, and everything else goes through the gateway.',
+  },
+  {
+    name: '169.254 address',
+    words: ['169.254'],
+    means:
+      'An address that Windows makes up for itself when it asked for one and nobody answered. It can’t go through a router, so look for why nobody answered.',
+  },
+  {
     name: 'Router',
     words: ['router'],
     means:

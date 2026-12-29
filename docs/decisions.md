@@ -605,3 +605,69 @@ Asked for by the owner. They played the Guided round, where it was “just click
 **Saved runs:** nothing changes in what's saved. A first round that was half done carries on, without the pointing.
 **Changed in tests:** the ones that followed the guide now click the steps and open the fixes themselves. A new one checks that nothing is highlighted until it's asked for.
 **To undo:** easy. `next` in `src/ui/ticket/Ticket.tsx`.
+
+## D69. Say what it means, then it's explained
+Asked for by the owner. After a review of the app as a learner they said yes to this proposal: “Make tickets work like the Network screen: you pick the computer, type the command and say what the result means before the app explains it. Remove the yellow marks and the giveaways too.”
+**Decided:**
+- Under a result with something new in it, the app asks “What does that tell you?”. Nothing goes in the notes until it's read right. This is in every round, because it's the skill, and not a hint.
+- The wrong readings aren't written by hand. They're what the same action would have taught with another fault, or with none. So each is something a person could really see at work. `unlike` on a fact is for when there isn't one.
+- All of a reading has to be right. When there's more in the result, the app says so and leaves it to be found.
+- No line in an output is marked. “Show me where to look” marks it after a wrong reading, and counts as help.
+- A change list never offers another fault's story. It would give that round away.
+- Once the cause is named, nothing is asked. A result is there then to prove the fix.
+- What a caller says never shows which step is broken. The walkthrough check fails if it does.
+**Because:** the output was marked, explained and noted by itself. A learner could finish a round without reading any of it.
+**Instead of:** a text box that the app would have to judge, or a quiz at the end.
+**Known:** some results have only two things to choose from, so a guess is right half the time. Marking a step and naming the cause still need the notes behind them.
+**Saved runs:** one from before keeps its notes, and isn't asked. Nothing changes in the version: `reads` on a run is optional.
+**To undo:** some work. `src/engine/read.ts` and `Reading.tsx`.
+
+## D70. The first two rounds are typed as well
+The other half of what they said yes to in D69.
+**Decided:**
+- There are no check buttons in any round. Every ticket has the console, and what can be opened on each computer is under it. A classroom has its room.
+- What's taken away from round to round: Guided lists the commands that can test a step and how each is written, With hints has only the console's own help, and On your own explains nothing until the end.
+- Fixes are typed too. Guided shows an example about something else, With hints only the command's name. What's done in a window is a button on the card, “Do this part”. In a classroom you do it in the room or on the card.
+- “Walk me through the rest” brings the buttons and the pointing back. It's the old Guided round for whoever wants it.
+- At 1280 by 800 the question and the marks sit beside the console, so the output, the question and the prompt are in sight together.
+- Hints leave alone a step that's settled, and go for what the proof still needs. A result that hasn't been read comes before anything new.
+**Because:** the Network screen was the part that taught something, and the tickets were the part that didn't.
+**Instead of:** leaving Guided as it was and calling the console advanced.
+**To undo:** some work. `typing` in `src/ui/ticket/Ticket.tsx` is what every screen asks.
+
+## D71. The network's faults move
+The owner said yes to this as well: “Add more network faults that vary each time.”
+**Decided:**
+- Fourteen kinds of fault in place of seven, each in two or three places. The first place is the one on the list. A call that's played again is somewhere else, and one they haven't had comes first.
+- “Another call” opens after three kinds have been found. It draws from those and doesn't say which.
+- What's saved is the kind, and the places by title. The ids of the first seven haven't changed, so nobody's progress has.
+- The plan stays beside whatever is open, so the tables and the picture are seen together.
+- The Notebook has a Network part. Commands typed there go under Commands. Today says how many have been found, and names the next.
+**Because:** a fault that never moves is remembered, not found.
+**Instead of:** faults made up at random. Each needs its own explanation, short way and hints, and those have to be checked.
+**To undo:** easy. `src/network/faults.ts`.
+
+## D72. What the checks of D69 to D71 changed
+Two blind playtests, one of the tickets and one of the network, and a fact-check of what the new faults say.
+**Tickets:**
+- A typed fix that works too widely can't stay: `needs` on a fix names the option that limits it.
+- When two fixes end the same, the one whose words were typed counts. The app used to take the first on the list, and then said something about a fix that nobody made.
+- A right command with a wrong value in it, or half of a fix, gets a hint about that. Both used to get the hint for a fix that was never tried.
+- The change list has today's date at the top, or “last night” means nothing.
+- `ping` averages 0ms when every reply took less than one.
+- The review says whether each check of the fix worked.
+- “Get the class going” is “Start the class another way”, and “Show me the rest” is “Walk me through the rest”. Both were taken for something else.
+**Network:**
+- What came of a change follows along beside the device, and names each setting that's different. It was under the plan, out of sight.
+- A route with nowhere to go is listed as set and not in use, and says why. It used to vanish.
+- “Passed on DNS” in place of “Passed it on”, when something else was stopped. The plan keeps how the site did on each computer until something changes.
+- When the site opens on a computer where it always did, the app says why the call isn't over.
+- A call that's loaded again keeps its fault.
+- Several explanations claimed more than was true everywhere. They now say “this firewall”, “most likely” and so on.
+**Left as it is:**
+- A learner who already knows the answer can name a cause without the test that sets it apart, if other notes prove it.
+- On a phone, one wide table in a ticket scrolls sideways in its own box.
+- `-Force` and `-RRType A` in an example aren't explained.
+- What's half typed on a fix card is lost when the window goes from wide to narrow.
+**Changed in tests:** every browser test that pressed a check now picks the computer, types the command and reads the result, through `playing` in `e2e/play.ts`. “In your notes now” became the note itself. Four expected words that aren't there any more: the round's old introduction, “Done, and it changed nothing” for a typed fix, one hint, and Today's heading. No check was dropped.
+**To undo:** easy, each by itself.

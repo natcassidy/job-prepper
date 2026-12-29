@@ -5,13 +5,13 @@ import { ticket as folder } from '../tickets/missing-folder';
 import { ticket as mic } from '../tickets/silent-mic';
 import type { Ticket } from './contract';
 import { next } from './moves';
+import { attend } from './read';
 import { review } from './review';
 import {
   causeOf,
   checkOf,
   type Event,
   passedBefore,
-  play,
   type Reply,
   type Run,
   replaced,
@@ -22,7 +22,7 @@ import {
 // SPOILERS: this repairs the eighth ticket and the last three, well and badly.
 
 const doing = (ticket: Ticket, run: Run, ...events: Event[]): Run =>
-  events.reduce((each, event) => play(ticket, each, event), run);
+  events.reduce((each, event) => attend(ticket, each, event), run);
 const reply = (run: Run): Reply | undefined => run.log.at(-1)?.reply;
 const check = (ticket: Ticket, id: string): Event => ({
   do: 'act',

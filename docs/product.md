@@ -31,7 +31,9 @@ Who's affected is still the most useful thing to know. One person points to thei
 
 ### Check
 
-Choose a step in the chain. None is open to begin with, so the first choice is the learner's too. The checks that belong to that step appear, and nothing else. Running one shows realistic output, with the line that matters highlighted. What it proved goes into the notes.
+Choose a step in the chain. None is open to begin with, so the first choice is the learner's too. Then test it by hand: pick a computer, and type a command or open a window on it. In a classroom, choose a part of the room and do something with it. The output is what a real one prints, and nothing in it is marked.
+
+**Then say what it tells you.** Under a result with something new in it, the learner picks what it shows from a short list. The wrong ones are what the same check would have shown with something else the matter. Only a right reading goes in the notes, and only then does the app say anything about it. After a wrong one they can be shown where to look.
 
 The learner then marks the step Working or Broken. If nothing in their notes supports the mark, the app asks "What tells you that?" It doesn't say which check would settle it. That's what a hint is for.
 
@@ -56,28 +58,33 @@ Each round hides a different cause behind the same opening, so an answer can't b
 | | Guided | With hints | On your own |
 |---|---|---|---|
 | What to do next | The learner decides | The learner decides | The learner decides |
-| Running a check | Buttons that show the command they run | Buttons that show the command they run | Typed commands and real controls. No check buttons |
-| Explanations | Under every result | When asked, and when a fix falls short | In the review at the end |
+| Testing a step | Typed. The step lists the commands that can test it, and how each is written | Typed. The console's own help says what there is | Typed |
+| Reading a result | The learner says what it shows | The learner says what it shows | The learner says what it shows |
+| Explanations | Once they've read it right | When asked, and when a fix falls short | In the review at the end |
+| Making a fix | Typed, from an example about something else | Typed, from the command's name | Typed |
 | Hints | Three levels | Three levels | Same three levels, but using one means "done with help" |
 | Marking a step with no evidence | Asks for evidence | Asks for evidence | Allowed, and shown in the review |
 
 **Hints** have three levels: a nudge ("You haven't tested the name yet"), a narrower one ("Compare what this PC gets with what the DNS server says"), then the exact check. They come from the cause's `path`, so most need no extra writing.
 
-**Nothing points at the next move** in any round. Guided means that what a result shows is explained at once. Someone who wants to be walked through it can choose “Show me the rest”: from there the app highlights each move and says why.
+**Nothing points at the next move** in any round. Guided means that the commands are listed, and that a result is explained once it's been read. Someone who wants to be walked through it can choose “Walk me through the rest”: from there the app highlights each move and says why, and running a check is a button.
 
-**Why this order:** people keep more when help is removed gradually. Guided used to be a solved example, with every move highlighted. The owner played it and learned nothing from it: see D2 and D68 in `docs/decisions.md`.
+**Why this order:** people keep more when help is removed gradually. Guided used to be a solved example, with every move highlighted. The owner played it and learned nothing from it: see D2 and D68 to D70 in `docs/decisions.md`.
 
 ## The network
 
 A screen of its own, for the hands. A plan shows three computers, a switch, a router, a firewall and two servers. Each opens into what there is to see at work: the front or back of the box with its lights and cables, and the pages someone would pull up on their own screen, such as a route table, a list of ports or firewall rules. Every computer has a command line.
 
 - **Look around** has nothing wrong with it. It's for seeing what healthy looks like, and for breaking things.
-- **Seven calls** have one fault each, on the same network. The app never says where to look. There are three hints, and the third gives it away. A list of what to try, nearest first, is the same for every call.
+- **Fourteen calls** have one kind of fault each, on the same network. The app never says where to look. There are three hints, and the third gives it away. A list of what to try, nearest first, is the same for every call.
+- **It moves.** Each kind of fault can happen in two or three places. A call that's played again is somewhere they haven't been yet, for as long as there is one.
+- **Another call** opens once they've found three. It's one of the kinds they've found, in another place, and nobody says which. There's always another.
 - **It really works.** Every table, light and command is worked out from the same network, and any change counts, including a bad one.
 - **The plan is the chain.** The cable is drawn live as far as the learner's own tests got. A change clears it.
-- **It's over** when the site opens again on the caller's computer and for everyone else. Then it says what was wrong, a short way to it, and how to stop it happening again.
+- **It's over** when the site opens again on the caller's computer and for everyone else. Then it says what was wrong, a short way to it, and how to stop it happening again. If it opens on a computer where it always did, the app says why that's no proof.
+- **The Notebook keeps it:** what was wrong, the short way, and the commands they typed.
 
-It has no rounds, no evidence to pick, no write-up and no place in the schedule. Those belong to tickets. See D65.
+It has no rounds, no evidence to pick, no write-up and no place in the schedule. Today only names the next one that hasn't been found. Those belong to tickets. See D65.
 
 ## Classroom tickets
 
@@ -85,7 +92,7 @@ Same screen, two differences.
 
 **A story clock.** "Class starts in 10 minutes." The clock moves when the learner acts, not while they read or think. Looking at a screen costs half a minute. Restarting a projector costs four. The lesson is to try cheap checks first, without the stress of a real countdown. Running out isn't failure: the class starts late, the caller says so, and the review shows where the minutes went.
 
-**Get the class going first. [fixed]** In a server ticket you diagnose, then fix. With a room full of people you restore service first, by any harmless means, and find the cause afterwards. So "Get the class going" is available from the start. Once the class is running, the clock stops and the learner carries on to the real cause.
+**Start the class first. [fixed]** In a server ticket you diagnose, then fix. With a room full of people you restore service first, by any harmless means, and find the cause afterwards. So “Start the class another way” is available from the start. Once the class is running, the clock stops and the learner carries on to the real cause.
 
 ## The mixed shift
 
@@ -136,6 +143,7 @@ Everything the learner has collected, searchable:
 - **Write-ups:** their own words, newest first, each under the cause they found. They can be changed later
 - **Shifts:** the order they took the calls in, and what they'd do differently
 - **Commands:** every command they've run, what it answers, and where they used it
+- **Network:** the faults they've found on the network, and a short way to each
 - **Terms:** plain definitions, added as they come up
 - **Skills:** each marked Not started, Under way, Done with help or Done alone
 - **Your progress:** save a copy, load a copy, or clear everything. It asks before it replaces or deletes anything
@@ -164,7 +172,7 @@ Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Direct
 ## Help inside a run
 
 - **Terms:** any underlined word opens two sentences in terms a developer knows. "DNS turns a name into an address, like service discovery with a cache."
-- **Ask why:** every check has a written reason. The Guided round has explained the result already, so there it only gives the reason for the check. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
+- **Ask why:** every check has a written reason. It comes after the result has been read. The Guided round has explained it by then, so there it only gives the reason for the check. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
 - **Lab:** server tickets end with an optional exercise on a real Windows Server. The app teaches what to check and why. The lab gives the feel of the real tools.
 
 ## Voice

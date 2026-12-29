@@ -4,6 +4,7 @@ import { ticket as projector } from '../tickets/blank-projector';
 import { ticket as vpn } from '../tickets/cant-connect-from-home';
 import { ticket as folder } from '../tickets/missing-folder';
 import type { Stuck, Ticket } from './contract';
+import { rightly } from './read';
 import { causeOf, checkOf, type Event } from './run';
 import { begin, callOf, judge, minute, over, ring, type Shift, stateOf, took, work } from './shift';
 
@@ -20,7 +21,12 @@ const fresh = begin(
 );
 
 const doing = (shift: Shift, ticket: Ticket, ...events: Event[]) =>
-  events.reduce((each, event) => work(ticket, each, event), shift);
+  events.reduce((each, event) => {
+    const after = work(ticket, each, event);
+    const run = callOf(after, ticket.id)?.run;
+    const reading = event.do === 'act' && run && rightly(ticket, run);
+    return reading ? work(ticket, after, reading) : after;
+  }, shift);
 const check = (ticket: Ticket, id: string): Event => ({
   do: 'act',
   action: checkOf(ticket, id).action,

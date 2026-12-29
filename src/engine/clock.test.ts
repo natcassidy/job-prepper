@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ticket } from '../tickets/blank-projector';
+import { attend } from './read';
 import { review } from './review';
-import { checkOf, type Event, known, play, type Run, start, time } from './run';
+import { checkOf, type Event, known, type Run, start, time } from './run';
 
 // SPOILERS: this plays the classroom ticket.
 
 const doing = (run: Run, ...events: Event[]) =>
-  events.reduce((each, event) => play(ticket, each, event), run);
+  events.reduce((each, event) => attend(ticket, each, event), run);
 const check = (id: string): Event => ({ do: 'act', action: checkOf(ticket, id).action });
 const fresh = start(ticket, 'panel-input', 'hints');
 const left = (run: Run) => time(ticket, run)?.left;

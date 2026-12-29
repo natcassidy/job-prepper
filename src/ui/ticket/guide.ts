@@ -124,6 +124,7 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
         says: 'What failed at the start works now, so every step in the chain does.',
         ...toFix,
       };
+    case 'read': // everything has been read for them already
     case 'write':
       return null;
   }

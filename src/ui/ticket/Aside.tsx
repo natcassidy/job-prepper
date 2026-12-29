@@ -1,13 +1,18 @@
 import { fact } from '../../engine/learn';
-import { fromCaller, opening } from '../../engine/run';
+import { fromCaller, opening, stepOf } from '../../engine/run';
 import parts from '../parts/parts.module.css';
+import { Hand, Verdict } from './Check';
 import { usePlaying } from './context';
+import { Changes } from './Fix';
+import { Reading } from './Reading';
 import styles from './ticket.module.css';
+import { Ways } from './Ways';
 
-/** Beside the work: who called, and everything found out so far. */
+/** Beside the work: what goes with it, everything found out so far, and who called. */
 export function Aside() {
-  const { ticket, run, look } = usePlaying();
+  const { ticket, run, look, wide, typing } = usePlaying();
   const { name, role } = ticket.caller;
+  const step = stepOf(ticket, run.step);
   const newest = run.log.length - 1;
   // What's found after a change can say the opposite of what was found before it.
   const before = run.notes.filter(({ entry }) => run.changedAt === 0 || entry < run.changedAt);
@@ -36,14 +41,10 @@ export function Aside() {
 
   return (
     <>
-      {run.stage !== 'ask' && (
-        <div>
-          <h2 className={styles.small}>
-            {name}, {role.toLowerCase()}
-          </h2>
-          <p>“{opening(ticket, run)}”</p>
-        </div>
-      )}
+      {wide && run.stage === 'check' && typing && (ticket.clock ? <Hand /> : <Reading />)}
+      {wide && run.stage === 'check' && typing && step && <Verdict step={step} />}
+      {wide && run.stage === 'check' && <Ways />}
+      {wide && run.stage === 'fix' && <Changes />}
       <div>
         <h2 className={styles.small}>Notes</h2>
         {run.notes.length === 0 ? (
@@ -56,6 +57,14 @@ export function Aside() {
         <div>
           <h2 className={styles.small}>Since your last change</h2>
           {list(since)}
+        </div>
+      )}
+      {run.stage !== 'ask' && (
+        <div>
+          <h2 className={styles.small}>
+            {name}, {role.toLowerCase()}
+          </h2>
+          <p>“{opening(ticket, run)}”</p>
         </div>
       )}
     </>

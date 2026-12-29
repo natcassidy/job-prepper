@@ -17,15 +17,18 @@ const byWord = new Map(terms.flatMap((term) => term.words.map((word) => [word, t
 const longestFirst = [...byWord.keys()].sort((a, b) => b.length - a.length);
 const pattern = new RegExp(`(?<![\\w-])(?:${longestFirst.join('|')})(?![\\w-])`, 'g');
 
-/** Splits a sentence into text and terms. Each term counts once: after that it's just a word. */
-export function findTerms(text: string): (string | { word: string; term: Term })[] {
+/**
+ * Splits a sentence into text and terms. Each term counts once: after that it's just a word. `not`
+ * is a term that would be the wrong one here: a port on a switch isn't a port number.
+ */
+export function findTerms(text: string, not?: string): (string | { word: string; term: Term })[] {
   const parts: (string | { word: string; term: Term })[] = [];
   const met = new Set<Term>();
   let end = 0;
   for (const match of text.matchAll(pattern)) {
     const [word] = match;
     const term = byWord.get(word);
-    if (!term || met.has(term)) continue;
+    if (!term || met.has(term) || term.name === not) continue;
     if (term.unless && text.startsWith(term.unless, match.index + word.length)) continue;
     met.add(term);
     if (match.index > end) parts.push(text.slice(end, match.index));

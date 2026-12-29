@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, noted, playing, say, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the fourth ticket.
@@ -15,7 +15,7 @@ const looking = (page: Page, round: string) => async (name: string) => {
 test('the database, Guided: the same test from both ends', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${id}`);
-  const press = withMouse(page);
+  const press = playing(page, id);
   const look = looking(page, 'guided');
 
   await look('call');
@@ -53,7 +53,7 @@ test('the database, Guided: the same test from both ends', async ({ page }) => {
 test('the database, With hints: starting it isn’t enough', async ({ page }) => {
   await after(page, { [id]: [first] });
   await page.goto(`./#ticket/${id}`);
-  const press = withMouse(page);
+  const press = playing(page, id);
   const look = looking(page, 'hints');
 
   await press('Start checking');
@@ -88,7 +88,7 @@ test('the database, On your own: typed, with the keyboard only', async ({ page }
   await after(page, { [id]: [first, second] });
   await page.goto(`./#ticket/${id}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, id, 'keyboard');
   const look = looking(page, 'solo');
   const prompt = page.getByRole('textbox', { name: /Command/ });
   const type = async (computer: string, command: string) => {
@@ -96,12 +96,13 @@ test('the database, On your own: typed, with the keyboard only', async ({ page }
     await prompt.focus();
     await page.keyboard.type(command);
     await page.keyboard.press('Enter');
+    await say(page, id, 'keyboard');
   };
 
   await press('Start checking');
   await type('Learning site server', 'tnc 10.20.4.40 -Port 1433');
   await type('Database server', 'tnc 10.20.4.40 -Port 1433');
-  await expect(page.getByText(/^In your notes now: Even on the database server/)).toBeVisible();
+  await noted(page, /^Even on the database server/);
   await type('Database server', 'gsv');
   await type(
     'Database server',
@@ -125,4 +126,49 @@ test('the database, On your own: typed, with the keyboard only', async ({ page }
   await writeUp(page);
   await expect(page.getByText('Done alone.')).toBeVisible();
   await look('review');
+});
+
+test('a typed fix that isn’t right yet says so', async ({ page }) => {
+  await page.goto('./#ticket/login-error');
+  const press = playing(page, 'login-error');
+  const console = page.getByRole('textbox', { name: /Command$/ });
+  const rule = async (from: string) => {
+    await console.fill(
+      `New-NetFirewallRule -DisplayName "SQL" -Direction Inbound -Protocol TCP -LocalPort 1433${from} -Action Allow`,
+    );
+    await page.keyboard.press('Enter');
+  };
+  await press('Start checking');
+  await press(/^Get through/);
+  await press('Test the port from the web server');
+  await press('Read the database server’s firewall rules');
+  await press('Broken');
+  await press('Name the cause');
+  await page.getByLabel('A firewall is stopping the web server from getting').check();
+  await page.getByLabel('From the web server, port 1433 doesn’t answer').check();
+  await page.getByLabel('No firewall rule lets the web server in on port 1433').check();
+  await press('Name the cause');
+
+  // The right command, about the wrong computer.
+  await page.getByLabel('Computer', { exact: true }).selectOption('Database server');
+  await rule(' -RemoteAddress 10.20.4.40');
+  await press('Sign in on Marcus’s laptop');
+  await expect(page.getByText('something in it doesn’t fit')).toBeVisible();
+  await press('Hint');
+  await expect(page.getByText('Something in it isn’t right yet.')).toBeVisible();
+  await press('Undo: Something you typed');
+
+  // One that lets everybody in works, and can't stay.
+  await rule('');
+  await press('Sign in on Marcus’s laptop');
+  await press('Sign in on Dana’s laptop');
+  await press('Close the ticket');
+  await expect(page.getByText('it can’t stay like this')).toBeVisible();
+  await expect(page.getByText('Your rule has no -RemoteAddress')).toBeVisible();
+  await press('Undo: Something you typed');
+  await rule(' -RemoteAddress 10.20.4.32');
+  await press('Sign in on Marcus’s laptop');
+  await press('Sign in on Dana’s laptop');
+  await press('Close the ticket');
+  await expect(page.getByLabel('What was wrong?')).toBeVisible();
 });

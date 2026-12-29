@@ -3,8 +3,8 @@ import { findTerms, type Term } from '../../terms';
 import styles from './TermText.module.css';
 
 /** A sentence whose technical words open a short definition. */
-export function TermText({ children }: { children: string }) {
-  return findTerms(children).map((part, i) =>
+export function TermText({ children, not }: { children: string; not?: string }) {
+  return findTerms(children, not).map((part, i) =>
     typeof part === 'string' ? (
       part
     ) : (

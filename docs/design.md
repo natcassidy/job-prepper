@@ -79,15 +79,17 @@ Wide (1000px and up):
 ├───────────────────────────────────────────┬──────────────────────┤
 │ Find the address                          │ Dana, instructor     │
 │ DNS turns a site's name into...           │ "It just spins..."   │
-│ [Look up the name] [Open the server list] │                      │
-│ ┌───────────────────────────────────────┐ │ Notes                │
-│ │ PS> Resolve-DnsName lms.centre.test   │ │ - Everyone has it    │
-│ │ ...                       10.20.4.15  │ │ - Other sites open   │
-│ └───────────────────────────────────────┘ │ - Name points to...  │
-│ That's where the browser is going...      │                      │
-│ Is this step working? [Working] [Broken]  │ [Hint]               │
+│ Computer [Dana's laptop v]                │                      │
+│ ┌───────────────────────────────────────┐ │ What does it tell    │
+│ │ PS> Resolve-DnsName lms.centre.test   │ │ you? [ ] ... [ ] ... │
+│ │ ...                       10.20.4.15  │ │ [Add to my notes]    │
+│ │ PS> _                                 │ │ Working or broken?   │
+│ └───────────────────────────────────────┘ │                      │
+│ Open on it: [The server list] [...]       │ Notes, and [Hint]    │
 └───────────────────────────────────────────┴──────────────────────┘
 ```
+
+The question is beside the console, so the result and what it could mean are read together, with the prompt still in sight at 1280 by 800. On a narrow screen it goes under the console.
 
 - **700 to 999px:** notes move below the work area.
 - **Under 700px:** the chain becomes a vertical list with the cable down the left side. The open step expands in place. Notes and the caller sit behind a button that shows how many notes there are. Reading and reviewing must be comfortable on a phone. Typing commands there only has to be possible.
@@ -98,9 +100,11 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **Chain step.** States: not checked, selected, working, broken. Plain label, technical term under it, status under that. The whole step is one button.
 
-**Check button.** Says what it answers, such as "Look up the name". After it runs it keeps a small tick and can be run again. In the Guided and With hints rounds the console shows the command being entered, so clicking teaches typing.
+**Ways to test it.** In the Guided round each step lists the commands that can test it. Each opens to what it's for and how it's written. It never says which to run, on which computer, or what it will show. Check buttons are only there after “Walk me through the rest”.
 
-**Console.** Always dark, because the ones at work are. It names the machine it's on, such as "Dana's laptop", since where you run a check matters as much as what you run. Output appears at once. No fake typing delay. If the highlighted part is outside the visible width, scroll the console to it, because on a phone it usually will be.
+**Reading a result.** “What does that tell you?”, two to four tick boxes in no telling order, and “Add to my notes”. It never says how many are right, except that there's something else in it as well. After a wrong one, “Show me where to look” marks the part of the output that says so.
+
+**Console.** Always dark, because the ones at work are. It names the machine it's on, such as "Dana's laptop", since where you run a check matters as much as what you run. Output appears at once. No fake typing delay. The prompt stays in sight, and “More below” says when there's more output than fits. If the highlighted part is outside the visible width, scroll the console to it, because on a phone it usually will be.
 
 **Certificate.** A table with two columns: “The certificate says” and “On this laptop”. Each row is one of the tests, so the learner compares left with right: the name, the dates, the issuer. The left side uses the words on the General tab of Windows' own window, and the warning Windows gives goes above. In the Guided round, only what fails is marked. It keeps its two columns on a phone.
 
@@ -114,7 +118,7 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The room.** Classroom tickets replace the console with a drawing of the room. Everything the learner could touch in real life is a control: the laptop, the cable, the wall panel, the projector, the mixer. It's a flat line drawing where each part is a button with its name and what's known about it. The big screen is the one part that lights up. On a phone the same parts stand in a column. No real product look-alikes.
 
-**Class clock.** One line under the title, in the clock colours: “Class starts in 8½ minutes. The clock only moves when you do something.” Beside it, “Get the class going”. Buttons that take time say how much. Each result says what it took and what's left. Once the class can start, the line says so and the costs disappear.
+**Class clock.** One line under the title, in the clock colours: “Class starts in 8½ minutes. The clock only moves when you do something.” Beside it, “Start the class another way”. Buttons that take time say how much. Each result says what it took and what's left. Once the class can start, the line says so and the costs disappear.
 
 **Hint.** One button. Each press goes one level further and says how far it went.
 
@@ -124,9 +128,9 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The shift's timeline.** One row for each call. A dashed line is waiting, a filled bar is time spent on it, and an outlined green one is when people could work again. The two bars differ in shape as well as colour. An upright line is when somebody needed it, if that fell within the shift. Each row says the same in a sentence, so the drawing is an extra.
 
-**The plan.** Network screen. A flat line drawing of each device, in the room it's in, and each is a button. Under its name it says what the learner's tests showed: “Answered”, “Passed it on”, “No answer”, “Not tested”. A computer that can't send at all says “Couldn't send”, and a server that answers in part says to what. The live cable runs from the computer they tested from. On a phone the same devices stand in a column, and wide tables become lists. The plan never shows a fault nobody has tested for.
+**The plan.** Network screen. A flat line drawing of each device, in the room it's in, and each is a button. Under its name it says what the learner's tests showed: “Answered”, “Passed it on”, “No answer”, “Not tested”. When something else was stopped, a device on the way says what it passed on, such as “Passed on DNS”. A computer that isn't the one testing now keeps how the site did on it. A computer that can't send at all says “Couldn't send”, and a server that answers in part says to what. The live cable runs from the computer they tested from. On a phone the same devices stand in a column, and wide tables become lists. The plan never shows a fault nobody has tested for.
 
-**A device.** Tabs, because it's one thing with several sides. The first is always the box itself. A light says “Light on” as well as changing colour. Tables use the terms that real equipment uses, and one sentence above says what the table is for. Buttons to change something sit in the row they change.
+**A device.** Tabs, because it's one thing with several sides. The first is always the box itself. A light says “Light on” as well as changing colour. Tables use the terms that real equipment uses, and one sentence above says what the table is for. Buttons to change something sit in the row they change. On a wide screen the plan stays in sight beside the device. What came of a change follows along at the bottom of it, and names what's different.
 
 **Write-up.** Three fields with real questions as labels. After saving, theirs and the model sit side by side, or stacked when narrow.
 
@@ -155,10 +159,10 @@ WCAG 2.2 AA, checked by automated tests and by hand with a keyboard and a screen
 | First visit | One sentence on how it works, then Start. No tour |
 | Nothing due | Say so, and offer the next new ticket or a review early |
 | Closing a ticket | The cable goes live, the caller confirms, then straight to the write-up |
-| Giving up | "Show me the rest" highlights each move from there on, and says why. Counts as done with help |
+| Giving up | “Walk me through the rest” highlights each move from there on, and says why. Counts as done with help |
 | Unknown command | The real PowerShell error, then one line from us on what works here |
 | Saved data can't be read | Say so, keep the original, offer to export it. Never start fresh silently |
 
 ## Yours to design
 
-How “Show me the rest” highlights a move, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.
+How “Walk me through the rest” highlights a move, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, withKeyboard, withMouse, writeUp } from './play';
+import { after, noted, playing, say, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the seventh ticket.
@@ -15,7 +15,7 @@ const looking = (page: Page, round: string) => async (name: string) => {
 test('the warning, Guided: the code names the test', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${id}`);
-  const press = withMouse(page);
+  const press = playing(page, id);
   const look = looking(page, 'guided');
 
   await look('call');
@@ -50,7 +50,7 @@ test('the warning, Guided: the code names the test', async ({ page }) => {
 test('the warning, With hints: another new one doesn’t help', async ({ page }) => {
   await after(page, { [id]: [first] });
   await page.goto(`./#ticket/${id}`);
-  const press = withMouse(page);
+  const press = playing(page, id);
   const look = looking(page, 'hints');
 
   await press('Start checking');
@@ -88,7 +88,7 @@ test('the warning, On your own: fine on one laptop, with the keyboard only', asy
   await after(page, { [id]: [first, second] });
   await page.goto(`./#ticket/${id}`);
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, id, 'keyboard');
   const look = looking(page, 'solo');
   const prompt = page.getByRole('textbox', { name: /Command/ });
   const type = async (computer: string, command: string) => {
@@ -96,6 +96,7 @@ test('the warning, On your own: fine on one laptop, with the keyboard only', asy
     await prompt.focus();
     await page.keyboard.type(command);
     await page.keyboard.press('Enter');
+    await say(page, id, 'keyboard');
   };
 
   await press('Start checking');
@@ -108,9 +109,7 @@ test('the warning, On your own: fine on one laptop, with the keyboard only', asy
   await type('Marcus’s own laptop', 'gci Cert:\\LocalMachine\\Root | ft Subject');
   await type('Dana’s laptop', 'gci Cert:\\LocalMachine\\CA | fl Subject, Issuer');
   await type('Learning site server', 'gci Cert:\\LocalMachine\\CA');
-  await expect(
-    page.getByText(/^In your notes now: The web server doesn’t have Centre Issuing CA/),
-  ).toBeVisible();
+  await noted(page, /^The web server doesn’t have Centre Issuing CA/);
   await look('console');
   await press(/^Have nothing missing in between/);
   await press('Broken');

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ticket as database } from '../tickets/login-error';
+import { tickets } from '../tickets/shared/all';
 import { ticket } from '../tickets/site-wont-open';
 import { type } from './console';
+import { perform } from './perform';
 import { parse } from './powershell/parse';
 
 const world = ticket.healthy;
@@ -88,4 +91,23 @@ it('lists its commands with help, and never the ones a machine doesn’t have', 
   expect(say('help').text).toContain('Resolve-DnsName');
   expect(say('help').text).not.toContain('DnsServerResourceRecord');
   expect(say('help nslookup').text).toContain('nslookup lms.centre.test 10.20.0.10');
+});
+
+describe('times and dates', () => {
+  it('average nothing when every reply took less than a millisecond', () => {
+    const { text } = type(database.healthy, 'lms01', 'ping 10.20.4.40');
+    expect(text).toContain('time<1ms');
+    expect(text).toContain('Average = 0ms');
+  });
+
+  it('head a change list with today’s, so its rows can be placed', () => {
+    const lists = tickets.filter(
+      ({ healthy }) => healthy.now && healthy.documents?.['change list'],
+    );
+    expect(lists.length).toBeGreaterThan(0);
+    for (const { healthy } of lists) {
+      const { show } = perform(healthy, { do: 'look', at: 'change list' });
+      expect(show).toMatchObject({ rows: expect.arrayContaining([['Today', expect.anything()]]) });
+    }
+  });
 });

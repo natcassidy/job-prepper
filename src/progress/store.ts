@@ -16,7 +16,14 @@ export interface Saved {
   settings: { shortcuts?: false }; // single-key shortcuts can be turned off
   shift?: Shift; // the one being worked. It keeps its own runs
   shifts?: PastShift[]; // oldest first
-  network?: Record<string, { at: string; helped: boolean }>; // finished calls on the Network screen
+  network?: Record<string, Found>; // finished calls on the Network screen, by kind of fault
+}
+
+export interface Found {
+  at: string;
+  helped: boolean;
+  commands?: string[];
+  places?: string[]; // where it's been found, by title, so the next one can be somewhere new
 }
 
 /** A finished run is kept as its result. Only an unfinished one keeps its log. */
@@ -261,12 +268,29 @@ function record(run: Run, at: string, inShift = false) {
   };
 }
 
-/** A call on the Network screen that's over. Once it was done alone, help another time doesn't undo that. */
-export function keepCall(id: string, at: string, helped: boolean) {
+/**
+ * A call on the Network screen that's over, with what was typed in it. Once it was done alone, help
+ * another time doesn't undo that.
+ */
+export function keepCall(
+  id: string,
+  at: string,
+  helped: boolean,
+  typed: string[] = [],
+  place?: string,
+) {
   return (saved: Saved): Saved => {
     const before = saved.network?.[id];
-    if (helped && before && !before.helped) return saved;
-    return { ...saved, network: { ...saved.network, [id]: { at, helped } } };
+    const earlier = Array.isArray(before?.commands) ? before.commands : [];
+    const commands = [...new Set([...earlier, ...typed])].slice(-40);
+    const been = Array.isArray(before?.places) ? before.places : [];
+    const places = [...new Set([...been, ...(place ? [place] : [])])];
+    const kept = {
+      ...(before && !before.helped && helped ? before : { at, helped }),
+      ...(commands.length > 0 && { commands }),
+      ...(places.length > 0 && { places }),
+    };
+    return { ...saved, network: { ...saved.network, [id]: kept } };
   };
 }
 

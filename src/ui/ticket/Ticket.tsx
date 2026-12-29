@@ -8,7 +8,6 @@ import {
   type Event,
   fits,
   fromCaller,
-  known,
   proven,
   type Run,
   ran,
@@ -110,20 +109,23 @@ export function Playthrough(props: {
 }) {
   const { ticket, run, place, above } = props;
   const narrow = useMedia('(max-width: 699px)');
+  const wide = !useMedia('(max-width: 999px)');
   const [view, setView] = useState<number | null>(null);
   const [picked, pick] = useState<Playing['picked']>({ cause: '', proof: [] });
   const [line, setLine] = useState('');
   const [held, setPart] = useState<Part | null>(null);
   const [target, setTarget] = useState<{ focus: Focus } | null>(null);
+  const [opened, setOpened] = useState(-1); // how long the log was when a step was opened
   const screen = useRef<HTMLDivElement>(null);
   const focused = useRef<string | undefined>(undefined);
   const next = run.showing ? nextMove(ticket, run) : null;
   const explains = run.round === 'guided' || !!next;
-  const typing = run.round === 'solo' && !next;
+  const typing = !next;
   const on = run.on ?? lastOn(run);
   // Opening another step puts down whatever was in hand.
   const part = held && stepWith(ticket, held)?.id === run.step ? held : firstPart(ticket, run.step);
   const moveTo = (to: string) => send({ do: 'move', to });
+  const reading = view ?? run.log.findLastIndex(({ shown }) => shown.length > 0);
 
   // After the screen has changed, so there's something to move to.
   useEffect(() => {
@@ -147,9 +149,10 @@ export function Playthrough(props: {
   function send(event: Event, focus?: Focus) {
     const { before, after } = place.act(ticket, run, event);
     if (event.do !== 'write') setView(null);
+    if (event.do === 'open' && event.step !== run.step) setOpened(run.log.length);
     // A stage that has just been unlocked opens at its top.
-    const opened = after.stage !== before.stage || !!after.named !== !!before.named;
-    if (focus) setTarget({ focus: opened ? 'panel' : focus });
+    const unlocked = after.stage !== before.stage || !!after.named !== !!before.named;
+    if (focus) setTarget({ focus: unlocked ? 'panel' : focus });
   }
 
   function look(entry: number) {
@@ -178,6 +181,7 @@ export function Playthrough(props: {
     next,
     explains,
     typing,
+    wide,
     on,
     moveTo,
     line,
@@ -186,6 +190,9 @@ export function Playthrough(props: {
     setPart,
     view,
     look,
+    reading,
+    toReading: () => setTarget({ focus: 'reading' }),
+    movedOn: opened === run.log.length,
     picked,
     pick,
   };
@@ -204,6 +211,8 @@ export function Playthrough(props: {
   const checking = run.stage === 'check';
   const inside = narrow && checking && run.step !== '';
   const live = proven(ticket, run);
+  // The notes are in the form where the cause is named, so they aren't beside it as well.
+  const naming = run.stage === 'fix' && !run.named;
 
   const chain = (
     <Chain
@@ -213,10 +222,13 @@ export function Playthrough(props: {
         name: label,
         term,
         status: stepState(ticket, run, id),
-        // What was typed can have shown the same thing without being the same command.
+        // What was typed can have shown the same thing without being the same command. What the
+        // caller said isn't a look: it would point at the step before anyone had been near it.
         looked:
           checks.some(({ action }) => ran(run, action)) ||
-          known(run).some((each) => fact(ticket, each).shows?.step === id),
+          run.notes.some(
+            (note) => note.entry !== fromCaller && fact(ticket, note.fact).shows?.step === id,
+          ),
       }))}
       open={checking ? run.step : undefined}
       next={next && 'step' in next && !(checking && next.step === run.step) ? next.step : undefined}
@@ -250,7 +262,7 @@ export function Playthrough(props: {
           beside={<Stages run={run} onGo={(stage) => send({ do: 'go', stage }, 'panel')} />}
         >
           {above}
-          {narrow && (
+          {narrow && !naming && (
             <details className={`${styles.fold} ${styles.drawer}`}>
               <summary>
                 {ticket.caller.name}’s words and your notes ({run.notes.length})
@@ -261,9 +273,9 @@ export function Playthrough(props: {
           <ClassClock />
           {chain}
           {!inside && (
-            <div className={styles.layout}>
+            <div className={styles.layout} data-alone={naming}>
               {work}
-              {!narrow && beside}
+              {!narrow && !naming && beside}
             </div>
           )}
           <Shortcuts

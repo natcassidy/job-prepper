@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { after, tabTo, withKeyboard, withMouse, writeUp } from './play';
+import { after, noted, playing, tabTo, writeUp } from './play';
 import { expect, expectSound, picture, test } from './test';
 
 // SPOILERS: this plays the classroom ticket, all three rounds.
@@ -16,14 +16,14 @@ test('the classroom, Guided: one step after another', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('./');
   await page.getByRole('link', { name: 'Nothing on the projector' }).click();
-  const press = withMouse(page);
+  const press = playing(page, 'blank-projector');
   const look = looking(page, 'guided');
   await expect(page.getByText('Class starts in 10 minutes.')).toBeVisible();
 
   await look('call');
   await press(/^Send a picture/);
   await press(/^Look at the laptop’s display settings/);
-  await expect(page.getByRole('region', { name: /^Result:/ })).toBeFocused();
+  await noted(page, 'The laptop finds a second screen');
   await expect(page.getByLabel('Class clock')).toContainText('Class starts in 9½ minutes.');
   await expect(page.getByText('That took half a minute.')).toBeVisible();
   await press('Working');
@@ -56,14 +56,14 @@ test('the classroom, With hints: class first, cause after', async ({ page }) => 
   test.setTimeout(60_000);
   await after(page, beforeHints);
   await page.goto('./#ticket/blank-projector');
-  const press = withMouse(page);
+  const press = playing(page, 'blank-projector');
   const look = looking(page, 'hints');
 
   const clock = page.getByLabel('Class clock');
-  await press('Get the class going');
+  await press('Start the class another way');
   await look('ways');
   await press(/^Try the spare cable, then put this one back/);
-  await expect(page.getByRole('region', { name: /^Result:/ })).toContainText('No signal');
+  await expect(page.getByRole('region', { name: 'Result' })).toContainText('No signal');
   await expect(clock).toContainText('Class starts in 9 minutes.');
   await press(/^Show the room’s own PC on the big screen/);
   await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
@@ -74,7 +74,8 @@ test('the classroom, With hints: class first, cause after', async ({ page }) => 
 
   // The run carries on. Pressing something in the room opens its step.
   await press(/^Laptop/);
-  await expect(page.getByRole('heading', { name: 'Send a picture' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Send a picture' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Laptop' })).toBeFocused();
   await press('Look at the laptop’s display settings');
   await expect(clock).toContainText('The class can start, with 6 minutes to spare.');
   await press('Broken');
@@ -98,7 +99,7 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   await after(page, beforeSolo);
   await page.goto('./#ticket/blank-projector');
   await page.getByRole('heading', { level: 1 }).focus();
-  const press = withKeyboard(page);
+  const press = playing(page, 'blank-projector', 'keyboard');
   const look = looking(page, 'solo');
 
   await page.keyboard.press('/');
@@ -116,7 +117,7 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   await expect(page.getByText('so you haven’t done it yet')).toBeVisible();
   await look('held');
   await press(/^Try the spare cable, then put this one back/);
-  await expect(page.getByText('With the spare cable, Priya’s slides come up.')).toBeVisible();
+  await noted(page, 'With the spare cable, Priya’s slides come up');
   await expect(page.getByLabel('Class clock')).toContainText('with 8½ minutes to spare.');
   await look('proven');
   await press('Broken');
@@ -155,7 +156,7 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
 test('running out of time ends in a late class, not a dead end', async ({ page }) => {
   await after(page, beforeHints);
   await page.goto('./#ticket/blank-projector');
-  const press = withMouse(page);
+  const press = playing(page, 'blank-projector');
   await press(/^Show it/);
   for (let i = 0; i < 3; i++) await press(/Turn the projector off and on/);
   const clock = page.getByLabel('Class clock');
@@ -163,7 +164,7 @@ test('running out of time ends in a late class, not a dead end', async ({ page }
   // Said where the result is too, because the clock may have scrolled away.
   await expect(page.getByText('I’ll have to start without it.')).toHaveCount(2);
   await picture(page, 'room-late');
-  await press('Get the class going');
+  await press('Start the class another way');
   await press(/^Show the room’s own PC on the big screen/);
   await expect(clock).toContainText('The class can start, 5 minutes late.');
 });

@@ -395,8 +395,9 @@ export interface Check {
 export interface Fact {
   id: string;
   note: string; // 'The name points to 10.20.4.15'
-  means: string; // the explanation shown under the output
-  highlight?: string | string[]; // the part of the output that matters, in each form it comes in
+  means: string; // the explanation, once the learner has read it right
+  unlike?: string[]; // ways to misread it, for when no other cause gives one. None can be true in a world where this fact is
+  highlight?: string | string[]; // the part of the output that says so, in each form it comes in
   when?: Pattern[]; // learned when any of these is observed
   from?: string[]; // or worked out once all of these facts are known
   shows?: { step: string; state: StepState }; // what it says about a step
@@ -414,6 +415,7 @@ export interface Fix {
   next?: string; // the fix that has to follow before there's anything to see
   forGood?: true; // at work there'd be no way back
   harm?: string; // set when a careful analyst wouldn't do this, and says why
+  needs?: { option: string; says: string }; // typed without this option it would work, and do harm
 }
 
 /** An optional exercise on a real Windows Server, for the feel a simulator can't give. */
