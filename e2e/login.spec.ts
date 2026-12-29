@@ -102,7 +102,7 @@ test('the database, On your own: typed, with the keyboard only', async ({ page }
   await press('Start checking');
   await type('Learning site server', 'tnc 10.20.4.40 -Port 1433');
   await type('Database server', 'tnc 10.20.4.40 -Port 1433');
-  await expect(noted(page, /^Even on the database server/)).toBeVisible();
+  await noted(page, /^Even on the database server/);
   await type('Database server', 'gsv');
   await type(
     'Database server',

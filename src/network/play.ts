@@ -212,7 +212,7 @@ function change(play: Play, net: Net, action: Change): Play {
   };
 }
 
-/** A computer that made up its own address doesn't notice when the real trouble is over. */
+/** A computer that made up its own address keeps it here until it's told to ask. A real one keeps trying. */
 function waiting(net: Net): string[] {
   return desks
     .filter((desk) => using(net, desk)?.itself)

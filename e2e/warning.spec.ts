@@ -109,7 +109,7 @@ test('the warning, On your own: fine on one laptop, with the keyboard only', asy
   await type('Marcus’s own laptop', 'gci Cert:\\LocalMachine\\Root | ft Subject');
   await type('Dana’s laptop', 'gci Cert:\\LocalMachine\\CA | fl Subject, Issuer');
   await type('Learning site server', 'gci Cert:\\LocalMachine\\CA');
-  await expect(noted(page, /^The web server doesn’t have Centre Issuing CA/)).toBeVisible();
+  await noted(page, /^The web server doesn’t have Centre Issuing CA/);
   await look('console');
   await press(/^Have nothing missing in between/);
   await press('Broken');

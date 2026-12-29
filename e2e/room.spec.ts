@@ -23,7 +23,7 @@ test('the classroom, Guided: one step after another', async ({ page }) => {
   await look('call');
   await press(/^Send a picture/);
   await press(/^Look at the laptop’s display settings/);
-  await expect(noted(page, 'The laptop finds a second screen')).toBeVisible();
+  await noted(page, 'The laptop finds a second screen');
   await expect(page.getByLabel('Class clock')).toContainText('Class starts in 9½ minutes.');
   await expect(page.getByText('That took half a minute.')).toBeVisible();
   await press('Working');
@@ -117,7 +117,7 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   await expect(page.getByText('so you haven’t done it yet')).toBeVisible();
   await look('held');
   await press(/^Try the spare cable, then put this one back/);
-  await expect(noted(page, 'With the spare cable, Priya’s slides come up')).toBeVisible();
+  await noted(page, 'With the spare cable, Priya’s slides come up');
   await expect(page.getByLabel('Class clock')).toContainText('with 8½ minutes to spare.');
   await look('proven');
   await press('Broken');

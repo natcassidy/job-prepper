@@ -13,5 +13,6 @@ _Nothing yet._
 ## Done
 
 - **Guided doesn't teach anything.** “I'm not actually doing anything technical other than just clicking the answer that's highlighted.” (First ticket, Guided.) Answered twice. The Network screen, where nothing is highlighted: D65. Then the Guided round itself, when they said “remove highlights”: D68.
+- **The tickets still weren't hands-on.** Found in a review the owner asked for, and they said yes to fixing it: output was marked and explained before anyone read it, checks were buttons, and the network's faults were always in the same place. Now you type, and say what it means first: D69 to D72.
 - **More hands-on.** “Actual networky type stuff”: devices to click on, and then what you'd pull up on a computer, like route tables, or the physical device. The Network screen: D65.
 - **No practice in asking questions.** “I don't care about figuring out the best question to ask a user. I need to learn the technical skills.” Every ticket now starts with what the caller knows: D66.

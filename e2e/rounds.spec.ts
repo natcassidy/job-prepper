@@ -99,7 +99,7 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
   await expect(reading.getByText('so nothing went in your notes')).toBeVisible();
   await expect(reading.getByText('Being shown counts as help.')).toBeVisible();
   await say(page, 'site-wont-open');
-  await expect(noted(page, 'This PC can’t find the name at all')).toBeVisible();
+  await noted(page, 'This PC can’t find the name at all');
 
   await type(page, 'fix it');
   await expect(page.getByText('This console knows only some commands.')).toBeVisible();

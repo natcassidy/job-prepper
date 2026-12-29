@@ -320,7 +320,7 @@ const wrongVlan = (desk: Desk, to: string, title: string, says: string): Fault =
     },
     hints: [
       'A light only means that something is at the other end. Which address does the computer have?',
-      `It has no proper address, and ${peer(desk).name} does. Follow cable ${desk.cable} to the switch, and compare its port with the one for ${peer(desk).name}.`,
+      `It has no proper address, and ${peer(desk).name} does. Follow cable ${desk.cable} to the switch. Which VLAN is its port in, and which one is ${desk.room} meant to use?`,
       `Cable ${desk.cable} is in port ${to}, which is in VLAN 1. Put port ${to} in VLAN ${desk.vlan}. Then run ipconfig /renew on ${desk.name}, or take its cable out and put it back.`,
     ],
     was: `${moved ? `The cable had been moved to port ${to}, which was still in VLAN 1.` : `Port ${to} on the switch had been put in VLAN 1 instead of VLAN ${desk.vlan}.`} The light was on, but the computer was on a network by itself, with no router and nobody to hand out an address.`,
@@ -439,18 +439,12 @@ const wrongDns = (desk: Desk, title: string, says: string): Fault => ({
   says,
   change: (net) => type(net, desk, { dns: '10.20.0.2' }),
   hints: [
-    'Test the server by its address first, and then by its name. Do both work?',
-    `The address answers and the name doesn’t. Which DNS server does ${desk.name} ask? ipconfig /all shows it.`,
+    'Is it the way there that fails, or finding out where to go? Look the name up, here and on a computer that works.',
+    `Elsewhere the name gets an answer, and here it doesn’t. Which DNS server does ${desk.name} ask? ipconfig /all shows it.`,
     `${desk.name} asks 10.20.0.2, and no DNS server has that address. Put its settings back to automatic, or type 10.20.0.10 as its DNS server.`,
   ],
   was: 'Somebody had typed in the computer’s settings by hand, with a DNS server that doesn’t exist: 10.20.0.2 instead of 10.20.0.10. The way to the site was fine. It only couldn’t find out where the site was.',
   trail: [
-    {
-      on: desk.id,
-      type: `ping ${site}`,
-      shows: `Reply from ${site}`,
-      says: 'The server answered, so the cable, the address, the gateway and the routes were all right.',
-    },
     {
       on: desk.id,
       type: 'nslookup lms.centre.test',
@@ -459,9 +453,15 @@ const wrongDns = (desk: Desk, title: string, says: string): Fault => ({
     },
     {
       on: peer(desk).id,
-      type: 'ipconfig /all',
-      shows: '10.20.0.10',
-      says: 'A computer that worked had 10.20.0.10 as its DNS server.',
+      type: 'nslookup lms.centre.test',
+      shows: site,
+      says: `A computer that worked asked 10.20.0.10, and got ${site}.`,
+    },
+    {
+      on: desk.id,
+      type: `ping ${site}`,
+      shows: `Reply from ${site}`,
+      says: 'By that address the server answered. So the cable, the gateway and the routes were all right, and only the DNS server was wrong.',
     },
   ],
   prevent:

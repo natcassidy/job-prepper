@@ -50,7 +50,18 @@ export async function picture(page: Page, screen: string) {
   const path = `test-results/screens/${screen}-${test.info().project.name}.png`;
   // Anything that moves, such as the cable filling, has to get where it's going first.
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+  const y = await page.evaluate(() => window.scrollY);
   await page.screenshot({ path, fullPage: true });
+  // Taking the whole page moves it, and the browser only puts that right at its next layout. In the
+  // middle of an accessibility check, that would be measured as text on the wrong background.
+  await page.evaluate(async (top) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    document.body.append(document.createComment(''));
+    await frame();
+    document.body.lastChild?.remove();
+    window.scrollTo(0, top);
+    await frame();
+  }, y);
 }
 
 export { expect };

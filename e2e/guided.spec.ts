@@ -194,15 +194,14 @@ test('arrow keys move along the chain', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Get through' })).toBeFocused();
 });
 
-test('a note opens the output it came from', async ({ page, viewport }) => {
+test('a note opens the output it came from', async ({ page }) => {
   await page.goto('./#ticket/site-wont-open');
   await page.getByRole('button', { name: /^Get online/ }).click();
   await page.getByRole('button', { name: 'A different site' }).click();
   await say(page, 'site-wont-open');
   await page.getByRole('textbox', { name: /Command$/ }).fill('hostname');
   await page.keyboard.press('Enter');
-  if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (4)').click();
-  await noted(page, 'Other sites open normally').click();
+  await (await noted(page, 'Other sites open normally')).click();
   await expect(page.getByRole('region', { name: 'Result', exact: true })).toBeFocused();
 });
 

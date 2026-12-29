@@ -230,7 +230,11 @@ export async function say(page: Page, id: string, how: How = 'mouse') {
   await expect(page.getByText('Right.', { exact: true })).toBeVisible();
 }
 
-/** Something in the learner's notes. */
-export function noted(page: Page, note: string | RegExp): Locator {
-  return page.getByRole('complementary').getByRole('button', { name: note });
+/** Sees that something is in the learner's notes. On a phone they're behind a line that says how many. */
+export async function noted(page: Page, note: string | RegExp): Promise<Locator> {
+  const fold = page.locator('details:not([open]) > summary').filter({ hasText: /your notes \(/ });
+  if (await fold.isVisible()) await fold.click();
+  const found = page.getByRole('button', { name: note });
+  await expect(found).toBeVisible();
+  return found;
 }
