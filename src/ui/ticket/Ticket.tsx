@@ -7,6 +7,7 @@ import {
   causeOf,
   type Event,
   fits,
+  fromCaller,
   isGuided,
   known,
   proven,
@@ -26,7 +27,6 @@ import { useMedia } from '../parts/useMedia';
 import { useProgress } from '../progress';
 import { useTicket } from '../tickets';
 import { Aside } from './Aside';
-import { Ask } from './Ask';
 import { Check } from './Check';
 import { ClassClock } from './ClassClock';
 import { type Focus, type Playing, PlayingContext } from './context';
@@ -35,17 +35,18 @@ import { Help } from './Help';
 import { alone, type Place } from './place';
 import { firstPart, stepWith } from './roomSteps';
 import { Shortcuts } from './Shortcuts';
+import { TheCall } from './TheCall';
 import styles from './ticket.module.css';
 import { WriteUp } from './WriteUp';
 
 const stages: { stage: Stage; label: string }[] = [
-  { stage: 'ask', label: 'Ask' },
+  { stage: 'ask', label: 'The call' },
   { stage: 'check', label: 'Check' },
   { stage: 'fix', label: 'Fix' },
   { stage: 'write', label: 'Write up' },
 ];
 
-/** The Ticket screen: one run, from the first question to the write-up. */
+/** The Ticket screen: one run, from the call to the write-up. */
 export function Ticket({ id }: { id: string }) {
   const ticket = useTicket(id);
   const { current, runs, shift } = useProgress().saved;
@@ -152,9 +153,10 @@ export function Playthrough(props: {
   }
 
   function look(entry: number) {
+    if (run.closed) return;
+    if (entry === fromCaller) return send({ do: 'go', stage: 'ask' }, 'panel');
     const from = run.log[entry];
-    if (!from || run.closed) return;
-    if (from.event.do === 'ask') return send({ do: 'go', stage: 'ask' }, 'panel');
+    if (!from) return;
     const { action } = from.shown[0] ?? {};
     if (action?.do === 'run') moveTo(action.on);
     if (action) setPart(partOf(action) ?? null);
@@ -187,7 +189,7 @@ export function Playthrough(props: {
     pick,
   };
   const panels: Record<Stage, React.ReactNode> = {
-    ask: <Ask />,
+    ask: <TheCall />,
     check: <Check />,
     fix: <Fix />,
     write: <WriteUp onFinish={() => place.finish(run)} />,

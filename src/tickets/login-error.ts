@@ -175,22 +175,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
-      why: 'If it were only Marcus, you’d look at his account. If it’s everyone, look at what they share.',
     },
     {
       id: 'works',
       text: 'What still works?',
-      why: 'What works rules things out. If the front page opens, the web server is up and people can reach it.',
     },
     {
       id: 'message',
       text: 'What does the screen say?',
-      why: 'The site can often tell which part of itself has failed. Here it names one.',
     },
     {
       id: 'when',
       text: 'When did it last work?',
-      why: 'It gives you a time to look for in the list of changes.',
     },
   ],
 
@@ -584,9 +580,6 @@ export const ticket: Ticket = {
         need(world.documents?.['change list'], 'change list').proves = 'rules';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'works' },
-        { ask: 'message' },
         { check: 'db-name' },
         { mark: 'dns', as: 'working' },
         { check: 'ping-db' },
@@ -664,8 +657,6 @@ export const ticket: Ticket = {
         need(world.documents?.['change list'], 'change list').proves = 'restart';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
         { check: 'ping-db' },
         { mark: 'network', as: 'working' },
         { check: 'port-from-site' },
@@ -739,8 +730,6 @@ export const ticket: Ticket = {
         need(world.documents?.['change list'], 'change list').proves = 'maintenance';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
         { check: 'ping-db' },
         { mark: 'network', as: 'working' },
         { check: 'port-from-site' },

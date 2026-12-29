@@ -18,9 +18,7 @@ test('the warning, Guided: the code names the test', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'guided');
 
-  await press('Please don’t go past the warning yet. Have you already?');
-  await press('How do you get to the site?');
-  await look('ask');
+  await look('call');
   await press('Go to “Get to the server”');
   await press('Open the link in the welcome email');
   await expect(page.getByText('NET::ERR_CERT_COMMON_NAME_INVALID')).toBeVisible();
@@ -99,7 +97,6 @@ test('the warning, On your own: fine on one laptop, with the keyboard only', asy
     await page.keyboard.press('Enter');
   };
 
-  await press('Is it only you, or other people too?');
   await press('Start checking');
   await press('The welcome email’s link');
   await expect(page.getByText('NET::ERR_CERT_AUTHORITY_INVALID')).toBeVisible();

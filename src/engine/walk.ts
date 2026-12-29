@@ -1,7 +1,7 @@
 import { perform } from '../world/perform';
 import type { Action, Cause, Check, Ticket, World } from './contract';
-import { matches, teach } from './learn';
-import { broken, known, mostProof, passes, play, type Run, same, start } from './run';
+import { amounts, matches, teach } from './learn';
+import { broken, heard, known, mostProof, passes, play, type Run, same, start } from './run';
 
 /**
  * The walkthrough check. It plays every cause of a ticket and reports what a learner would run
@@ -91,8 +91,7 @@ export function walkShape(ticket: Ticket): Problem[] {
   for (const cause of ticket.causes) {
     exists('step', cause.breaks, cause.id);
     for (const move of cause.path) {
-      if ('ask' in move) exists('question', move.ask, cause.id);
-      else if ('check' in move) exists('check', move.check, cause.id);
+      if ('check' in move) exists('check', move.check, cause.id);
       else exists('step', move.mark, cause.id);
     }
     const facts = [
@@ -173,6 +172,10 @@ function everyCheck(ticket: Ticket, world: World) {
 
 function ruledOut(ticket: Ticket, cause: Cause, world: World, report: Report) {
   const learnable = reachable(ticket, cause, world);
+  const given = amounts(
+    ticket,
+    heard(ticket, cause.id).flatMap(({ facts }) => facts),
+  );
   for (const { id } of [...ticket.causes, ...ticket.decoys]) {
     if (id === cause.id) continue;
     const reason = cause.notThese[id];
@@ -189,6 +192,9 @@ function ruledOut(ticket: Ticket, cause: Cause, world: World, report: Report) {
   }
   for (const set of cause.provenBy) {
     if (set.length > mostProof) report('proof', `${cause.id} needs more notes than can be picked`);
+    if (set.every((id) => given.includes(id))) {
+      report('proof', `what the caller says is enough to prove ${cause.id}`);
+    }
     for (const fact of set) {
       if (!learnable.has(fact)) report('proof', `${fact} can’t be found out in ${cause.id}`);
     }
@@ -274,7 +280,7 @@ function onPath(cause: Cause): Set<string> {
   return new Set(cause.path.flatMap((move) => ('check' in move ? [move.check] : [])));
 }
 
-/** Plays the worked example from the first question to the write-up, by the learner's own rules. */
+/** Plays the worked example from the first check to the write-up, by the learner's own rules. */
 function playThrough(ticket: Ticket, cause: Cause, report: Report) {
   let run = start(ticket, cause.id, cause.round === 'solo' ? 'hints' : cause.round);
   const go = (event: Parameters<typeof play>[2]) => {
@@ -287,8 +293,7 @@ function playThrough(ticket: Ticket, cause: Cause, report: Report) {
   };
 
   for (const move of cause.path) {
-    if ('ask' in move) go({ do: 'ask', question: move.ask });
-    else if ('check' in move) {
+    if ('check' in move) {
       const check = ticket.steps.flatMap((s) => s.checks).find(({ id }) => id === move.check);
       if (check) go({ do: 'act', action: check.action });
     } else if (go({ do: 'mark', step: move.mark, as: move.as }) !== 'marked') {

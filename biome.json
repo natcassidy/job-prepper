@@ -25,7 +25,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/engine/**", "src/world/**", "src/tickets/**"],
+      "includes": ["src/engine/**", "src/world/**", "src/tickets/**", "src/network/**"],
       "linter": {
         "rules": {
           "style": {

@@ -217,27 +217,22 @@ export const ticket: Ticket = {
     {
       id: 'waited',
       text: 'Please don’t go past the warning yet. Have you already?',
-      why: 'It’s the only thing that would stop a fake copy of the site from getting someone’s password. Nobody should go past it until you know why it’s there.',
     },
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
-      why: 'If it’s everyone, look at the site. If it’s some people, find out what they have in common.',
     },
     {
       id: 'how',
       text: 'How do you get to the site?',
-      why: 'A link, a bookmark and a typed address can all be slightly different. The browser tests the exact one that was used.',
     },
     {
       id: 'when',
       text: 'When did it start?',
-      why: 'It gives you a date to look for, in the change list and on the certificate.',
     },
     {
       id: 'laptop',
       text: 'Is it one of the centre’s laptops?',
-      why: 'The centre’s computers are given things without anyone noticing. Other people’s only have what someone put on them.',
     },
   ],
 
@@ -742,8 +737,6 @@ export const ticket: Ticket = {
         list.proves = 'email';
       },
       path: [
-        { ask: 'waited' },
-        { ask: 'how' },
         { check: 'open-link' },
         { mark: 'reach', as: 'working' },
         { check: 'certificate' },
@@ -818,8 +811,6 @@ export const ticket: Ticket = {
         list.proves = 'renewed';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
         { check: 'open-link' },
         { mark: 'reach', as: 'working' },
         { check: 'certificate' },
@@ -921,8 +912,6 @@ export const ticket: Ticket = {
         list.proves = 'moved';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'laptop' },
         { check: 'open-link' },
         { mark: 'reach', as: 'working' },
         { check: 'certificate' },

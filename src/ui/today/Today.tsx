@@ -1,5 +1,6 @@
 import type { Group, Round, TicketCard } from '../../engine/contract';
 import type { Shift } from '../../engine/shift';
+import { calls } from '../../network/calls';
 import { opener } from '../../progress/draw';
 import {
   dayOf,
@@ -54,6 +55,7 @@ export function Today() {
             </a>
           </div>
         </Page>
+        <Wires />
         <Waiting offers={others.filter(({ reason }) => reason !== 'early')} today={today} />
         <Every today={today} />
         <Labs />
@@ -86,6 +88,7 @@ export function Today() {
         </Page>
       )}
 
+      <Wires />
       <Waiting offers={waiting} today={today} />
       {!isNew && <Mixed />}
       <Every today={today} />
@@ -126,6 +129,24 @@ function Waiting({ offers, today }: { offers: Offer[]; today: number }) {
             </span>
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The network, to open up and work on directly. It has no rounds, so it's never due. */
+function Wires() {
+  return (
+    <section aria-labelledby="wires" className={parts.others}>
+      <h2 id="wires">Hands on</h2>
+      <ul>
+        <li>
+          <a href="#network">The network</a>
+          <span className={parts.quiet}>
+            Open the devices, read their tables, type on them and move the cables. {calls.length}{' '}
+            faults to find, and nobody tells you where to look.
+          </span>
+        </li>
       </ul>
     </section>
   );

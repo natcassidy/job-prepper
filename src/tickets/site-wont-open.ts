@@ -157,22 +157,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
-      why: 'One person points to their computer or account. One room points to what that room shares. Everyone points to something they all use, such as a server.',
     },
     {
       id: 'when',
       text: 'When did it last work?',
-      why: 'If it used to work, something changed since then. Knowing when tells you which changes to look at.',
     },
     {
       id: 'message',
       text: 'What does the screen say?',
-      why: 'The exact words tell you how far the computer got before it gave up.',
     },
     {
       id: 'changed',
       text: 'Has anything changed on your computer?',
-      why: 'People don’t always think to mention a change. Ask, then check it yourself.',
     },
   ],
 
@@ -546,9 +542,6 @@ export const ticket: Ticket = {
         need(world.machines?.caller, 'caller').dnsCache = { [NAME]: { address: OLD, ttl: 2911 } };
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
-        { ask: 'message' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },
@@ -638,8 +631,6 @@ export const ticket: Ticket = {
         need(world.machines?.caller, 'caller').hosts = { [NAME]: OLD };
       },
       path: [
-        { ask: 'who' },
-        { ask: 'changed' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },
@@ -734,9 +725,6 @@ export const ticket: Ticket = {
         });
       },
       path: [
-        { ask: 'who' },
-        { ask: 'message' },
-        { ask: 'changed' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },

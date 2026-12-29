@@ -18,10 +18,7 @@ test('the database, Guided: the same test from both ends', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'guided');
 
-  await press('Is it only you, or other people too?');
-  await press('What still works?');
-  await press('What does the screen say?');
-  await look('ask');
+  await look('call');
   await press('Go to “Find the database”');
   await press('Look up the database’s name');
   await press('Working');
@@ -100,7 +97,6 @@ test('the database, On your own: typed, with the keyboard only', async ({ page }
     await page.keyboard.press('Enter');
   };
 
-  await press('When did it last work?');
   await press('Start checking');
   await type('Learning site server', 'tnc 10.20.4.40 -Port 1433');
   await type('Database server', 'tnc 10.20.4.40 -Port 1433');

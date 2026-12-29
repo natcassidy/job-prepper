@@ -230,22 +230,18 @@ export const ticket: Ticket = {
     {
       id: 'when',
       text: 'When did it last work?',
-      why: 'It narrows down the time. “Last night” can be before the update, or after it.',
     },
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
-      why: 'If it’s everyone, look at the server and not at a laptop.',
     },
     {
       id: 'blames',
       text: 'What makes you think it’s the updates?',
-      why: 'People often have a good reason. Find out what they saw, and what they’re guessing.',
     },
     {
       id: 'restart',
       text: 'If I need to restart it, is now all right?',
-      why: 'A restart takes the app away from everybody. Ask before you need it.',
     },
   ],
 
@@ -763,8 +759,6 @@ export const ticket: Ticket = {
         need(server.updates?.[0], UPDATE).breaks = APP;
       },
       path: [
-        { ask: 'when' },
-        { ask: 'blames' },
         { check: 'open-live' },
         { check: 'ping-live' },
         { mark: 'up', as: 'working' },
@@ -852,7 +846,6 @@ export const ticket: Ticket = {
         list.proves = 'second update';
       },
       path: [
-        { ask: 'when' },
         { check: 'open-live' },
         { check: 'ping-live' },
         { mark: 'up', as: 'working' },
@@ -939,7 +932,6 @@ export const ticket: Ticket = {
         }
       },
       path: [
-        { ask: 'when' },
         { check: 'ping-live' },
         { mark: 'up', as: 'working' },
         { check: 'patch-list' },

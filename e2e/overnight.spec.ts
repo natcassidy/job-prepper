@@ -29,8 +29,6 @@ test('the app, Guided: two servers that differ by one update', async ({ page }) 
   const press = withMouse(page);
   const look = looking(page, 'app-guided');
 
-  await press('When did it last work?');
-  await press('What makes you think it’s the updates?');
   await press('Go to “The server is on”');
   await press('Open Attendance on Marcus’s laptop');
   await press('See if the live server replies');
@@ -108,7 +106,6 @@ test('the app, On your own: typed, with the keyboard only', async ({ page }) => 
   const look = looking(page, 'app-solo');
   const type = typing(page);
 
-  await press('When did it last work?');
   await press('Start checking');
   await type('Live server', 'Get-WinEvent System -MaxEvents 2 | fl TimeCreated, Message');
   await expect(page.getByRole('log')).toContainText('The password for this account has expired.');
@@ -146,9 +143,6 @@ test('the hand-in, Guided: what’s using the space', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'uploads-guided');
 
-  await press('Is it every course, or only yours?');
-  await press('What does the screen say, word for word?');
-  await press('How big are the files?');
   await press('Go to “The file reaches the server”');
   await press('Read the site’s own log');
   await press('Working');
@@ -183,7 +177,6 @@ test('the hand-in, With hints: one course and not the other', async ({ page }) =
   const press = withMouse(page);
   const look = looking(page, 'uploads-hints');
 
-  await press('Is it every course, or only yours?');
   await press('Start checking');
   await press(/^The file reaches the server/);
   await press('Have Dana hand in a test file for First Aid');
@@ -217,7 +210,6 @@ test('the hand-in, On your own: typed, with the keyboard only', async ({ page })
   const look = looking(page, 'uploads-solo');
   const type = typing(page);
 
-  await press('Is it every course, or only yours?');
   await press('Start checking');
   await type('Learning site server', 'Get-Volume');
   await press('File Explorer: what’s using the space');
@@ -256,8 +248,6 @@ test('the folder, Guided: back by way of a separate folder', async ({ page }) =>
   const press = withMouse(page);
   const look = looking(page, 'folder-guided');
 
-  await press('When did you last see it?');
-  await press('Has anyone changed anything in it lately?');
   await press('Go to “The shared drive opens”');
   await press('Open the shared drive on Priya’s laptop');
   await look('share');
@@ -327,7 +317,6 @@ test('the folder, On your own: typed, with the keyboard only', async ({ page }) 
   const look = looking(page, 'folder-solo');
   const type = typing(page);
 
-  await press('Has anyone changed anything in it lately?');
   await press('Start checking');
   await type('File server', 'dir D:\\Courses -Recurse -Filter "First Aid"');
   await press('Folder properties, Previous Versions');

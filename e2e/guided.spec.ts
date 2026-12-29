@@ -55,11 +55,7 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
     expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'step');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The learning site won’t open');
-  await pause('ask');
-  await press('Is it only you, or other people too?');
-  await press('When did it last work?');
-  await press('What does the screen say?');
-  await pause('ask-answered');
+  await pause('call');
 
   await press('Go to “Get online”');
   await stage('Check');
@@ -163,10 +159,12 @@ test('reloading at any stage comes back to the same place', async ({ page }) => 
 
 test('leaving and coming back carries on, and the address gives nothing away', async ({ page }) => {
   await page.goto('./#ticket/site-wont-open');
-  await page.getByRole('button', { name: 'When did it last work?' }).click();
+  await expect(page.getByText('Friday afternoon.')).toBeVisible();
+  await page.getByRole('button', { name: 'Go to “Get online”' }).click();
+  await page.getByRole('button', { name: 'Open a different site' }).click();
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'Carry on' }).click();
-  await expect(page.getByText('Friday afternoon.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeVisible();
   await expect(page).toHaveURL(/#ticket\/site-wont-open$/);
   await expect(page).toHaveTitle('The learning site won’t open · Job Prepper');
 });

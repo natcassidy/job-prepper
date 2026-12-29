@@ -186,22 +186,18 @@ export const ticket: Ticket = {
     {
       id: 'changed',
       text: 'Have you changed your password lately?',
-      why: 'An account that starts locking has often just had a new password. Something, somewhere, didn’t hear about it.',
     },
     {
       id: 'doing',
       text: 'What are you doing when it locks?',
-      why: 'If she’s typing her password, it could be a slip. If she isn’t, something is signing in for her.',
     },
     {
       id: 'computers',
       text: 'Which computers do you use?',
-      why: 'Each one is a place where an old password could still be in use.',
     },
     {
       id: 'phone',
       text: 'Do you get your mail on a phone?',
-      why: 'A phone keeps a password and uses it all day without asking.',
     },
   ],
 
@@ -597,13 +593,7 @@ export const ticket: Ticket = {
           { at: '2026-10-12T16:30:48', id: 4723, who: 'priya' },
         ];
       },
-      path: [
-        { ask: 'changed' },
-        { ask: 'doing' },
-        { check: 'lockouts' },
-        { check: 'room-sessions' },
-        { mark: 'others', as: 'broken' },
-      ],
+      path: [{ check: 'lockouts' }, { check: 'room-sessions' }, { mark: 'others', as: 'broken' }],
       provenBy: [['source-room'], ['named-room', 'room-open']],
       doubts: {
         'source-room':
@@ -689,13 +679,7 @@ export const ticket: Ticket = {
           { at: '2026-11-25T09:15:17', id: 4723, who: 'priya' },
         ];
       },
-      path: [
-        { ask: 'doing' },
-        { ask: 'changed' },
-        { check: 'lockouts' },
-        { check: 'laptop-saved' },
-        { mark: 'laptop', as: 'broken' },
-      ],
+      path: [{ check: 'lockouts' }, { check: 'laptop-saved' }, { mark: 'laptop', as: 'broken' }],
       provenBy: [['source-laptop'], ['named-laptop', 'laptop-old']],
       doubts: {
         'source-laptop':
@@ -791,13 +775,7 @@ export const ticket: Ticket = {
           { at: '2027-01-18T08:40:29', id: 4723, who: 'priya' },
         ];
       },
-      path: [
-        { ask: 'doing' },
-        { ask: 'phone' },
-        { check: 'lockouts' },
-        { check: 'mail-log' },
-        { mark: 'phone', as: 'broken' },
-      ],
+      path: [{ check: 'lockouts' }, { check: 'mail-log' }, { mark: 'phone', as: 'broken' }],
       provenBy: [['source-phone'], ['named-mail', 'phone-refused']],
       doubts: {
         'source-phone': 'Which computer do the wrong passwords come from, and who sent them to it?',

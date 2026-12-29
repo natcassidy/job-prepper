@@ -8,6 +8,7 @@ const named =
 
 const sentence = (line: string) =>
   /^\S/.test(line) &&
+  !/^=+$/.test(line) &&
   !/\S {2,}\S/.test(line) &&
   (line.length > 60 || /^[A-Z].* .*[a-z]\.$/.test(line));
 

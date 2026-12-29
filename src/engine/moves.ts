@@ -1,7 +1,6 @@
 import type { StepState, Ticket } from './contract';
 import { amounts, fact } from './learn';
 import {
-  asked,
   begun,
   causeOf,
   checked,
@@ -19,7 +18,6 @@ import {
 
 /** The next thing to do on the way to a closed ticket. Guided points at it. Hints lead up to it. */
 export type Next =
-  | { move: 'ask'; question: string }
   | { move: 'check'; step: string; check: string }
   | { move: 'mark'; step: string; as: StepState }
   | { move: 'name' }
@@ -42,9 +40,7 @@ function beforeNaming(ticket: Ticket, run: Run): Next {
     return { move: 'name' };
   }
   for (const move of path) {
-    if ('ask' in move) {
-      if (!asked(run).includes(move.ask)) return { move: 'ask', question: move.ask };
-    } else if ('check' in move) {
+    if ('check' in move) {
       if (!checked(ticket, run, checkOf(ticket, move.check))) {
         const step = ticket.steps.find((each) => each.checks.some(({ id }) => id === move.check));
         return { move: 'check', step: step?.id ?? '', check: move.check };
@@ -103,14 +99,6 @@ export function hint(ticket: Ticket, run: Run): { about: string; level: Level; s
 function words(ticket: Ticket, run: Run, move: Next): [string, string, string] {
   const cause = causeOf(ticket, run.cause);
   switch (move.move) {
-    case 'ask': {
-      const text = ticket.questions.find(({ id }) => id === move.question)?.text;
-      return [
-        `${ticket.caller.name} knows more than you’ve asked about.`,
-        'One question you haven’t asked would narrow this down.',
-        `Ask: “${text}”`,
-      ];
-    }
     case 'check': {
       const step = stepOf(ticket, move.step);
       const check = checkOf(ticket, move.check);

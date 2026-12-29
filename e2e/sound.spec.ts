@@ -15,14 +15,12 @@ const micGoals = [
   'Ask the back row if they hear him through the speakers',
 ];
 
-test('the silent mic, Guided: one question clears half the chain', async ({ page }) => {
+test('the silent mic, Guided: what Marcus says clears half the chain', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto(`./#ticket/${mic}`);
   const press = withMouse(page);
   const look = looking(page, 'mic-guided');
 
-  await press('Can the people in the room hear you through the speakers?');
-  await press('Is it all of the students, or one or two?');
   await press(/^Go to “/);
   await look('chain');
   await press(/^The receiver hears it/);
@@ -90,7 +88,6 @@ test('the silent mic, On your own: with the keyboard only', async ({ page }) => 
   const press = withKeyboard(page);
   const look = looking(page, 'mic-solo');
 
-  await press('Can the people in the room hear you through the speakers?');
   await press('Start checking');
   await look('room');
   await press(/^Mic receiver/);
@@ -125,8 +122,6 @@ test('the echo, Guided: it isn’t at their end', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'echo-guided');
 
-  await press('Is it all of them, or one or two?');
-  await press('Do you hear an echo of yourself?');
   await press(/^Go to “/);
   await press(/^Have the students stay muted unless they’re talking/);
   await expect(page.getByLabel('Class clock')).toContainText('The class can start');
@@ -158,7 +153,6 @@ test('the echo, With hints: turning it down only makes it quieter', async ({ pag
   const press = withMouse(page);
   const look = looking(page, 'echo-hints');
 
-  await press('How do you sound to them?');
   await press('Start checking');
   await press(/^The call listens to the room’s own mics/);
   await press(/^Open the call’s sound settings/);
@@ -190,7 +184,6 @@ test('the echo, On your own: with the keyboard only', async ({ page }) => {
   const press = withKeyboard(page);
   const look = looking(page, 'echo-solo');
 
-  await press('Has anything been different today?');
   await press('Start checking');
   await press(/^Mixer/);
   await press(/^Mute the mics, have a student talk, then unmute/);

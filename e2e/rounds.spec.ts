@@ -26,15 +26,14 @@ test('With hints: the whole round, choosing what to check', async ({ page }) => 
     await expectSound(page);
   };
 
-  await press('Is it only you, or other people too?');
   await press('Hint');
   await expect(page.getByText('Hint 1 of 3:')).toBeVisible();
   await press('A clearer hint');
   await press('Tell me exactly');
-  await expect(page.getByText('Hint 3 of 3: Ask: “Has anything changed')).toBeVisible();
-  await press('Has anything changed on your computer?');
-  await expect(page.getByText('Hint 3 of 3:')).toBeHidden();
+  await expect(page.getByText('Hint 3 of 3: Open “Get online” and choose')).toBeVisible();
   await press('Start checking');
+  await press('Open a different site');
+  await expect(page.getByText('Hint 3 of 3:')).toBeHidden();
 
   await press(/^Find the address/);
   await press('Look up the name');
@@ -80,7 +79,6 @@ test('On your own: the whole round, typed, with the keyboard only', async ({ pag
     await picture(page, `solo-${name}`);
     await expectSound(page);
   };
-  await press('What does the screen say?');
   await page.getByRole('heading', { level: 1 }).focus();
 
   await page.keyboard.press('/');

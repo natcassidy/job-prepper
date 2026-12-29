@@ -1,0 +1,600 @@
+.back {
+  color: var(--cable);
+}
+
+.calls {
+  display: grid;
+  gap: var(--gap-2);
+  margin-top: var(--gap-5);
+}
+
+.calls ol {
+  padding: 0;
+  list-style: none;
+}
+
+.calls li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--gap-4);
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.calls a {
+  color: var(--cable);
+}
+
+/* The plan. Devices are buttons placed by percentages, and the wires stretch with the box. */
+.plan {
+  width: 100%;
+  margin: 0;
+}
+
+.plan figcaption {
+  margin-top: var(--gap-1);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.scene {
+  position: relative;
+  height: 29rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.zone {
+  position: absolute;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-control);
+  background: var(--bench);
+  color: var(--ink-2);
+  font-size: var(--text-tiny);
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--edge);
+}
+
+.wires path {
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.wires .live {
+  stroke: var(--cable);
+  stroke-width: 6;
+  stroke-dasharray: none;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.device {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 136px;
+  padding: 8px 4px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.device[aria-pressed="true"] {
+  border-color: var(--cable);
+  background: var(--cable-tint);
+  box-shadow: 0 0 0 1px var(--cable);
+}
+
+.device:hover .name {
+  text-decoration: underline;
+}
+
+.device svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kind {
+  color: var(--ink-2);
+  font-size: var(--text-tiny);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--text-tiny);
+}
+
+.mark svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.5;
+}
+
+.device[data-mark="answered"] .mark {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.device[data-mark="silent"] .mark {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.device[data-mark="here"] .mark {
+  color: var(--cable);
+  font-weight: 600;
+}
+
+/* Under the plan: the device that's open, and the call beside it. */
+.under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-3);
+  width: 100%;
+}
+
+@media (min-width: 1000px) {
+  .under {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+.window,
+.empty {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-2);
+}
+
+.what {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: var(--gap-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--round-control);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--cable-tint);
+  color: var(--cable);
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-3);
+}
+
+.panel h3,
+.aside h2,
+.closed h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.about {
+  max-width: 66ch;
+  color: var(--ink-2);
+}
+
+.says {
+  max-width: 66ch;
+}
+
+.still {
+  padding-left: 12px;
+  border-left: 3px solid var(--cable);
+}
+
+.says:empty,
+.still:empty {
+  display: none;
+}
+
+.says[data-ok="true"] {
+  padding-left: 12px;
+  border-left: 3px solid var(--cable);
+}
+
+.says[data-ok="false"] {
+  padding-left: 12px;
+  border-left: 3px solid var(--edge);
+}
+
+/* The box itself. It's dark in both themes, because the real ones are. */
+.plate {
+  display: grid;
+  gap: var(--gap-2);
+  justify-self: start;
+  max-width: 100%;
+  padding: 14px;
+  border-radius: var(--round-panel);
+  background: var(--term);
+  color: var(--term-ink);
+}
+
+.badge {
+  color: var(--term-dim);
+  font: var(--text-tiny) / 1.3 var(--mono);
+}
+
+.sockets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, max-content));
+  gap: var(--gap-1);
+}
+
+.plate[data-many="true"] .sockets {
+  grid-template-columns: repeat(8, minmax(0, 78px));
+}
+
+.socket {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 1px solid #4b5158;
+  border-radius: var(--round-control);
+  background: #22262a;
+  color: var(--term-ink);
+  font: inherit;
+  font-size: var(--text-tiny);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.socket[aria-pressed="true"] {
+  border-color: #a3a8ff;
+  box-shadow: 0 0 0 1px #a3a8ff;
+}
+
+.plate :focus-visible {
+  outline-color: #a3a8ff;
+}
+
+.hole {
+  fill: #0b0c0e;
+  stroke: #757c84;
+  stroke-width: 1.5;
+}
+
+.pins {
+  stroke: #f0c267;
+  stroke-width: 1.5;
+}
+
+.plug {
+  fill: #a3a8ff;
+}
+
+.label {
+  font-family: var(--mono);
+}
+
+.light {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--term-dim);
+}
+
+.light::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #757c84;
+  border-radius: 50%;
+}
+
+.socket[data-lit="true"] .light {
+  color: #7ed49a;
+}
+
+.socket[data-lit="true"] .light::before {
+  border-color: #7ed49a;
+  background: #7ed49a;
+}
+
+.chosen {
+  display: grid;
+  gap: var(--gap-2);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-control);
+  background: var(--bench);
+}
+
+.table {
+  /* What's hidden for screen readers has to scroll with the rest. */
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--round-control);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  background: var(--bench);
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td {
+  border-top: 1px solid var(--line);
+}
+
+.each {
+  display: block;
+}
+
+.table td:last-child {
+  white-space: nowrap;
+}
+
+.table tr[data-quiet="true"] td {
+  color: var(--ink-2);
+}
+
+.table code {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  gap: var(--gap-2);
+}
+
+.none {
+  color: var(--ink-2);
+}
+
+.form,
+.fields,
+.field {
+  display: grid;
+  gap: var(--gap-2);
+}
+
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 200px));
+}
+
+.field {
+  gap: 4px;
+  align-content: start;
+  max-width: 260px;
+}
+
+.field label {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  color: var(--ink);
+  font: var(--text-small) / 1.5 var(--mono);
+}
+
+.panel fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--gap-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel legend {
+  padding: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-1);
+  min-height: 36px;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cable);
+}
+
+.aside {
+  display: grid;
+  align-content: start;
+  gap: var(--gap-3);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.aside section {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap-1);
+}
+
+.method summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.method ol,
+.hints,
+.changed {
+  display: grid;
+  gap: var(--gap-1);
+  margin: var(--gap-1) 0;
+  padding-left: 1.4em;
+}
+
+.hints:empty {
+  display: none;
+}
+
+.changed {
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.closed {
+  display: grid;
+  gap: var(--gap-1);
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--good);
+  border-radius: var(--round-panel);
+  background: var(--panel);
+}
+
+.closed > * {
+  max-width: 70ch;
+}
+
+.closed h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+}
+
+.closed h2 svg {
+  flex: none;
+  color: var(--good);
+}
+
+.closed h3 {
+  margin-top: var(--gap-1);
+}
+
+.closed ol,
+.closed ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.4em;
+}
+
+@media (max-width: 699px) {
+  .scene {
+    height: 47rem;
+  }
+
+  .device {
+    width: 31%;
+    min-width: 92px;
+    max-width: 136px;
+    font-size: var(--text-tiny);
+  }
+
+  .plate[data-many="true"] .sockets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .window,
+  .aside {
+    padding: 14px;
+  }
+
+  .tabs button,
+  .choice,
+  .field input {
+    min-height: 44px;
+  }
+
+  .each {
+    display: block;
+  }
+
+  .table td button {
+    min-height: 44px;
+  }
+
+  /* Anything smaller makes a phone zoom in when the learner starts to type. */
+  .field input {
+    font-size: 16px;
+  }
+}

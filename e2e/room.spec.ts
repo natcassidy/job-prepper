@@ -20,9 +20,7 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   const look = looking(page, 'guided');
   await expect(page.getByText('Class starts in 10 minutes.')).toBeVisible();
 
-  await press('Was it working for anyone earlier today?');
-  await press('What does the big screen say?');
-  await look('ask');
+  await look('call');
   await press('Go to “Send a picture”');
   await press(/^Look at the laptop’s display settings/);
   await expect(page.getByRole('region', { name: /^Result:/ })).toBeFocused();
@@ -102,7 +100,6 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   const press = withKeyboard(page);
   const look = looking(page, 'solo');
 
-  await press('What happened just before you noticed?');
   await page.keyboard.press('/');
   await expect(page.getByRole('heading', { name: 'Laptop' })).toBeFocused();
   // The drawing says in words what it shows.

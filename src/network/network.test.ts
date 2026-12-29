@@ -1,0 +1,319 @@
+// SPOILERS: this plays every call.
+import { describe, expect, it } from 'vitest';
+import { lengthOf, mask, networkOf } from './address';
+import { calls, lookAround } from './calls';
+import { faults } from './faults';
+import { arpTable, ask, macTable, opens, routes } from './flow';
+import { desks, healthy, site } from './net';
+import { act, begin, type Do, leftOver, marks, type Play } from './play';
+import { type } from './windows';
+
+const say = (play: Play, on: 'teach' | 'student' | 'dana' | 'lms01', line: string) => {
+  const next = act(play, { do: 'type', on, line });
+  return { play: next, text: next.typed[on]?.at(-1)?.text ?? '' };
+};
+const run = (play: Play, ...steps: Do[]) => steps.reduce(act, play);
+const browse: Do = { do: 'browse', on: 'teach' };
+const renew: Do = { do: 'type', on: 'teach', line: 'ipconfig /renew' };
+
+describe('addresses', () => {
+  it('works out masks and networks', () => {
+    expect(mask(24)).toBe('255.255.255.0');
+    expect(mask(30)).toBe('255.255.255.252');
+    expect(mask(0)).toBe('0.0.0.0');
+    expect(lengthOf('255.255.0.0')).toBe(16);
+    expect(lengthOf('255.0.255.0')).toBeUndefined();
+    expect(networkOf('10.20.255.2', 30)).toBe('10.20.255.0');
+  });
+});
+
+describe('with nothing wrong', () => {
+  it('everyone can open the site, and every table agrees', () => {
+    const net = healthy();
+    for (const desk of desks) expect(opens(net, desk, site), desk).toBe(true);
+    expect(macTable(net).map(({ vlan, port }) => `${port}/${vlan}`)).toEqual([
+      '3/12',
+      '4/12',
+      '6/8',
+      '8/8',
+      '8/12',
+    ]);
+    expect(routes(net, 'rt01').map(({ to }) => to)).toEqual([
+      '10.20.255.0',
+      '10.20.8.0',
+      '10.20.12.0',
+      '10.20.0.0',
+      '10.20.4.0',
+    ]);
+  });
+
+  it('the firewall stops what has no rule, and writes it down', () => {
+    const { play, text } = say(begin(lookAround), 'teach', 'tnc 10.20.4.32 -Port 3389');
+    expect(text).toContain('TcpTestSucceeded       : False');
+    expect(play.net.blocked[0]).toEqual({
+      from: '10.20.12.5',
+      to: '10.20.4.32',
+      service: 'TCP 3389',
+      rule: 'Everything else',
+    });
+  });
+
+  it('prints what Windows prints', () => {
+    const net = healthy();
+    expect(type(net, 'teach', 'ping lms.centre.test').text).toContain(
+      'Reply from 10.20.4.32: bytes=32 time=1ms TTL=126',
+    );
+    expect(type(net, 'teach', 'ping 10.20.12.20').text).toContain('time<1ms TTL=128');
+    expect(type(net, 'teach', 'tracert 10.20.4.32').text).toMatchInlineSnapshot(`
+      "
+      Tracing route to 10.20.4.32 over a maximum of 30 hops
+
+        1    <1 ms    <1 ms    <1 ms  10.20.12.1
+        2     1 ms     1 ms     1 ms  10.20.255.2
+        3     1 ms     1 ms     1 ms  10.20.4.32
+
+      Trace complete."
+    `);
+    expect(type(net, 'teach', 'arp -a').text).toMatchInlineSnapshot(`
+      "
+      Interface: 10.20.12.5 --- 0x6
+        Internet Address      Physical Address      Type
+        10.20.12.20           00-00-5e-00-53-14     dynamic
+        10.20.12.1            00-00-5e-00-53-f1     dynamic
+        10.20.12.255          ff-ff-ff-ff-ff-ff     static
+        224.0.0.22            01-00-5e-00-00-16     static"
+    `);
+    expect(type(net, 'teach', 'route print').text).toMatchInlineSnapshot(`
+      "===========================================================================
+      Interface List
+        6...00 00 5e 00 53 05 ......Gigabit Ethernet Adapter
+        1...........................Software Loopback Interface 1
+      ===========================================================================
+
+      IPv4 Route Table
+      ===========================================================================
+      Active Routes:
+      Network Destination        Netmask          Gateway       Interface  Metric
+                0.0.0.0          0.0.0.0       10.20.12.1       10.20.12.5     25
+             10.20.12.0    255.255.255.0         On-link        10.20.12.5    281
+             10.20.12.5  255.255.255.255         On-link        10.20.12.5    281
+           10.20.12.255  255.255.255.255         On-link        10.20.12.5    281
+              127.0.0.0        255.0.0.0         On-link         127.0.0.1    331
+              127.0.0.1  255.255.255.255         On-link         127.0.0.1    331
+        127.255.255.255  255.255.255.255         On-link         127.0.0.1    331
+              224.0.0.0        240.0.0.0         On-link         127.0.0.1    331
+              224.0.0.0        240.0.0.0         On-link        10.20.12.5    281
+        255.255.255.255  255.255.255.255         On-link         127.0.0.1    331
+        255.255.255.255  255.255.255.255         On-link        10.20.12.5    281
+      ===========================================================================
+      Persistent Routes:
+        None"
+    `);
+    expect(type(net, 'teach', 'ipconfig').text).toMatchInlineSnapshot(`
+      "
+      Windows IP Configuration
+
+
+      Ethernet adapter Ethernet:
+
+         Connection-specific DNS Suffix  . : centre.test
+         IPv4 Address. . . . . . . . . . . : 10.20.12.5
+         Subnet Mask . . . . . . . . . . . : 255.255.255.0
+         Default Gateway . . . . . . . . . : 10.20.12.1"
+    `);
+    expect(type(net, 'teach', 'pathping 10.20.4.32').note).toContain('is a real command');
+    expect(type(net, 'teach', 'pong').text).toContain('is not recognized');
+  });
+
+  it('a switch remembers nothing from a port that’s dark', () => {
+    const play = run(begin(lookAround), { do: 'unplug', end: { device: 'teach', port: '1' } });
+    expect(macTable(play.net).some(({ port }) => port === '3')).toBe(false);
+    expect(arpTable(play.net, 'rt01').some(({ ip }) => ip === '10.20.12.5')).toBe(false);
+  });
+
+  it('two routers that send something back and forth give up on it', () => {
+    const play = run(
+      begin(lookAround),
+      { do: 'add route', on: 'rt01', to: '10.99.0.0', length: 24, via: '10.20.255.2' },
+      { do: 'add route', on: 'fw01', to: '10.99.0.0', length: 24, via: '10.20.255.1' },
+    );
+    expect(ask(play.net, 'teach', '10.99.0.7', 'Ping').there.end.is).toBe('loop');
+    expect(say(play, 'teach', 'ping 10.99.0.7').text).toContain('TTL expired in transit.');
+  });
+
+  it('a new socket on another VLAN means a new address, once it asks', () => {
+    let play = run(begin(lookAround), { do: 'port', port: '3', set: { vlan: 8 } });
+    expect(say(play, 'teach', 'ping 10.20.12.1').text).toContain('Destination host unreachable');
+    play = act(play, renew);
+    expect(play.net.hosts.teach.lease?.ip).toBe('10.20.8.50');
+  });
+
+  it('says no to changes that a device would refuse', () => {
+    const start = begin(lookAround);
+    const refused = (action: Do) => act(start, action).says;
+    expect(
+      refused({ do: 'add route', on: 'rt01', to: '10.20.4.5', length: 24, via: '10.20.255.2' }),
+    ).toMatchObject({ ok: false, text: expect.stringContaining('starts at 10.20.4.0') });
+    expect(
+      refused({ do: 'add route', on: 'rt01', to: '10.9.0.0', length: 24, via: '10.20.0.1' }),
+    ).toMatchObject({ ok: false });
+    expect(
+      refused({
+        do: 'settings',
+        on: 'teach',
+        typed: { ip: '10.20.12.20', length: 24, gateway: '10.20.12.1', dns: '' },
+      }),
+    ).toMatchObject({ ok: false, text: expect.stringContaining('has 10.20.12.20 already') });
+    expect(
+      refused({ do: 'range', scope: 'Room 12', first: '10.20.12.1', last: '10.20.12.90' }),
+    ).toMatchObject({ ok: false });
+  });
+});
+
+/** Every sound way to put each one right. */
+const solutions: Record<string, Do[][]> = {
+  'call-1': [
+    [{ do: 'plug', cable: 'teach', end: { device: 'sw01', port: '3' } }],
+    [
+      { do: 'port', port: '1', set: { on: true } },
+      { do: 'port', port: '1', set: { vlan: 12 } },
+      { do: 'plug', cable: 'teach', end: { device: 'sw01', port: '1' } },
+    ],
+  ],
+  'call-2': [
+    [{ do: 'settings', on: 'teach', typed: null }],
+    [
+      {
+        do: 'settings',
+        on: 'teach',
+        typed: { ip: '10.20.12.5', length: 24, gateway: '10.20.12.1', dns: '10.20.0.10' },
+      },
+    ],
+  ],
+  'call-3': [[{ do: 'port', port: '8', set: { trunk: [8, 12] } }]],
+  'call-4': [
+    [{ do: 'range', scope: 'Room 12', first: '10.20.12.20', last: '10.20.12.60' }, renew],
+    [{ do: 'remove lease', ip: '10.20.12.30' }, renew],
+  ],
+  'call-5': [
+    [{ do: 'add route', on: 'fw01', to: '10.20.12.0', length: 24, via: '10.20.255.1' }],
+    [{ do: 'add route', on: 'fw01', to: '10.20.0.0', length: 16, via: '10.20.255.1' }],
+  ],
+  'call-6': [
+    [{ do: 'port', port: '5', set: { vlan: 12 } }, renew],
+    [
+      { do: 'port', port: '5', set: { vlan: 12 } },
+      { do: 'unplug', end: { device: 'teach', port: '1' } },
+      { do: 'plug', cable: 'teach', end: { device: 'teach', port: '1' } },
+    ],
+  ],
+  'call-7': [
+    [{ do: 'rule', at: 0, on: false }],
+    [
+      { do: 'move rule', at: 0, by: 1 },
+      { do: 'move rule', at: 1, by: 1 },
+      { do: 'move rule', at: 2, by: 1 },
+      { do: 'move rule', at: 3, by: 1 },
+    ],
+  ],
+};
+
+describe('the calls', () => {
+  it('there’s one fault for each, in the same order', () => {
+    expect(faults.map(({ id }) => id)).toEqual(calls.map(({ id }) => id));
+  });
+
+  it.each(faults.map((fault) => [fault.id, fault] as const))('%s', (id, fault) => {
+    const start = begin(id);
+    expect(run(start, browse).pages.teach?.ok, 'it’s broken').toBe(false);
+    expect(opens(start.net, 'dana', site), 'the staff room works').toBe(true);
+    expect(fault.hints).toHaveLength(3);
+    for (const steps of solutions[id] ?? []) {
+      const fixed = run(start, ...steps);
+      expect(fixed.says?.ok).toBe(true);
+      expect(fixed.closed, 'only once the site has been opened').toBeUndefined();
+      expect(run(fixed, browse).closed, JSON.stringify(steps)).toBe(true);
+    }
+  });
+
+  it('each shows itself where the explanation says it does', () => {
+    const at = (id: string) => begin(id);
+    expect(say(at('call-1'), 'teach', 'ipconfig').text).toContain('Media disconnected');
+
+    expect(say(at('call-2'), 'teach', 'ping 10.20.12.20').text).toContain('Received = 4');
+    expect(say(at('call-2'), 'teach', 'ping 10.20.4.32').text).toContain(
+      'Reply from 10.20.12.5: Destination host unreachable.',
+    );
+
+    expect(say(at('call-3'), 'teach', 'ping 10.20.12.20').text).toContain('time<1ms');
+    expect(say(at('call-3'), 'teach', 'ping 10.20.12.1').text).toContain('host unreachable');
+    expect(macTable(at('call-3').net).filter(({ port }) => port === '8')).toHaveLength(1);
+
+    for (const id of ['call-4', 'call-6']) {
+      expect(say(at(id), 'teach', 'ipconfig').text).toContain('169.254.83.107');
+      expect(say(at(id), 'teach', 'ipconfig /renew').text).toContain('unable to contact');
+      expect(say(at(id), 'student', 'ipconfig').text).toContain('10.20.12.20');
+    }
+
+    expect(say(at('call-5'), 'teach', 'ping 10.20.12.1').text).toContain('Received = 4');
+    expect(say(at('call-5'), 'teach', 'tracert 10.20.4.32').text).toMatchInlineSnapshot(`
+      "
+      Tracing route to 10.20.4.32 over a maximum of 30 hops
+
+        1    <1 ms    <1 ms    <1 ms  10.20.12.1
+        2     *        *        *     Request timed out.
+        3     *        *        *     Request timed out.
+        4     *        *        *     Request timed out.
+      ^C"
+    `);
+    const [pinged] =
+      act(at('call-5'), { do: 'ping', on: 'rt01', to: '10.20.4.32' }).pings.rt01 ?? [];
+    expect(pinged?.says).toBe('Answered, sent from 10.20.255.1');
+
+    expect(say(at('call-7'), 'teach', 'ping 10.20.4.32').text).toContain('TTL=126');
+    expect(say(at('call-7'), 'teach', 'tnc 10.20.4.32 -Port 443').text).toContain(
+      'TcpTestSucceeded       : False',
+    );
+    expect(say(at('call-7'), 'dana', 'tnc 10.20.4.32 -Port 443').text).toContain(
+      'TcpTestSucceeded : True',
+    );
+    expect(at('call-7').net.blocked[0]?.rule).toBe('Exam week');
+  });
+
+  it('isn’t over while someone else is cut off', () => {
+    const fixed = run(
+      begin('call-1'),
+      { do: 'plug', cable: 'teach', end: { device: 'sw01', port: '3' } },
+      { do: 'port', port: '6', set: { on: false } },
+      browse,
+    );
+    expect(fixed.closed).toBeUndefined();
+    expect(fixed.still).toContain('LT-DANA');
+  });
+
+  it('mentions what somebody would trip over later', () => {
+    expect(leftOver(healthy())).toEqual([]);
+    const typed = { ip: '10.20.12.50', length: 24, gateway: '10.20.12.1', dns: '10.20.0.10' };
+    const fixed = run(begin('call-4'), { do: 'settings', on: 'teach', typed }, browse);
+    expect(fixed.closed).toBe(true);
+    expect(leftOver(fixed.net)).toHaveLength(1);
+  });
+});
+
+describe('the plan', () => {
+  it('shows how far things got, from where the last test was made', () => {
+    const play = say(begin('call-5'), 'teach', 'ping 10.20.12.1').play;
+    expect(marks(play)).toEqual({
+      from: 'teach',
+      marks: { teach: 'here', sw01: 'passed', rt01: 'answered' },
+      live: [
+        ['teach', 'sw01'],
+        ['sw01', 'rt01'],
+      ],
+    });
+    const more = say(play, 'teach', 'ping 10.20.4.32').play;
+    expect(marks(more).marks.lms01).toBe('silent');
+    expect(marks(say(more, 'dana', 'hostname').play).from).toBe('teach');
+    expect(marks(act(more, { do: 'port', port: '1', set: { on: true } })).marks).toEqual({});
+  });
+});

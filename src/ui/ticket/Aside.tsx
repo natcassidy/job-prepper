@@ -1,5 +1,5 @@
 import { fact } from '../../engine/learn';
-import { opening } from '../../engine/run';
+import { fromCaller, opening } from '../../engine/run';
 import parts from '../parts/parts.module.css';
 import { usePlaying } from './context';
 import styles from './ticket.module.css';
@@ -19,7 +19,7 @@ export function Aside() {
           <button
             type="button"
             className={`${parts.quietButton} ${styles.note}`}
-            data-new={entry === newest}
+            data-new={entry === newest && entry !== fromCaller}
             title="See where this came from"
             onClick={() => look(entry)}
           >

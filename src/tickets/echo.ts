@@ -170,22 +170,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it all of them, or one or two?',
-      why: 'If one student’s computer sent the sound back, that student would be the one who doesn’t hear it. So who hears it says a lot about where it is.',
     },
     {
       id: 'you',
       text: 'Do you hear an echo of yourself?',
-      why: 'Whoever hears it isn’t causing it. The answer tells you which end to look at.',
     },
     {
       id: 'sound',
       text: 'How do you sound to them?',
-      why: 'It’s a clue about which microphone they’re hearing.',
     },
     {
       id: 'changed',
       text: 'Has anything been different today?',
-      why: 'It’s a lead, so check it before you believe it.',
     },
   ],
 
@@ -525,8 +521,6 @@ export const ticket: Ticket = {
         sound.back = 'Seven students, and Marcus with a laptop open';
       },
       path: [
-        { ask: 'who' },
-        { ask: 'you' },
         { check: 'hold' },
         { mark: 'theirs', as: 'working' },
         { check: 'mics-muted' },
@@ -596,12 +590,7 @@ export const ticket: Ticket = {
       change: (world) => {
         need(world.sound, 'sound').call.mic = 'Laptop';
       },
-      path: [
-        { ask: 'sound' },
-        { ask: 'changed' },
-        { check: 'call-settings' },
-        { mark: 'mic', as: 'broken' },
-      ],
+      path: [{ check: 'call-settings' }, { mark: 'mic', as: 'broken' }],
       provenBy: [['call-laptop']],
       doubts: { 'call-laptop': 'Which microphone are the students hearing?' },
       notThese: {
@@ -665,13 +654,7 @@ export const ticket: Ticket = {
       change: (world) => {
         need(world.sound, 'sound').mixer.laptop.call = 7;
       },
-      path: [
-        { ask: 'who' },
-        { ask: 'changed' },
-        { check: 'mics-muted' },
-        { check: 'mixer' },
-        { mark: 'return', as: 'broken' },
-      ],
+      path: [{ check: 'mics-muted' }, { check: 'mixer' }, { mark: 'return', as: 'broken' }],
       provenBy: [['muted-meter'], ['return-up']],
       doubts: {
         'muted-meter': 'Does the sound come in through a mic, or does it never leave the mixer?',

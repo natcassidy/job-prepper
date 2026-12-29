@@ -180,22 +180,18 @@ export const ticket: Ticket = {
     {
       id: 'room',
       text: 'Can the people in the room hear you through the speakers?',
-      why: 'One question cuts the chain in half. The speakers and the call share the mic, the receiver and the way into the mixer. After that they part.',
     },
     {
       id: 'who',
       text: 'Is it all of the students, or one or two?',
-      why: 'One student points to that student’s computer. All of them points to this room.',
     },
     {
       id: 'when',
       text: 'When could they last hear you?',
-      why: 'If it used to work, something changed since. It might be something that runs out.',
     },
     {
       id: 'changed',
       text: 'Has anything been different today?',
-      why: 'It’s a lead, so check it before you believe it.',
     },
   ],
 
@@ -532,8 +528,6 @@ export const ticket: Ticket = {
         need(world.sound, 'sound').call.mic = 'Headset';
       },
       path: [
-        { ask: 'room' },
-        { ask: 'who' },
         { mark: 'radio', as: 'working' },
         { check: 'levels' },
         { mark: 'laptop', as: 'working' },
@@ -600,13 +594,7 @@ export const ticket: Ticket = {
       change: (world) => {
         need(world.sound, 'sound').mixer.laptop.mic = 0;
       },
-      path: [
-        { ask: 'room' },
-        { ask: 'changed' },
-        { check: 'levels' },
-        { check: 'mixer' },
-        { mark: 'mixer', as: 'broken' },
-      ],
+      path: [{ check: 'levels' }, { check: 'mixer' }, { mark: 'mixer', as: 'broken' }],
       provenBy: [['mixer-zero']],
       doubts: { 'mixer-zero': 'Where does his voice stop?' },
       notThese: {
@@ -672,8 +660,6 @@ export const ticket: Ticket = {
         need(world.sound, 'sound').mic.battery = 'flat';
       },
       path: [
-        { ask: 'room' },
-        { ask: 'when' },
         { check: 'receiver' },
         { check: 'mic-light' },
         { check: 'mic-power' },

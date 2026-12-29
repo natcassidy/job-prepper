@@ -4,6 +4,7 @@ import styles from './shell.module.css';
 const links = [
   { page: 'today', label: 'Today' },
   { page: 'notebook', label: 'Notebook' },
+  { page: 'network', label: 'Network' },
 ] as const;
 
 export function Header({ page }: { page: Route['page'] }) {

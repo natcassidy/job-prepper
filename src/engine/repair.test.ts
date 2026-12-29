@@ -40,7 +40,6 @@ const prove = (ticket: Ticket): Event[] => ticket.goal.map(({ action }) => ({ do
 function named(ticket: Ticket, id: string): Run {
   const cause = causeOf(ticket, id);
   const moves = cause.path.map((move): Event => {
-    if ('ask' in move) return { do: 'ask', question: move.ask };
     if ('check' in move) return check(ticket, move.check);
     return { do: 'mark', step: move.mark, as: move.as };
   });

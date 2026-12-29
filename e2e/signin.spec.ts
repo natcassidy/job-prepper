@@ -29,9 +29,7 @@ test('the classroom PC, Guided: the screen says what’s refusing', async ({ pag
   const press = withMouse(page);
   const look = looking(page, 'pc-guided');
 
-  await press('What does the screen say, word for word?');
-  await press('Can you sign in on a different PC?');
-  await look('ask');
+  await look('call');
   await press('Go to “Know who Dana is”');
   await press('Working');
   await press('Go to “Reach the network”');
@@ -66,7 +64,6 @@ test('the classroom PC, With hints: a new password doesn’t get her in', async 
   const press = withMouse(page);
   const look = looking(page, 'pc-hints');
 
-  await press('Has anyone else tried this one?');
   await press('Start checking');
   await press(/^Know who Dana is/);
   await press('Have Priya try the teaching PC');
@@ -120,7 +117,6 @@ test('the classroom PC, On your own: typed, with the keyboard only', async ({ pa
   const look = looking(page, 'pc-solo');
   const type = typing(page);
 
-  await press('What does the screen say, word for word?');
   await press('Start checking');
   await type('Room 12 teaching PC', 'Test-ComputerSecureChannel -Verbose');
   await type('Room 12 teaching PC', 'nltest /dsgetdc:');
@@ -157,9 +153,7 @@ test('the locked account, Guided: unlocking isn’t enough', async ({ page }) =>
   const press = withMouse(page);
   const look = looking(page, 'lock-guided');
 
-  await press('Have you changed your password lately?');
-  await press('What are you doing when it locks?');
-  await look('ask');
+  await look('call');
   await press('Go to “Nobody else is trying”');
   await press('Read the domain controller’s Security log');
   // On a phone the log sits inside the chain, which draws a circle beside each of its own steps.
@@ -222,7 +216,6 @@ test('the locked account, On your own: typed, with the keyboard only', async ({ 
   const look = looking(page, 'lock-solo');
   const type = typing(page);
 
-  await press('Do you get your mail on a phone?');
   await press('Start checking');
   await type('Domain controller', 'Search-ADAccount -LockedOut | ft Name, LockedOut');
   await type(

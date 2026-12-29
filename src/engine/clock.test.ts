@@ -14,17 +14,16 @@ const left = (run: Run) => time(ticket, run)?.left;
 describe('the class clock', () => {
   it('moves for things done in the room, and nothing else', () => {
     expect(left(fresh)).toBe(10);
-    const talked = doing(
+    const thought = doing(
       fresh,
-      { do: 'ask', question: 'earlier' },
       { do: 'go', stage: 'check' },
       { do: 'open', step: 'pass' },
       { do: 'mark', step: 'pass', as: 'working' },
       { do: 'hint' },
       check('screen'),
     );
-    expect(left(talked)).toBe(10);
-    expect(left(doing(talked, check('panel'), check('restart')))).toBe(5.5);
+    expect(left(thought)).toBe(10);
+    expect(left(doing(thought, check('panel'), check('restart')))).toBe(5.5);
   });
 
   it('takes nothing for a change that was held', () => {

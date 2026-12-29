@@ -35,6 +35,7 @@ describe('console output', () => {
       'WARNING: Ping to 10.20.4.40 failed with status: TimedOut',
       'Status   Name',
       '-----    ----',
+      '='.repeat(75),
     ].join('\n');
     expect(lines(text)).toEqual(text.split('\n').map((line) => ({ text: line })));
   });

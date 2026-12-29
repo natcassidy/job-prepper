@@ -48,11 +48,14 @@ export interface Run {
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
 export type Level = 1 | 2 | 3;
 
-/** One thing in the learner's notes, and the log entry it came from. */
+/** One thing in the learner's notes, and the log entry it came from, or `fromCaller`. */
 export interface Note {
   fact: string;
   entry: number;
 }
+
+/** The entry of a note that the caller gave, before the log began. */
+export const fromCaller = -1;
 
 export interface Applied {
   entry: number; // its place in the log, which names it for undo
@@ -72,7 +75,7 @@ export type Event =
   | { do: 'go'; stage: Stage }
   | { do: 'open'; step: string }
   | { do: 'move'; to: string } // the console, to another computer
-  | { do: 'ask'; question: string }
+  | { do: 'ask'; question: string } // only in runs from before the call was given up front (D66)
   | { do: 'act'; action: Action; typed?: true }
   | { do: 'mark'; step: string; as: StepState | null }
   | { do: 'name'; cause: string; proof: string[] }
@@ -128,6 +131,8 @@ export interface Shown {
 export const mostProof = 3;
 
 export function start(ticket: Ticket, cause: string, round: Round, again = false): Run {
+  const given = heard(ticket, cause).flatMap(({ facts }) => facts);
+  const notes = [...new Set([...given, ...workOut(ticket, given, [])])];
   return {
     ticket: ticket.id,
     cause,
@@ -137,7 +142,7 @@ export function start(ticket: Ticket, cause: string, round: Round, again = false
     step: ticket.steps[0]?.id ?? '',
     world: broken(ticket, causeOf(ticket, cause)),
     log: [],
-    notes: [],
+    notes: notes.map((id) => ({ fact: id, entry: fromCaller })),
     marks: {},
     named: null,
     fixes: [],
@@ -220,7 +225,7 @@ export function fits(ticket: Ticket, run: Run): boolean {
     has(ticket.steps, run.step) &&
     Object.keys(run.marks).every((step) => has(ticket.steps, step)) &&
     run.notes.every((note) => has(ticket.facts, note.fact)) &&
-    asked(run).every((question) => has(ticket.questions, question)) &&
+    heard(ticket, run.cause).every(({ facts }) => facts.every((id) => known(run).includes(id))) &&
     run.fixes.every(({ fix }) => !fix || has(ticket.fixes, fix))
   );
 }
@@ -250,7 +255,12 @@ export function catchUp(ticket: Ticket, old: Run): Run | null {
       run = after;
     }
     const { stage, step, writeUp, compared, hint } = old;
-    run = { ...run, stage, step, writeUp, compared, hint, ...(old.on && { on: old.on }) };
+    run = {
+      ...run,
+      ...{ stage, step, writeUp, compared, hint },
+      ...(old.on && { on: old.on }),
+      ...(old.elsewhere && { elsewhere: old.elsewhere }), // no event of this call's says so
+    };
     return run.closed === old.closed && fits(ticket, run) ? run : null;
   } catch {
     return null;
@@ -259,13 +269,10 @@ export function catchUp(ticket: Ticket, old: Run): Run | null {
 
 type Of<Kind extends Event['do']> = Extract<Event, { do: Kind }>;
 
+/** Every answer is in the notes already. An old log still needs its entry, or the ones after it move. */
 function ask(ticket: Ticket, run: Run, event: Of<'ask'>): Run {
   const answer = causeOf(ticket, run.cause).answers[event.question];
-  if (!answer || asked(run).includes(event.question)) return run;
-  const given = answer.facts ?? [];
-  const facts = [...given, ...workOut(ticket, given, known(run))];
-  const fresh = unknown(run, facts);
-  return note(add(run, event, { is: 'answered', says: answer.says, fresh }), fresh);
+  return answer ? add(run, event, { is: 'answered', says: answer.says, fresh: [] }) : run;
 }
 
 function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
@@ -571,7 +578,7 @@ export function known(run: Run): string[] {
  * is not.
  */
 function current(run: Run): string[] {
-  const told = run.notes.filter(({ entry }) => run.log[entry]?.event.do === 'ask');
+  const told = run.notes.filter(({ entry }) => entry === fromCaller);
   const seen = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
   return [...told.map(({ fact: id }) => id), ...seen.flatMap(({ facts }) => facts)];
 }
@@ -580,10 +587,13 @@ function unknown(run: Run, facts: string[]): string[] {
   return [...new Set(facts)].filter((id) => !known(run).includes(id));
 }
 
-export function asked(run: Run): string[] {
-  return run.log.flatMap(({ event, reply }) =>
-    event.do === 'ask' && reply.is === 'answered' ? [event.question] : [],
-  );
+/** What the caller has said about it, without the answers that had nothing in them. */
+export function heard(ticket: Ticket, cause: string) {
+  const { answers } = causeOf(ticket, cause);
+  return ticket.questions.flatMap(({ id, text }) => {
+    const { says = '', facts = [] } = answers[id] ?? {};
+    return facts.length > 0 ? [{ id, text, says, facts }] : [];
+  });
 }
 
 /** The caller's first words. */

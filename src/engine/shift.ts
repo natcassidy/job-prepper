@@ -73,7 +73,7 @@ export function callOf(shift: Shift, ticket: string): Call | undefined {
 
 /**
  * Story minutes one thing takes. A classroom has its own. On a server a look takes a minute and a
- * change takes two. Asking, reading, thinking, typing something wrong and the console's own help are free.
+ * change takes two. Reading, thinking, typing something wrong and the console's own help are free.
  */
 export function took(ticket: Ticket, entry: Entry): number {
   if (ticket.clock) return spent(entry);
@@ -144,8 +144,8 @@ function onto(spans: Span[], next: Span): Span[] {
 
 /** How far a call has got, for the queue. */
 export type State =
-  | { is: 'waiting' } // nobody has been back to them
-  | { is: 'heard'; left?: number } // asked something, and checked nothing. `left` is a class clock
+  | { is: 'waiting' } // nothing has been done about it
+  | { is: 'heard'; left?: number } // a step marked or a hint read, and nothing checked. `left` is a class clock
   | { is: 'begun'; left?: number }
   | { is: 'going' } // people can work, and the cause is still there
   | { is: 'closed' } // and not written up yet

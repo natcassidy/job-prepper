@@ -3,9 +3,11 @@ import { ticket as database } from '../tickets/login-error';
 import { ticket } from '../tickets/site-wont-open';
 import { next } from './moves';
 import {
+  catchUp,
   checkOf,
   type Event,
   fits,
+  fromCaller,
   goals,
   helped,
   known,
@@ -28,7 +30,6 @@ const type = (command: string, on = 'caller'): Event => ({
   action: { do: 'run', on, command },
   typed: true,
 });
-const ask = (question: string): Event => ({ do: 'ask', question });
 const prove: Event[] = ticket.goal.map(({ action }) => ({ do: 'act', action }));
 
 const guided = start(ticket, 'old-record', 'guided');
@@ -39,10 +40,13 @@ const named = doing(found, {
   proof: ['sent-to-old', 'server-old'],
 });
 
+/** What's in the notes after some events, besides what the caller said. */
+const learned = (...events: Event[]) => known(doing(guided, ...events)).slice(guided.notes.length);
+
 describe('checks and notes', () => {
   it('works a fact out from two others, once both are known', () => {
-    expect(known(doing(guided, check('lookup')))).toEqual(['answer-old']);
-    expect(known(doing(guided, check('lookup'), check('server-list')))).toEqual([
+    expect(learned(check('lookup'))).toEqual(['answer-old']);
+    expect(learned(check('lookup'), check('server-list'))).toEqual([
       'answer-old',
       'moved',
       'sent-to-old',
@@ -69,18 +73,32 @@ describe('checks and notes', () => {
   });
 
   it('teaches the same fact from a different command', () => {
-    const typed = doing(guided, type('ping lms.centre.test'));
-    expect(known(typed)).toEqual(['answer-old']);
+    expect(learned(type('ping lms.centre.test'))).toEqual(['answer-old']);
   });
 
-  it('takes no second answer to one question', () => {
-    const once = doing(guided, ask('who'));
-    expect(doing(once, ask('who'))).toBe(once);
+  it('starts with what the caller said, and nothing that has to be looked up', () => {
+    expect(guided.log).toEqual([]);
+    expect(guided.notes).toEqual(
+      ['everyone', 'since-friday', 'timed-out'].map((fact) => ({ fact, entry: fromCaller })),
+    );
+  });
+
+  it('gives a run from before that the same notes, and keeps its place', () => {
+    const asked: Event = { do: 'ask', question: 'who' };
+    const old = {
+      ...doing(guided, asked, check('lookup')),
+      notes: [{ fact: 'everyone', entry: 0 }],
+    };
+    expect(fits(ticket, old)).toBe(false);
+    const now = catchUp(ticket, { ...old, elsewhere: 4 });
+    expect(now?.log.map(({ event }) => event)).toEqual([asked, check('lookup')]);
+    expect(now?.notes).toEqual([...guided.notes, { fact: 'answer-old', entry: 1 }]);
+    expect(now?.elsewhere).toBe(4);
   });
 
   it('keeps each note once, tied to the output it came from', () => {
     const twice = doing(guided, check('server-list'), check('lookup'), check('lookup'));
-    expect(twice.notes.map((note) => note.entry)).toEqual([0, 1, 1]);
+    expect(twice.notes.slice(guided.notes.length).map(({ entry }) => entry)).toEqual([0, 1, 1]);
   });
 });
 
@@ -115,12 +133,12 @@ describe('marking a step', () => {
 describe('naming the cause', () => {
   it('gives the reason a wrong one doesn’t fit, and the notes that say so', () => {
     const run = doing(found, { do: 'name', cause: 'stale-own-entry', proof: ['server-old'] });
-    expect(reply(run)).toMatchObject({ is: 'wrong', facts: ['server-old'] });
+    expect(reply(run)).toMatchObject({ is: 'wrong', facts: ['everyone', 'server-old'] });
     expect(run.named).toBeNull();
   });
 
   it('says where to look when the notes don’t rule a wrong one out, and not what’s there', () => {
-    const run = doing(guided, ask('who'), {
+    const run = doing(guided, {
       do: 'name',
       cause: 'site-down',
       proof: ['everyone'],
@@ -146,13 +164,11 @@ describe('naming the cause', () => {
 
   it('gives nothing away without evidence, or with everything ticked', () => {
     for (const proof of [[], ['not-a-note'], [...known(found), 'a']]) {
-      const run = doing(doing(found, ask('who')), { do: 'name', cause: 'site-down', proof });
+      const run = doing(found, { do: 'name', cause: 'site-down', proof });
       expect(run.named).toBeNull();
     }
-    const all = doing(found, ask('who'), ask('when'));
-    expect(reply(doing(all, { do: 'name', cause: 'site-down', proof: known(all) }))?.is).toBe(
-      'no-proof',
-    );
+    const all: Event = { do: 'name', cause: 'site-down', proof: known(found) };
+    expect(reply(doing(found, all))?.is).toBe('no-proof');
   });
 
   it('unlocks fixes, and nothing else does', () => {
@@ -217,9 +233,10 @@ describe('fixing and closing', () => {
 
 describe('typing the wrong name', () => {
   it('leaves nothing in the notes, and says to check the spelling', () => {
-    const run = doing(guided, type('Resolve-DnsName lsm.centre.test'), type('nslookup lsm'));
+    const slips = [type('Resolve-DnsName lsm.centre.test'), type('nslookup lsm')];
+    const run = doing(guided, ...slips);
     // The last line does show which server this PC asks, and that's true whatever was asked.
-    expect(known(run)).toEqual(['asks-inside']);
+    expect(learned(...slips)).toEqual(['asks-inside']);
     expect(run.log.map(({ shown }) => shown[0]?.note?.includes('spelling'))).toEqual([true, true]);
   });
 
@@ -301,7 +318,7 @@ describe('hints', () => {
       run.log.flatMap(({ reply: r }) => (r.is === 'hinted' ? [r.level] : []));
     const run = doing(guided, { do: 'hint' }, { do: 'hint' }, { do: 'hint' }, { do: 'hint' });
     expect(levels(run)).toEqual([1, 2, 3, 3]);
-    expect(levels(doing(run, ask('who'), { do: 'hint' }))).toEqual([1, 2, 3, 3, 1]);
+    expect(levels(doing(run, check('other-site'), { do: 'hint' }))).toEqual([1, 2, 3, 3, 1]);
     expect(helped(run)).toBe(true);
     expect(helped(guided)).toBe(false);
   });
@@ -311,23 +328,21 @@ describe('hints', () => {
     for (let i = 0; i < 40 && !run.closed; i++) {
       const move = next(ticket, run);
       const event: Event | undefined =
-        move.move === 'ask'
-          ? ask(move.question)
-          : move.move === 'check'
-            ? check(move.check)
-            : move.move === 'mark'
-              ? { do: 'mark', step: move.step, as: move.as }
-              : move.move === 'name'
-                ? {
-                    do: 'name',
-                    cause: id,
-                    proof: ticket.causes.find((cause) => cause.id === id)?.provenBy[0] ?? [],
-                  }
-                : move.move === 'fix'
-                  ? { do: 'fix', fix: move.fix }
-                  : move.move === 'prove'
-                    ? prove[move.goal]
-                    : { do: 'close' };
+        move.move === 'check'
+          ? check(move.check)
+          : move.move === 'mark'
+            ? { do: 'mark', step: move.step, as: move.as }
+            : move.move === 'name'
+              ? {
+                  do: 'name',
+                  cause: id,
+                  proof: ticket.causes.find((cause) => cause.id === id)?.provenBy[0] ?? [],
+                }
+              : move.move === 'fix'
+                ? { do: 'fix', fix: move.fix }
+                : move.move === 'prove'
+                  ? prove[move.goal]
+                  : { do: 'close' };
       run = doing(run, event as Event);
     }
     expect(run.closed).toBe(true);
