@@ -201,22 +201,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it only you, or other people working from home too?',
-      why: 'If everyone outside is stuck, look at what they share: the VPN server. If it’s one person, look at their laptop, account or internet.',
     },
     {
       id: 'when',
       text: 'When did it last connect?',
-      why: 'If it worked yesterday, something is different today. Not everything that changes is changed by someone.',
     },
     {
       id: 'message',
       text: 'What does it say when it fails?',
-      why: 'VPN messages are long, so people skip them. Ask for the exact words.',
     },
     {
       id: 'changed',
       text: 'Is anything different about your laptop?',
-      why: 'New laptops, updates and new passwords are all worth knowing about before you look further.',
     },
   ],
 
@@ -719,9 +715,6 @@ export const ticket: Ticket = {
         tryAndLog(world, 'caller', '2026-03-10T09:11:36');
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
-        { ask: 'message' },
         { check: 'other-site' },
         { mark: 'online', as: 'working' },
         { check: 'lookup' },
@@ -820,8 +813,6 @@ export const ticket: Ticket = {
         tryAndLog(world, 'caller', '2026-04-14T09:11:36');
       },
       path: [
-        { ask: 'who' },
-        { ask: 'changed' },
         { check: 'port-test' },
         { mark: 'port', as: 'working' },
         { check: 'certificate' },
@@ -935,8 +926,6 @@ export const ticket: Ticket = {
         tryAndLog(world, 'caller', '2026-05-12T09:11:36');
       },
       path: [
-        { ask: 'who' },
-        { ask: 'changed' },
         { check: 'port-test' },
         { mark: 'port', as: 'working' },
         { check: 'certificate' },

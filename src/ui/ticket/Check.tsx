@@ -21,7 +21,7 @@ import styles from './ticket.module.css';
 export function Check() {
   const { ticket, run, inShift, send, next, typing, view, part } = usePlaying();
   const step = stepOf(ticket, run.step);
-  if (!step) return null;
+  if (!step) return <Choose />;
 
   // Once this step is done, the way on is at the end of it.
   const leaving = next && 'step' in next ? next.step !== step.id : !!next;
@@ -45,9 +45,6 @@ export function Check() {
       ? chosen
       : run.log.findLast(isHere);
   const found = Object.values(run.marks).includes('broken');
-  const after = ticket.steps
-    .slice(ticket.steps.indexOf(step) + 1)
-    .find(({ id }) => run.marks[id] === undefined);
 
   return (
     <>
@@ -116,17 +113,6 @@ export function Check() {
       )}
       <Judge step={step} />
       {leaving && <GuideLine />}
-      {!found && !next && !run.named && run.marks[step.id] === 'working' && after && (
-        <div>
-          <button
-            type="button"
-            className={parts.button}
-            onClick={() => send({ do: 'open', step: after.id }, 'panel')}
-          >
-            Go on to “{after.label}”
-          </button>
-        </div>
-      )}
       {found && !next && !run.named && (
         <div>
           <button
@@ -142,13 +128,32 @@ export function Check() {
   );
 }
 
+/** Before any step has been opened. Where to start is the learner's to decide. */
+function Choose() {
+  const { ticket } = usePlaying();
+  return (
+    <>
+      <div>
+        <h2 tabIndex={-1} data-focus="panel">
+          Where do you want to start?
+        </h2>
+        <p className={parts.quiet}>
+          Any of the steps above could be the broken one. Open one to see how you could test it.
+        </p>
+      </div>
+      {ticket.clock && <Room />}
+      <GuideLine />
+    </>
+  );
+}
+
 /** How the room looked while the last thing was being tried. */
 function during(entry: Entry | undefined) {
   const show = entry?.shown.at(-1)?.show;
   return show?.as === 'document' ? show.room : undefined;
 }
 
-/** Marks the step. Without evidence, says what would settle it. */
+/** Marks the step. Without evidence, asks for some, and never says which check would give it. */
 function Judge({ step: at }: { step: Step }) {
   const { ticket, run, send, next } = usePlaying();
   const step = at.id;
@@ -158,8 +163,7 @@ function Judge({ step: at }: { step: Step }) {
     last?.event.do === 'mark' && last.event.step === step && last.reply.is === 'no-evidence'
       ? last.reply
       : null;
-  // In the Guided round there's only ever one suggestion on screen.
-  const settles = next?.move === 'check' && next.step === step ? next.check : refused?.try;
+  const settles = next?.move === 'check' && next.step === step && next.check;
 
   // The next move is drawn elsewhere on the screen. Someone who can't see it change hears it here.
   const onward = last?.event.do === 'mark' && last.reply.is === 'marked' && next;
@@ -199,10 +203,10 @@ function Judge({ step: at }: { step: Step }) {
               : refused.against
                 ? `Your notes say otherwise: ${fact(ticket, refused.against).note}.`
                 : settles
-                  ? `Nothing in your notes shows it yet. ${next ? 'Next:' : 'Try'} “${checkOf(ticket, settles).label}”.`
+                  ? `Nothing in your notes shows it yet. Next: “${checkOf(ticket, settles).label}”.`
                   : at.checks.every(({ action }) => ran(run, action))
                     ? 'Nothing in your notes shows it. These checks can’t settle this step by themselves, so follow what they told you to another one.'
-                    : 'Nothing in your notes shows it. The answer is in another step.'}
+                    : 'Nothing in your notes shows it yet. What could you check here?'}
           </>
         )}
       </p>

@@ -209,15 +209,12 @@ function OurView(props: {
       {stretches.map((stretch) => {
         const [first] = stretch;
         if (!first) return null;
-        const asks = stretch.flatMap(({ sooner }) => {
-          const { shift, questions } = find(sooner.call.ticket);
-          return questions.filter(({ id }) => id === shift.asks);
-        });
+        const says = stretch.some(({ sooner }) => find(sooner.call.ticket).shift.asks);
         return (
           <p key={first.than.call.ticket + first.minutes}>
             While people were still waiting for {listed(stretch.map(({ sooner }) => name(sooner)))},
             you spent {long(first.minutes)} on {name(first.than)}’s call. That was less pressing.
-            {asks[0] && ` You can find that out early, by asking “${asks[0].text}”`}
+            {says && ' The list of calls says who can’t work, under what each caller said.'}
           </p>
         );
       })}

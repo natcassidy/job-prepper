@@ -2,7 +2,6 @@ import type { Ticket } from '../../engine/contract';
 import { fact } from '../../engine/learn';
 import type { Next } from '../../engine/moves';
 import {
-  asked,
   causeOf,
   checkOf,
   goals,
@@ -20,7 +19,7 @@ export interface Guide {
   go?: { label: string; stage: Stage; step?: string }; // when it's somewhere else on the screen
 }
 
-/** What the Guided round says about the next move. The control itself is highlighted in place. */
+/** What “Show me” says about the next move. The control itself is highlighted in place. */
 export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
   const { stage, step: open } = run;
   const name = ticket.caller.name;
@@ -36,16 +35,6 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
   const toFix = stage === 'fix' ? {} : { go: { label: 'Go to Fix', stage: 'fix' as const } };
 
   switch (next.move) {
-    case 'ask': {
-      const question = ticket.questions.find(({ id }) => id === next.question);
-      return stage === 'ask'
-        ? { does: `ask “${question?.text}”`, says: question?.why ?? '' }
-        : {
-            does: `ask ${name} ${asked(run).length > 0 ? 'another' : 'a'} question.`,
-            says: 'It’s the quickest way to narrow this down.',
-            go: { label: `Ask ${name}`, stage: 'ask' },
-          };
-    }
     case 'check': {
       if (at(next.step)) {
         const { label: does, why } = checkOf(ticket, next.check);
@@ -64,12 +53,12 @@ export function guide(ticket: Ticket, run: Run, next: Next): Guide | null {
           ? 'You’ve found a broken step. One more look first: this one tells you what the fix has to be.'
           : ticket.places
             ? stage === 'ask'
-              ? 'That’s enough to start with. Now find out where the trouble comes from.'
+              ? `That’s all ${name} knows. Now find out where the trouble comes from.`
               : Object.keys(run.marks).length > 0
                 ? 'That’s one place settled. This is another that the trouble could come from.'
                 : 'It’s one of the places that the trouble could come from.'
             : stage === 'ask'
-              ? 'That’s enough to start with. Now test the steps, beginning with the first.'
+              ? `That’s all ${name} knows. Now test the steps, beginning with the first.`
               : tested(next.step)
                 ? 'What you’ve found since points back to this one. The next check shows why.'
                 : unsettled

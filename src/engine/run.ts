@@ -27,7 +27,7 @@ export interface Run {
   round: Round;
   again?: true; // every round has been done, so the caller's first words fit any of the causes
   stage: Stage;
-  step: string; // the open step in the chain
+  step: string; // the open step in the chain, or '' before one is chosen
   world: World;
   log: Entry[]; // everything the learner did, in order, and what came back
   notes: Note[];
@@ -48,11 +48,14 @@ export interface Run {
 export type Stage = 'ask' | 'check' | 'fix' | 'write';
 export type Level = 1 | 2 | 3;
 
-/** One thing in the learner's notes, and the log entry it came from. */
+/** One thing in the learner's notes, and the log entry it came from, or `fromCaller`. */
 export interface Note {
   fact: string;
   entry: number;
 }
+
+/** The entry of a note that the caller gave, before the log began. */
+export const fromCaller = -1;
 
 export interface Applied {
   entry: number; // its place in the log, which names it for undo
@@ -72,7 +75,7 @@ export type Event =
   | { do: 'go'; stage: Stage }
   | { do: 'open'; step: string }
   | { do: 'move'; to: string } // the console, to another computer
-  | { do: 'ask'; question: string }
+  | { do: 'ask'; question: string } // only in runs from before the call was given up front (D66)
   | { do: 'act'; action: Action; typed?: true }
   | { do: 'mark'; step: string; as: StepState | null }
   | { do: 'name'; cause: string; proof: string[] }
@@ -90,8 +93,8 @@ export type Reply =
   | { is: 'shown'; fresh: string[] }
   | { is: 'held' } // typed something that changes things before naming the cause
   | { is: 'marked'; backed: boolean }
-  // a check to try, a note that disagrees, or one that shows it failing because of another step
-  | { is: 'no-evidence'; try?: string; against?: string; result?: string }
+  // a note that disagrees, or one that shows it failing because of another step
+  | { is: 'no-evidence'; against?: string; result?: string }
   | { is: 'no-proof' }
   | { is: 'thin'; doubt: string; try?: string } // what's still in doubt, and a check to try
   | { is: 'wrong'; says: string; facts: string[]; try?: string } // the notes that rule it out, or a check that would
@@ -128,16 +131,19 @@ export interface Shown {
 export const mostProof = 3;
 
 export function start(ticket: Ticket, cause: string, round: Round, again = false): Run {
+  const given = heard(ticket, cause).flatMap(({ facts }) => facts);
+  const notes = [...new Set([...given, ...workOut(ticket, given, [])])];
   return {
     ticket: ticket.id,
     cause,
     round,
     ...(again && { again }),
     stage: 'ask',
-    step: ticket.steps[0]?.id ?? '',
+    // Where to look first is the learner's to choose. On your own, the console is there from the start.
+    step: (round === 'solo' && ticket.steps[0]?.id) || '',
     world: broken(ticket, causeOf(ticket, cause)),
     log: [],
-    notes: [],
+    notes: notes.map((id) => ({ fact: id, entry: fromCaller })),
     marks: {},
     named: null,
     fixes: [],
@@ -202,7 +208,7 @@ function turn(ticket: Ticket, run: Run, event: Event): Run {
       });
     }
     case 'show':
-      return isGuided(run) ? run : add({ ...run, showing: true }, event, { is: 'showing' });
+      return run.showing ? run : add({ ...run, showing: true }, event, { is: 'showing' });
     case 'close':
       return close(ticket, run, event);
     default:
@@ -217,10 +223,10 @@ export function fits(ticket: Ticket, run: Run): boolean {
   return (
     !!cause &&
     holds(ticket, run.world) &&
-    has(ticket.steps, run.step) &&
+    (run.step === '' || has(ticket.steps, run.step)) &&
     Object.keys(run.marks).every((step) => has(ticket.steps, step)) &&
     run.notes.every((note) => has(ticket.facts, note.fact)) &&
-    asked(run).every((question) => has(ticket.questions, question)) &&
+    heard(ticket, run.cause).every(({ facts }) => facts.every((id) => known(run).includes(id))) &&
     run.fixes.every(({ fix }) => !fix || has(ticket.fixes, fix))
   );
 }
@@ -250,7 +256,12 @@ export function catchUp(ticket: Ticket, old: Run): Run | null {
       run = after;
     }
     const { stage, step, writeUp, compared, hint } = old;
-    run = { ...run, stage, step, writeUp, compared, hint, ...(old.on && { on: old.on }) };
+    run = {
+      ...run,
+      ...{ stage, step, writeUp, compared, hint },
+      ...(old.on && { on: old.on }),
+      ...(old.elsewhere && { elsewhere: old.elsewhere }), // no event of this call's says so
+    };
     return run.closed === old.closed && fits(ticket, run) ? run : null;
   } catch {
     return null;
@@ -259,13 +270,10 @@ export function catchUp(ticket: Ticket, old: Run): Run | null {
 
 type Of<Kind extends Event['do']> = Extract<Event, { do: Kind }>;
 
+/** Every answer is in the notes already. An old log still needs its entry, or the ones after it move. */
 function ask(ticket: Ticket, run: Run, event: Of<'ask'>): Run {
   const answer = causeOf(ticket, run.cause).answers[event.question];
-  if (!answer || asked(run).includes(event.question)) return run;
-  const given = answer.facts ?? [];
-  const facts = [...given, ...workOut(ticket, given, known(run))];
-  const fresh = unknown(run, facts);
-  return note(add(run, event, { is: 'answered', says: answer.says, fresh }), fresh);
+  return answer ? add(run, event, { is: 'answered', says: answer.says, fresh: [] }) : run;
 }
 
 function act(ticket: Ticket, run: Run, event: Of<'act'>): Run {
@@ -302,15 +310,11 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
     .map((id) => fact(ticket, id))
     .filter((each) => each.shows?.step === step.id);
   const backed = says.some((each) => each.shows?.state === event.as);
-  if (!backed && (run.round !== 'solo' || isGuided(run))) {
+  if (!backed && (run.round !== 'solo' || run.showing)) {
     const result = event.as === 'broken' && failing(ticket, run, step.id);
     if (result) return add(run, event, { is: 'no-evidence', result });
     const against = says[0]?.id;
-    const settles = settling(ticket, run, step.checks);
-    return add(run, event, {
-      is: 'no-evidence',
-      ...(against ? { against } : settles && { try: settles }),
-    });
+    return add(run, event, { is: 'no-evidence', ...(against && { against }) });
   }
   const marks = { ...run.marks, [step.id]: event.as };
   return add({ ...run, marks }, event, { is: 'marked', backed });
@@ -319,15 +323,6 @@ function mark(ticket: Ticket, run: Run, event: Of<'mark'>): Run {
 /** A note that shows a step failing, though another one is what's broken. */
 export function failing(ticket: Ticket, run: Run, step: string): string | undefined {
   return known(run).find((id) => fact(ticket, id).fails === step);
-}
-
-/** A check that would settle one of these steps, if it hasn't been run yet. */
-function settling(ticket: Ticket, run: Run, checks: Check[]): string | undefined {
-  const start = broken(ticket, causeOf(ticket, run.cause));
-  return checks.find((check) => {
-    const facts = teach(ticket, perform(start, check.action).observed, known(run));
-    return facts.some((id) => !known(run).includes(id) && fact(ticket, id).shows);
-  })?.id;
 }
 
 /** A check that shows one particular fact. */
@@ -571,7 +566,7 @@ export function known(run: Run): string[] {
  * is not.
  */
 function current(run: Run): string[] {
-  const told = run.notes.filter(({ entry }) => run.log[entry]?.event.do === 'ask');
+  const told = run.notes.filter(({ entry }) => entry === fromCaller);
   const seen = run.log.slice(run.changedAt).flatMap((entry) => entry.shown);
   return [...told.map(({ fact: id }) => id), ...seen.flatMap(({ facts }) => facts)];
 }
@@ -580,10 +575,13 @@ function unknown(run: Run, facts: string[]): string[] {
   return [...new Set(facts)].filter((id) => !known(run).includes(id));
 }
 
-export function asked(run: Run): string[] {
-  return run.log.flatMap(({ event, reply }) =>
-    event.do === 'ask' && reply.is === 'answered' ? [event.question] : [],
-  );
+/** What the caller has said about it, without the answers that had nothing in them. */
+export function heard(ticket: Ticket, cause: string) {
+  const { answers } = causeOf(ticket, cause);
+  return ticket.questions.flatMap(({ id, text }) => {
+    const { says = '', facts = [] } = answers[id] ?? {};
+    return facts.length > 0 ? [{ id, text, says, facts }] : [];
+  });
 }
 
 /** The caller's first words. */
@@ -733,11 +731,6 @@ function unlogged({ machines = {}, ...rest }: World) {
 /** True when any help was used, which turns “Done alone” into “Done with help”. */
 export function helped(run: Run): boolean {
   return run.log.some(({ reply }) => reply.is === 'hinted' || reply.is === 'showing');
-}
-
-/** True when the app points at each move: the Guided round, or after “Show me”. */
-export function isGuided(run: Run): boolean {
-  return run.round === 'guided' || !!run.showing;
 }
 
 export interface Time {

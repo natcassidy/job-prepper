@@ -1,6 +1,7 @@
 import { use } from 'react';
 import type { Ticket } from '../engine/contract';
 import { cards, forgetFailed, load } from '../tickets';
+import { fetchNetwork } from './network/load';
 
 /**
  * A whole ticket. The screen waits the first time, and never again.
@@ -43,4 +44,5 @@ export function tryAgain() {
 /** Fetches the tickets once the first screen is up, so the app works without a connection. */
 export function fetchTheRest() {
   all().catch(tryAgain);
+  fetchNetwork().catch(() => {}); // whoever opens it hears about that
 }

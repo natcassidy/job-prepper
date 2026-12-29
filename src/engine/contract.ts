@@ -296,7 +296,7 @@ export interface Ticket {
   chainIntro: string; // 'For Dana to open the site, each of these has to work'
   places?: boolean; // the steps are places to look, so none has to come before another
   steps: Step[];
-  questions: { id: string; text: string; why: string }[]; // `why` is what asking it tells you
+  questions: { id: string; text: string }[]; // what the caller has been asked already. They know nothing more
   facts: Fact[];
   decoys: { id: string; label: string }[]; // causes that are offered but never true here
   fixes: Fix[];
@@ -436,7 +436,7 @@ export interface LabStep {
   expect?: string; // what they should see, so they know it worked
 }
 
-export type Move = { ask: string } | { check: string } | { mark: string; as: StepState };
+export type Move = { check: string } | { mark: string; as: StepState };
 
 /** One hidden fault. Each round uses a different one, so an answer can't be memorised. */
 export interface Cause {

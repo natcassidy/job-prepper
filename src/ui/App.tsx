@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Lab } from './lab/Lab';
+import { useNetwork } from './network/load';
 import { Notebook } from './notebook/Notebook';
 import { parseRoute, type Route, useHash } from './route';
 import { ErrorBoundary } from './shell/ErrorBoundary';
@@ -16,6 +17,8 @@ function screen(route: Route) {
       return <Today />;
     case 'notebook':
       return <Notebook />;
+    case 'network':
+      return <NetworkScreen id={route.id} />;
     case 'ticket':
       return <Ticket id={route.id} />;
     case 'lab':
@@ -25,6 +28,11 @@ function screen(route: Route) {
     case 'unknown':
       return <Unknown />;
   }
+}
+
+function NetworkScreen({ id }: { id: string | undefined }) {
+  const { Network } = useNetwork();
+  return <Network id={id} />;
 }
 
 /** Only seen on a slow connection: it waits a moment before it shows. */

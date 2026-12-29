@@ -25,9 +25,9 @@ function highlights(ticket: Parameters<typeof fact>[0], shown: Shown): string[] 
   return shown.facts.flatMap((id) => fact(ticket, id).highlight ?? []);
 }
 
-/** The notes something added. What they mean is only volunteered while the app is guiding. */
+/** The notes something added. What they mean is only volunteered in the Guided round. */
 export function Proved({ ids }: { ids: string[] }) {
-  const { ticket, next } = usePlaying();
+  const { ticket, explains } = usePlaying();
   if (ids.length === 0) return null;
   return (
     <div className={styles.proved}>
@@ -35,7 +35,7 @@ export function Proved({ ids }: { ids: string[] }) {
         const { note, means } = fact(ticket, id);
         return (
           <p key={id}>
-            <b>{note}.</b> {next && <TermText>{means}</TermText>}
+            <b>{note}.</b> {explains && <TermText>{means}</TermText>}
           </p>
         );
       })}

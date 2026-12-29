@@ -7,9 +7,11 @@ Learn IT troubleshooting by doing it, 20 minutes at a time, in your browser.
   <img src="docs/images/ticket-light.png" width="760" alt="A ticket called Nothing on the projector. Class starts in 10 minutes. Four steps run along the top, none of them checked yet: send a picture, carry it, pass it on, show it. Below is a drawing of the classroom, with No signal on the big screen.">
 </picture>
 
-A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You ask questions, run checks, name the cause, fix it and prove it.
+A caller has a problem. You see the chain of steps that have to work, and one of them is broken. You run checks, name the cause, fix it and prove it.
 
-Each ticket comes back twice with a different fault and less help: first the app shows you the way, then it gives hints, then you're on your own. When it's done, a write-up in your own words goes in your Notebook.
+Each ticket comes back twice with a different fault and less help: first every result is explained, then only when you ask, then you type the checks yourself. When it's done, a write-up in your own words goes in your Notebook.
+
+There's also a network to work on with your hands. Open a switch, a router or a PC, read its tables, type commands on it and move the cables. Look around when nothing is wrong, then find what is in seven calls.
 
 When you've met three tickets, you can work a shift: three people call at once, and you decide who comes first.
 
@@ -17,7 +19,7 @@ When you've met three tickets, you can work a shift: three people call at once, 
 
 Your progress stays in your browser. There are no accounts, no tracking and nothing to pay for.
 
-> **Spoilers:** `docs/tickets/`, `src/tickets/` and the tests in `src/engine/` and `e2e/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
+> **Spoilers:** `docs/tickets/`, `src/tickets/`, `src/network/` and the tests in `src/engine/` and `e2e/` hold every answer, and the briefs in `docs/sessions/` drop hints. If you want to play, don't open them.
 
 ## Running it
 

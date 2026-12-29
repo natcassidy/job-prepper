@@ -33,7 +33,6 @@ function solve(shift: Shift, ticket: Ticket): Shift {
     shift,
     ticket,
     ...cause.path.map((move): Event => {
-      if ('ask' in move) return { do: 'ask', question: move.ask };
       if ('check' in move) return check(ticket, move.check);
       return { do: 'mark', step: move.mark, as: move.as };
     }),
@@ -44,11 +43,11 @@ function solve(shift: Shift, ticket: Ticket): Shift {
 }
 
 describe('one clock for three calls', () => {
-  it('stands still for a question', () => {
-    const asked = doing(fresh, folder, { do: 'ask', question: folder.questions[0]?.id ?? '' });
-    expect(minute(asked)).toBe(0);
-    expect(callOf(asked, folder.id)?.began).toBeUndefined();
-    expect(callOf(asked, folder.id)?.touched).toBe(0);
+  it('stands still for a hint', () => {
+    const hinted = doing(fresh, folder, { do: 'hint' });
+    expect(minute(hinted)).toBe(0);
+    expect(callOf(hinted, folder.id)?.began).toBeUndefined();
+    expect(callOf(hinted, folder.id)?.touched).toBe(0);
   });
 
   it('takes a minute for a look and two for a change, and nothing for a mistake in typing', () => {
@@ -76,11 +75,8 @@ describe('one clock for three calls', () => {
     const later = doing(fresh, app, check(app, 'app-log'), check(app, 'app-log'));
     const before = stateOf(projector, callOf(fresh, projector.id) as Shift['calls'][number]);
     expect(before).toEqual({ is: 'waiting' });
-    const asked = doing(later, projector, {
-      do: 'ask',
-      question: projector.questions[0]?.id ?? '',
-    });
-    const now = stateOf(projector, callOf(asked, projector.id) as Shift['calls'][number]);
+    const hinted = doing(later, projector, { do: 'hint' });
+    const now = stateOf(projector, callOf(hinted, projector.id) as Shift['calls'][number]);
     expect(now).toEqual({ is: 'heard', left: 10 - minute(later) });
   });
 
@@ -109,14 +105,14 @@ describe('callers who wait', () => {
   const looks = (n: number) => Array.from({ length: n }, () => check(app, 'app-log'));
   const rings = (shift: Shift, ticket: Ticket) =>
     ring(ticket, shift, callOf(shift, ticket.id) as Shift['calls'][number]);
-  const ask = (ticket: Ticket): Event => ({ do: 'ask', question: ticket.questions[0]?.id ?? '' });
+  const hint: Event = { do: 'hint' };
 
   it('try again after a while without a word, and stop once they’ve heard something', () => {
     const almost = doing(fresh, app, ...looks(6));
     expect(rings(almost, folder)).toBeNull();
     const late = doing(almost, app, ...looks(3));
     expect(rings(late, folder)).toEqual({ says: folder.shift.chases, at: 7 });
-    expect(rings(doing(late, folder, ask(folder)), folder)).toBeNull();
+    expect(rings(doing(late, folder, hint), folder)).toBeNull();
   });
 
   it('don’t all call at the same moment', () => {
@@ -133,11 +129,11 @@ describe('callers who wait', () => {
       ],
       fresh.at,
     );
-    const asked = doing(doing(three, app, ...looks(35)), vpn, ask(vpn));
-    expect(rings(doing(asked, app, ...looks(4)), vpn)).toBeNull();
-    const begun = doing(asked, app, ...looks(5));
+    const heard = doing(doing(three, app, ...looks(35)), vpn, hint);
+    expect(rings(doing(heard, app, ...looks(4)), vpn)).toBeNull();
+    const begun = doing(heard, app, ...looks(5));
     expect(rings(begun, vpn)).toEqual({ says: vpn.shift.late, at: 40 });
-    const again = doing(doing(begun, vpn, { do: 'open', step: '' }, ask(vpn)), app, ...looks(20));
+    const again = doing(doing(begun, vpn, { do: 'open', step: '' }, hint), app, ...looks(20));
     expect(rings(again, vpn)?.says).toBe(vpn.shift.late);
   });
 
@@ -163,9 +159,9 @@ describe('how far a call has got', () => {
 
   it('goes from waiting to closed', () => {
     expect(state(fresh, folder)).toBe('waiting');
-    const asked = doing(fresh, folder, { do: 'ask', question: folder.questions[0]?.id ?? '' });
-    expect(state(asked, folder)).toBe('heard');
-    const looked = doing(asked, folder, check(folder, folder.steps[0]?.checks[0]?.id ?? ''));
+    const hinted = doing(fresh, folder, { do: 'hint' });
+    expect(state(hinted, folder)).toBe('heard');
+    const looked = doing(hinted, folder, check(folder, folder.steps[0]?.checks[0]?.id ?? ''));
     expect(state(looked, folder)).toBe('begun');
     const solved = solve(fresh, folder);
     expect(state(solved, folder)).toBe('going');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Ticket } from '../../engine/contract';
 import { fact } from '../../engine/learn';
-import { asked, causeOf, opening, start } from '../../engine/run';
+import { causeOf, opening, start } from '../../engine/run';
 import { begin, minute, over, ring, type Shift as ShiftData } from '../../engine/shift';
 import { draw, opener } from '../../progress/draw';
 import { keepShift } from '../../progress/store';
@@ -63,7 +63,7 @@ function Before({ tickets }: { tickets: Ticket[] }) {
         </li>
         <li>
           One clock runs for all three. On a server, a check takes a minute and a change takes two.
-          In a classroom, each thing says what it takes. Asking, reading and thinking take no time.
+          In a classroom, each thing says what it takes. Reading and thinking take no time.
         </li>
         <li>
           Each call comes from a day of its own, so the dates on the machines won’t match. Go by the
@@ -96,9 +96,7 @@ function Queue({ shift, calls }: { shift: ShiftData; calls: Known[] }) {
     <Page title="Your three calls">
       <p className={parts.reading}>
         <b>{sayMinute(minute(shift))}</b>{' '}
-        {calls.some(({ call }) => call.began !== undefined)
-          ? 'Who’s next?'
-          : 'Who comes first? A question to each of them costs nothing.'}
+        {calls.some(({ call }) => call.began !== undefined) ? 'Who’s next?' : 'Who comes first?'}
       </p>
       <ul className={styles.queue}>
         {calls.map((known) => (
@@ -114,10 +112,7 @@ function Caller({ shift, call, ticket }: Known & { shift: ShiftData }) {
   const rang = ring(ticket, shift, call);
   const { asks = '' } = ticket.shift;
   // What they said about who's stuck, so the three can be compared without opening each one.
-  const told =
-    call.run && asked(call.run).includes(asks)
-      ? (causeOf(ticket, call.cause).answers[asks]?.facts ?? [])
-      : [];
+  const told = causeOf(ticket, call.cause).answers[asks]?.facts ?? [];
 
   return (
     <li className={parts.card}>

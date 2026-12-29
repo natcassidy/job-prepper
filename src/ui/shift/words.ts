@@ -6,12 +6,11 @@ import { long } from '../ticket/minutes';
 /** Where a call stands, in a sentence. */
 export function sayState(ticket: Ticket, call: Call): string {
   const state = stateOf(ticket, call);
-  const { name } = ticket.caller;
   switch (state.is) {
     case 'waiting':
-      return `You haven’t talked to ${name} yet.`;
+      return 'You haven’t started on this one.';
     case 'heard':
-      return `You’ve talked, and haven’t started.${clock(state)}`;
+      return `You haven’t checked anything yet.${clock(state)}`;
     case 'begun':
       return `You’ve started on this one.${clock(state)}`;
     case 'going':
@@ -33,7 +32,7 @@ function clock({ left }: Extract<State, { left?: number }>): string {
 export function sayGo(ticket: Ticket, call: Call): string {
   const { is } = stateOf(ticket, call);
   const { name } = ticket.caller;
-  if (is === 'waiting') return `Talk to ${name}`;
+  if (is === 'waiting') return `Take ${name}’s call`;
   return is === 'closed' ? `Write up ${name}’s call` : `Go back to ${name}`;
 }
 

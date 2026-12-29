@@ -30,11 +30,22 @@ describe('console output', () => {
     expect(first?.under).toBe(16);
   });
 
+  it('wraps what ping and tracert say, with the address under its times', () => {
+    const text = [
+      'Tracing route to 10.20.4.32 over a maximum of 30 hops',
+      '  1    <1 ms    <1 ms    <1 ms  10.20.12.1',
+      '  2     *        *        *     Request timed out.',
+      '    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),',
+    ].join('\n');
+    expect(lines(text).map(({ under }) => under)).toEqual([0, 7, 8, 4]);
+  });
+
   it('leaves tables and warnings as they are', () => {
     const text = [
       'WARNING: Ping to 10.20.4.40 failed with status: TimedOut',
       'Status   Name',
       '-----    ----',
+      '='.repeat(75),
     ].join('\n');
     expect(lines(text)).toEqual(text.split('\n').map((line) => ({ text: line })));
   });

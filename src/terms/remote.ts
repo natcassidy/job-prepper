@@ -11,7 +11,7 @@ export const terms: Term[] = [
     name: 'Gateway',
     words: ['gateway'],
     means:
-      'A machine that stands between two networks and passes traffic from one to the other. A VPN gateway is the one people outside connect to.',
+      'A machine that stands between two networks and passes traffic from one to the other. A PC’s default gateway is its router, and a VPN gateway is what people outside connect to.',
   },
   {
     name: 'SSTP',

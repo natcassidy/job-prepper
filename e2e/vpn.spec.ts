@@ -18,20 +18,17 @@ test('Guided: the whole round', async ({ page }) => {
   const press = withMouse(page);
   const look = looking(page, 'guided');
 
-  await press('Is it only you, or other people working from home too?');
-  await press('When did it last connect?');
-  await press('What does it say when it fails?');
-  await look('ask');
-  await press('Go to “Get online”');
+  await look('call');
+  await press(/^Get online/);
   await press('Open a different site');
   await press('Working');
-  await press('Go to “Find the VPN server”');
+  await press(/^Find the VPN server/);
   await press('Look up the VPN server’s name');
   await press('Working');
-  await press('Go to “Reach it”');
+  await press(/^Reach it/);
   await press('Test port 443 on the VPN server');
   await press('Working');
-  await press('Go to “Trust it”');
+  await press(/^Trust it/);
   await press('Read the event log');
   await look('log');
   await press('Open the certificate the server shows');
@@ -62,8 +59,6 @@ test('With hints: a fix that looks right, then the one that is', async ({ page }
   await page.goto('./#ticket/cant-connect-from-home');
   const press = withMouse(page);
 
-  await press('Is it only you, or other people working from home too?');
-  await press('Is anything different about your laptop?');
   await press('Start checking');
   await press(/^Trust it/);
   await press('Try to connect, and read what it says');
@@ -107,8 +102,7 @@ test('On your own: typed, then the exercise that goes with it', async ({ page })
     await page.keyboard.press('Enter');
   };
 
-  await press('Is it only you, or other people working from home too?');
-  await press('Is anything different about your laptop?');
+  await expect(page.getByRole('button', { name: 'Start checking' })).toBeVisible();
   await page.keyboard.press('/');
   await expect(console).toBeFocused();
   await type(`tnc ${VPN} -Port 443`);

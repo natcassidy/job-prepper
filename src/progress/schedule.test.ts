@@ -91,8 +91,8 @@ describe('the status of a ticket', () => {
 
   it('goes by the latest run on your own', () => {
     expect(status()).toBe('Not started');
-    expect(status(done(1, 'guided'))).toBe('Done with help');
-    expect(status(...learned)).toBe('Done with help');
+    expect(status(done(1, 'guided'))).toBe('Under way');
+    expect(status(...learned)).toBe('Under way');
     expect(status(...learned, done(4, 'solo', { helped: true }))).toBe('Done with help');
     expect(status(...learned, done(4, 'solo', { helped: true }), done(6, 'solo'))).toBe(
       'Done alone',

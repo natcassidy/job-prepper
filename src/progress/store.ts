@@ -16,6 +16,7 @@ export interface Saved {
   settings: { shortcuts?: false }; // single-key shortcuts can be turned off
   shift?: Shift; // the one being worked. It keeps its own runs
   shifts?: PastShift[]; // oldest first
+  network?: Record<string, { at: string; helped: boolean }>; // finished calls on the Network screen
 }
 
 /** A finished run is kept as its result. Only an unfinished one keeps its log. */
@@ -72,7 +73,7 @@ export function read(text: string): Saved {
 }
 
 /** Enough of a check that no screen can trip over what's inside, whoever wrote the file. */
-function isWhole({ current, runs, writeUps, settings, shift, shifts }: Saved): boolean {
+function isWhole({ current, runs, writeUps, settings, shift, shifts, network }: Saved): boolean {
   const isObject = (value: unknown) =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
   const texts = (each: object, ...fields: string[]) =>
@@ -94,6 +95,7 @@ function isWhole({ current, runs, writeUps, settings, shift, shifts }: Saved): b
     isObject(settings) &&
     isObject(current) &&
     Object.values(current).every(playable) &&
+    (network === undefined || (isObject(network) && Object.values(network).every(isObject))) &&
     (shift === undefined ||
       (isObject(shift) &&
         texts(shift, 'at', 'words') &&
@@ -256,6 +258,15 @@ function record(run: Run, at: string, inShift = false) {
       runs: [...saved.runs, result],
       writeUps: [...saved.writeUps, { ticket, round, at, what, ...rest }],
     };
+  };
+}
+
+/** A call on the Network screen that's over. Once it was done alone, help another time doesn't undo that. */
+export function keepCall(id: string, at: string, helped: boolean) {
+  return (saved: Saved): Saved => {
+    const before = saved.network?.[id];
+    if (helped && before && !before.helped) return saved;
+    return { ...saved, network: { ...saved.network, [id]: { at, helped } } };
   };
 }
 

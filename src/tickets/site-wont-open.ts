@@ -104,13 +104,13 @@ export const ticket: Ticket = {
       checks: [
         {
           id: 'new-address',
-          label: 'Try the new address',
+          label: `Try ${NEW}`,
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${NEW} -Port 443` },
           why: 'Using the address skips DNS. If this succeeds, the way to the new server is open.',
         },
         {
           id: 'old-address',
-          label: 'Try the old address',
+          label: `Try ${OLD}`,
           action: { do: 'run', on: 'caller', command: `Test-NetConnection ${OLD} -Port 443` },
           hint: 'What happens to anyone who’s sent to the old address?',
           why: 'This tells you what happens to anyone who is still sent there.',
@@ -157,22 +157,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it only you, or other people too?',
-      why: 'One person points to their computer or account. One room points to what that room shares. Everyone points to something they all use, such as a server.',
     },
     {
       id: 'when',
       text: 'When did it last work?',
-      why: 'If it used to work, something changed since then. Knowing when tells you which changes to look at.',
     },
     {
       id: 'message',
       text: 'What does the screen say?',
-      why: 'The exact words tell you how far the computer got before it gave up.',
     },
     {
       id: 'changed',
       text: 'Has anything changed on your computer?',
-      why: 'People don’t always think to mention a change. Ask, then check it yourself.',
     },
   ],
 
@@ -240,7 +236,7 @@ export const ticket: Ticket = {
       id: 'answer-old',
       note: `On this PC the name points to ${OLD}`,
       means:
-        'That’s where the browser is going. Now find out whether it’s the right place. A saved answer is kept for the number of seconds under TTL.',
+        'That’s where the browser is going. Is it the right place? A saved answer is kept for the number of seconds under TTL.',
       highlight: OLD,
       when: [{ topic: 'dns.answer', on: 'caller', via: 'windows', name: NAME, address: OLD }],
     },
@@ -270,7 +266,7 @@ export const ticket: Ticket = {
     {
       id: 'sent-to-old',
       note: 'This PC is being sent to the old server',
-      means: 'The name works, but its answer is out of date. This is the broken step.',
+      means: 'The name works, but its answer is out of date.',
       from: ['answer-old', 'moved'],
       shows: { step: 'dns', state: 'broken' },
     },
@@ -546,9 +542,6 @@ export const ticket: Ticket = {
         need(world.machines?.caller, 'caller').dnsCache = { [NAME]: { address: OLD, ttl: 2911 } };
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
-        { ask: 'message' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },
@@ -638,8 +631,6 @@ export const ticket: Ticket = {
         need(world.machines?.caller, 'caller').hosts = { [NAME]: OLD };
       },
       path: [
-        { ask: 'who' },
-        { ask: 'changed' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },
@@ -734,9 +725,6 @@ export const ticket: Ticket = {
         });
       },
       path: [
-        { ask: 'who' },
-        { ask: 'message' },
-        { ask: 'changed' },
         { check: 'other-site' },
         { mark: 'network', as: 'working' },
         { check: 'lookup' },

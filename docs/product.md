@@ -21,24 +21,24 @@ This is how good troubleshooters think, and it solves the biggest interface prob
 
 A run is one ticket, about 20 minutes.
 
-### Ask
+### The call
 
-The caller's opening words are vague, as real ones are. The learner picks from three to five questions. Answers go into the notes when they matter.
+What the caller said, all at once: their opening words, then their answers to a few questions that have been asked already. What matters is in the notes from the start. There's nothing to pick, so the first thing the learner does is a check.
 
-The most useful question is almost always "Is it only you?" One person points to their computer or account. One room points to what that room shares. Everyone points to a server or something else shared. Teach this in every ticket.
+The learner used to choose the questions. The owner wants to practise the technical side, not interviewing: see D66.
 
-Nothing here is scored, and the learner can move on or come back at any time.
+Who's affected is still the most useful thing to know. One person points to their computer or account. One room points to what that room shares. Everyone points to a server or something else shared. Every ticket says it.
 
 ### Check
 
-Choose a step in the chain. The checks that belong to that step appear, and nothing else. Running one shows realistic output, with the line that matters highlighted. What it proved goes into the notes.
+Choose a step in the chain. None is open to begin with, so the first choice is the learner's too. The checks that belong to that step appear, and nothing else. Running one shows realistic output, with the line that matters highlighted. What it proved goes into the notes.
 
-The learner then marks the step Working or Broken. If nothing in their notes supports the mark, the app asks "What tells you that?" and points at the kind of check that would settle it.
+The learner then marks the step Working or Broken. If nothing in their notes supports the mark, the app asks "What tells you that?" It doesn't say which check would settle it. That's what a hint is for.
 
 ### Fix
 
 1. **Name the cause.** Choose from a short list and pick the notes that prove it.
-   - Wrong cause: the app says which note rules it out. If none does, it calls that a guess and names a check that would tell. No penalty, but the review counts them.
+   - Wrong cause: the app says which note rules it out. If none does, it calls that a guess and says there's a check they haven't run that would tell. No penalty, but the review counts them.
    - Right cause, thin evidence: "You may be right. What would prove it?"
 2. **Choose a fix.** Each one shows exactly what it will run, what else it could affect and how to undo it.
 3. **Prove it worked.** The learner re-runs the check that failed. The ticket can't close until that passes.
@@ -55,15 +55,29 @@ Each round hides a different cause behind the same opening, so an answer can't b
 
 | | Guided | With hints | On your own |
 |---|---|---|---|
-| What to do next | Highlighted, with the reason | The learner decides | The learner decides |
+| What to do next | The learner decides | The learner decides | The learner decides |
 | Running a check | Buttons that show the command they run | Buttons that show the command they run | Typed commands and real controls. No check buttons |
 | Explanations | Under every result | When asked, and when a fix falls short | In the review at the end |
-| Hints | Not needed | Three levels | Same three levels, but using one means "done with help" |
+| Hints | Three levels | Three levels | Same three levels, but using one means "done with help" |
 | Marking a step with no evidence | Asks for evidence | Asks for evidence | Allowed, and shown in the review |
 
 **Hints** have three levels: a nudge ("You haven't tested the name yet"), a narrower one ("Compare what this PC gets with what the DNS server says"), then the exact check. They come from the cause's `path`, so most need no extra writing.
 
-**Why this order:** beginners learn fault-finding better when they see a solved example first, and keep more of it when help is removed gradually. Sources are in `docs/decisions.md`, D2.
+**Nothing points at the next move** in any round. Guided means that what a result shows is explained at once. Someone who wants to be walked through it can choose “Show me the rest”: from there the app highlights each move and says why.
+
+**Why this order:** people keep more when help is removed gradually. Guided used to be a solved example, with every move highlighted. The owner played it and learned nothing from it: see D2 and D68 in `docs/decisions.md`.
+
+## The network
+
+A screen of its own, for the hands. A plan shows three computers, a switch, a router, a firewall and two servers. Each opens into what there is to see at work: the front or back of the box with its lights and cables, and the pages someone would pull up on their own screen, such as a route table, a list of ports or firewall rules. Every computer has a command line.
+
+- **Look around** has nothing wrong with it. It's for seeing what healthy looks like, and for breaking things.
+- **Seven calls** have one fault each, on the same network. The app never says where to look. There are three hints, and the third gives it away. A list of what to try, nearest first, is the same for every call.
+- **It really works.** Every table, light and command is worked out from the same network, and any change counts, including a bad one.
+- **The plan is the chain.** The cable is drawn live as far as the learner's own tests got. A change clears it.
+- **It's over** when the site opens again on the caller's computer and for everyone else. Then it says what was wrong, a short way to it, and how to stop it happening again.
+
+It has no rounds, no evidence to pick, no write-up and no place in the schedule. Those belong to tickets. See D65.
 
 ## Classroom tickets
 
@@ -123,7 +137,7 @@ Everything the learner has collected, searchable:
 - **Shifts:** the order they took the calls in, and what they'd do differently
 - **Commands:** every command they've run, what it answers, and where they used it
 - **Terms:** plain definitions, added as they come up
-- **Skills:** each marked Not started, Done with help or Done alone
+- **Skills:** each marked Not started, Under way, Done with help or Done alone
 - **Your progress:** save a copy, load a copy, or clear everything. It asks before it replaces or deletes anything
 
 It's a cheat sheet they wrote themselves. It should be useful to open at work.
@@ -139,7 +153,7 @@ It's a cheat sheet they wrote themselves. It should be useful to open at work.
 
 A review is an "On your own" run with the cause seen least recently. It opens with words that fit every fault, so they don't give it away. Doing one early starts the same wait again. It doesn't earn a longer one.
 
-**Status.** A ticket is Done alone when its latest "On your own" run was finished without hints. A later run that needs help moves it back to Done with help. A skill takes the lowest status among its tickets that have been started.
+**Status.** A ticket is Done alone when its latest "On your own" run was finished without hints. A later run that needs help moves it back to Done with help. Until the first "On your own" run, it's Under way. A skill takes the lowest status among its tickets that have been started.
 
 ## Skills
 
@@ -150,7 +164,7 @@ Covered: networks, DNS, VPN, firewalls, certificates, accounts and Active Direct
 ## Help inside a run
 
 - **Terms:** any underlined word opens two sentences in terms a developer knows. "DNS turns a name into an address, like service discovery with a cache."
-- **Ask why:** every check has a written reason. The Guided round says it before you ask, so there the link only leads to Claude. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
+- **Ask why:** every check has a written reason. The Guided round has explained the result already, so there it only gives the reason for the check. Below it, "Copy for Claude" copies the caller's words, the notes so far, the last output and the learner's question, ready to paste into Claude. The copied text never includes the cause. There's no live AI call in the app: see D6 in `docs/decisions.md`.
 - **Lab:** server tickets end with an optional exercise on a real Windows Server. The app teaches what to check and why. The lab gives the feel of the real tools.
 
 ## Voice

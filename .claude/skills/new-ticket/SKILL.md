@@ -27,7 +27,7 @@ Write this down before any code. It's quicker to fix here.
 - **The idea,** in one sentence.
 - **The chain:** four to six steps. Each has a plain verb first and the technical term second. The faults should sit where the lesson is, even if that's one step for all three.
 - **Three causes.** For each: who's affected, what they say, the one deciding check and the fix. The learner plays them in order, so give each round its own date and make sure the story still holds from one to the next.
-- **The early split.** Which question or cheap check separates them?
+- **The early split.** Which cheap check separates them? What the caller knows is in the notes from the start, so it can point somewhere but never settle it.
 - **Two or three decoys,** and what on screen rules out each one.
 - **A tempting fix that doesn't work,** and one that works but shouldn't be left in place.
 - **Three things to prove at the end:** where it failed, what the caller really wanted, and a second person.
@@ -55,7 +55,7 @@ The walkthrough check can't see these. Go through every line and ask:
 - **Does the caller give away the answer,** or say something they couldn't know?
 - **Does a hint name the cause** before the third press?
 - **Is the first thing the caller says the same problem** in all three rounds? And does `again`, their opening for a review, fit all three without leaning towards one?
-- **Is every sound way to prove it accepted?** List each set of notes that settles it, not just yours, and a question for each part.
+- **Is every sound way to prove it accepted?** List each set of notes that settles it, not just yours, and a doubt for each part.
 
 ## 5. Write the lab, for a server ticket
 

@@ -201,22 +201,18 @@ export const ticket: Ticket = {
     {
       id: 'seen',
       text: 'When did you last see it?',
-      why: 'The folder went some time after that. So a copy has to be from about then to be any use.',
     },
     {
       id: 'who',
       text: 'Is it gone for other people too?',
-      why: 'If it were only Priya, you’d look at her laptop and at what she’s allowed to open.',
     },
     {
       id: 'changed',
       text: 'Has anyone changed anything in it lately?',
-      why: 'That’s what an old copy won’t have. You need to know before you promise anything.',
     },
     {
       id: 'need',
       text: 'When do you need it?',
-      why: 'How long someone can manage without a thing is called the RTO. It says whether you have time to look inside a copy first. You nearly always do.',
     },
   ],
 
@@ -712,8 +708,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'seen' },
-        { ask: 'changed' },
         { check: 'open-share' },
         { mark: 'share', as: 'working' },
         { check: 'search-all' },
@@ -787,8 +781,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'seen' },
-        { ask: 'who' },
         { check: 'open-share' },
         { mark: 'share', as: 'working' },
         { check: 'search-all' },
@@ -885,8 +877,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'seen' },
-        { ask: 'changed' },
         { check: 'search-all' },
         { mark: 'search', as: 'broken' },
         { check: 'snapshots' },

@@ -28,6 +28,7 @@ Planning.
 **Because:** in one study, beginners tracing electrical faults did better when they saw a solved example before a problem, but not when it came after ([van Gog, Kester and Paas, 2011](https://search.worldcat.org/oclc/5902249537)). In another, staff at a financial services company did best when help faded gradually, most of all on delayed tests ([Kissane and others, 2008](https://ro.uow.edu.au/era/622)). Both are single studies in other fields, so the owner's experience should outrank them.
 **Instead of:** starting with a challenge.
 **To undo:** Fixed. Ask the owner.
+**Since then:** the owner asked for the first round not to point at anything (D68). The order and the causes are the same.
 
 ## D3. Clicking and typing share one path
 Planning. Default.
@@ -145,6 +146,7 @@ Session 3. Your call in the brief.
 **Because:** one button that always does the next thing can be pressed without reading. Finding the control among the others is the practice.
 **Instead of:** pop-ups pointing at the screen, or a Next button.
 **To undo:** easy.
+**Since then:** only after “Show me the rest”. See D68.
 
 ## D20. A ticket that changes under an unfinished run
 Session 3.
@@ -538,3 +540,68 @@ Session 13. The playtester worked two shifts to the end without hints and could 
 - With the keyboard, another call is 10 to 12 presses of Tab away from the console, and `Your other calls` is a region a screen reader can jump to.
 - Two calls that both finish in time say nothing about which was better. There may be nothing to say.
 **Open for the owner:** the weights in `pull` are our opinion of whose problem comes first at a training centre. Someone who works there may see it differently.
+
+## D65. A network to work on directly
+Asked for by the owner, outside the session plan: “more hands-on, more like actual networky type stuff”, with devices to click on and what you'd pull up on a computer.
+**Decided:**
+- A screen of its own, beside the tickets. A plan of eight devices, and each opens into its front or back, its tables and its settings. The computers have a command line.
+- One simulated network behind everything. A ticket only answers the checks its author thought of. Here the learner can do anything, so lights, tables, commands and the browser are all worked out from the same cables, ports, addresses, routes and rules.
+- “Look around” has nothing wrong. Seven calls have one fault each, and nothing on the screen points at it. Three hints, and the third gives it away. The list of what to try is the same for every call.
+- Changes aren't held back until the cause is named, and there's no write-up. That's different from Fixed 3, which is about tickets. A call still ends only when what failed works again, and for everyone.
+- The switch, router and firewall have pages with plain tables, and not one maker's command line. The words are the ones all makers use: next hop, trunk, prefix length, deny.
+- Tables use the real terms, with a sentence above that says what the table is for. Plain words come first in tickets. Here the point is to recognise the thing at work.
+- Its results are an optional part of the saved record, so the version stays at 2, as in D63. Done alone stays done alone.
+**Because:** the owner played the first Guided round and learned nothing from pressing what was highlighted.
+**Instead of:** more tickets, or a picture on top of the ones there are. Neither would let them do something nobody planned for.
+**Left out:** a half-finished call is lost when the tab is closed. Wi-Fi, IPv6, and a second switch.
+**To undo:** easy. `src/network/`, `src/ui/network/` and one link each in the header and on Today.
+
+## D66. The caller's answers come first
+Asked for by the owner: “I don't care about figuring out the best question to ask a user. I need to learn the technical skills.” This changes Fixed 2, by their word.
+**Decided:**
+- The first stage is called The call. It shows the caller's words and everything they know, and there's nothing to pick. What matters is in the notes before the first check.
+- Answers with nothing in them are left out.
+- No cause can be proven with what the caller says alone. The walkthrough check fails if one can.
+- A round that was left unfinished gets the caller's notes too. Its questions keep their place in its log, so nothing else in it moves.
+- In a shift, the list of calls says who can't work from the start. Choosing the order is still the learner's.
+**Because:** most of the twelve tickets opened with two or three questions, and the app said which. That was the part that felt like clicking.
+**Changed in tests:** the ones that pressed a question press a check. Three that counted notes now count from what the caller said.
+**To undo:** some work. The questions are still in each ticket, without the reasons for asking them.
+
+## D67. What the reviews of the network changed
+A fact-check of everything it prints and explains, and a blind playtest of all seven calls. The playtester finished every one without a hint, and said the wrong turns were the best part.
+**Changed:**
+- A computer that can't send anything is marked itself: “Couldn't send”. The plan used to put “No answer” on a healthy device further along.
+- A server that answers one thing and not another says so, such as “Ping, not 443”.
+- A call ends on any computer that couldn't open the site, not only on the one the caller named.
+- A right change that needs one more step says what's still old, so nobody undoes it.
+- Two callers did the learner's first checks for them, and one named the cause. They now say only what somebody in the room would.
+- What a “Change” button opens comes into sight and takes focus. What's said about a change stays in sight. Focus is never lost when a button goes away.
+- The plan is a third shorter, so a device and the plan fit on one screen. On a phone, a wide table becomes a list, with nothing off the side.
+- `ping`, `tracert` and `nslookup` don't guess about an option they don't know. They say so. The ones in tickets had the same fault.
+- `nslookup` waits four times after it names a silent server, in tickets too. All three real print-outs we found do.
+**Left as it is:** a wrong fix that happens to work still ends a call, and is named under “Still worth tidying up”. The routers show plain tables, for the reason in D65.
+**To undo:** easy, each by itself.
+
+## D68. The first round doesn't point either
+Asked for by the owner. They played the Guided round, where it was “just clicking the answer that's highlighted”, and it “tells me what to click next”. Asked whether the first round should stop: “Remove highlights.” This changes D2, by their word.
+**Decided:**
+- No “Next:” line, no highlighted control and no cable pointing the way, in any round. The learner picks the step, the check, the mark, the cause and the fix.
+- What's left of guiding is the explaining. In the Guided round, what a result means is right under it. In the other two you ask.
+- Hints are on every screen of the first round too. “Show me the rest” is the one way to be led, and it says so before you choose it.
+- The learner can name the cause as soon as their notes prove it, however they got there. The first round used to insist on its own path.
+- The review at the end says how many checks it took, as in the other rounds.
+- An explanation may teach how to think about a result. It may not say which step is broken: that's the learner's to mark. Two did.
+- Check opens with no step chosen, and asks where to start. On your own is as it was: the console is the workspace there.
+- A mark without evidence, a guess and thin proof are still questioned, in every round. The reply no longer names the check to run. It was a level 3 hint that nobody asked for.
+- “Go on to” the following step is gone. The chain is right there.
+- On screen the round is called “Round 1, explained”, since nothing guides any more. The docs and the saved id keep Guided.
+- A ticket is “Under way” until its first round on your own. It said “Done with help” after a first round without a single hint.
+**Because:** pressing what's highlighted takes no thought. The studies in D2 were about people reading a solved example, not clicking through one, and both came with the note that the owner's experience outranks them.
+**Instead of:** a fourth round, or a setting to turn the highlighting off.
+**Found by the playtest:** the last five above, and a message that was wrong: “The answer is in another step”, on the step that was broken. The playtester finished three first rounds without needing a hint.
+**Left as it is:** two findings that go together still make a note by themselves, and a few results say where a fault can't be. Both are the explaining that this round is for.
+**Kept:** the marked line in a check's output. It shows which part the explanation is about, once the check has been chosen and run.
+**Saved runs:** nothing changes in what's saved. A first round that was half done carries on, without the pointing.
+**Changed in tests:** the ones that followed the guide now click the steps and open the fixes themselves. A new one checks that nothing is highlighted until it's asked for.
+**To undo:** easy. `next` in `src/ui/ticket/Ticket.tsx`.

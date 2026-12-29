@@ -4,7 +4,7 @@ import { usePlaying } from './context';
 import { guide } from './guide';
 import styles from './ticket.module.css';
 
-/** The Guided round's next move and the reason for it, with a way there when it's somewhere else. */
+/** After “Show me”: the next move and the reason for it, with a way there when it's somewhere else. */
 export function GuideLine() {
   const { ticket, run, next, send } = usePlaying();
   const line = next && guide(ticket, run, next);

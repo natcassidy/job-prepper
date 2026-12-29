@@ -30,8 +30,8 @@ describe('proof that isn’t complete', () => {
   });
 
   it('takes who’s affected as the other half', () => {
-    const asked = doing(start(ticket, cause, 'hints'), { do: 'ask', question: 'who' });
-    const found = doing(asked, check('roots'), name(cause, 'roots-missing', 'only-elena'));
+    const fresh = start(ticket, cause, 'hints');
+    const found = doing(fresh, check('roots'), name(cause, 'roots-missing', 'only-elena'));
     expect(found.named).not.toBeNull();
   });
 

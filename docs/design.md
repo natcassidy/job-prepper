@@ -69,7 +69,7 @@ Wide (1000px and up):
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ The learning site won't open          Ask  [Check]  Fix  Write up │
+│ The learning site won't open     The call  [Check]  Fix  Write up │
 ├──────────────────────────────────────────────────────────────────┤
 │ For Dana to open the site, each of these has to work              │
 │  ●━━━━━━━━━━━━◉ ─ ─ ─ ─ ─ ○ ─ ─ ─ ─ ─ ○ ─ ─ ─ ─ ─ ○              │
@@ -124,6 +124,10 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The shift's timeline.** One row for each call. A dashed line is waiting, a filled bar is time spent on it, and an outlined green one is when people could work again. The two bars differ in shape as well as colour. An upright line is when somebody needed it, if that fell within the shift. Each row says the same in a sentence, so the drawing is an extra.
 
+**The plan.** Network screen. A flat line drawing of each device, in the room it's in, and each is a button. Under its name it says what the learner's tests showed: “Answered”, “Passed it on”, “No answer”, “Not tested”. A computer that can't send at all says “Couldn't send”, and a server that answers in part says to what. The live cable runs from the computer they tested from. On a phone the same devices stand in a column, and wide tables become lists. The plan never shows a fault nobody has tested for.
+
+**A device.** Tabs, because it's one thing with several sides. The first is always the box itself. A light says “Light on” as well as changing colour. Tables use the terms that real equipment uses, and one sentence above says what the table is for. Buttons to change something sit in the row they change.
+
 **Write-up.** Three fields with real questions as labels. After saving, theirs and the model sit side by side, or stacked when narrow.
 
 ## Behaviour
@@ -151,10 +155,10 @@ WCAG 2.2 AA, checked by automated tests and by hand with a keyboard and a screen
 | First visit | One sentence on how it works, then Start. No tour |
 | Nothing due | Say so, and offer the next new ticket or a review early |
 | Closing a ticket | The cable goes live, the caller confirms, then straight to the write-up |
-| Giving up | "Show me" walks through the rest as a guided run. Counts as done with help |
+| Giving up | "Show me the rest" highlights each move from there on, and says why. Counts as done with help |
 | Unknown command | The real PowerShell error, then one line from us on what works here |
 | Saved data can't be read | Say so, keep the original, offer to export it. Never start fresh silently |
 
 ## Yours to design
 
-How the next move is highlighted in the Guided round, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.
+How “Show me the rest” highlights a move, the end-of-run review, the Today and Notebook layouts, icons, and any transition not listed above. Keep the cable the only loud thing on screen.

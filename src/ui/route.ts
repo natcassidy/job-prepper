@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import { isCall } from '../network/calls';
 import { cardOf } from '../tickets';
 
 export type Route =
   | { page: 'today' }
   | { page: 'notebook' }
   | { page: 'shift'; id?: string } // with an id, one of its calls
+  | { page: 'network'; id?: string } // the same
   | { page: 'ticket' | 'lab'; id: string }
   | { page: 'unknown' };
 
@@ -16,9 +18,12 @@ export function parseRoute(hash: string): Route {
     case 'today':
       return { page: 'today' };
     case 'notebook':
+    case 'network':
     case 'shift':
       return { page: path };
     default: {
+      const [, call = ''] = /^network\/([a-z\d-]+)$/.exec(path) ?? [];
+      if (isCall(call)) return { page: 'network', id: call };
       const [, page, id = ''] = /^(ticket|lab|shift)\/([a-z-]+)$/.exec(path) ?? [];
       const card = cardOf(id);
       if (card && (page === 'ticket' || page === 'shift')) return { page, id };

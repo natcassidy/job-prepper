@@ -38,6 +38,7 @@ src/
     things/        Browsers, documents, settings, classroom equipment
   tickets/     One file per ticket, fetched when it's needed. Spoilers.
     shared/        Cards for Today, and what more than one ticket uses
+  network/     The network that can be opened up, and what's wrong in each call. Spoilers.
   terms/       Plain-language definitions, one file per subject
   progress/    Saving, scheduling, status, and which calls a shift gets
   ui/          Screens and parts
@@ -74,9 +75,21 @@ Two ideas carry the design:
 A shift is three ordinary runs and one clock. `engine/shift.ts` passes each event to the run it's for, works out how many story minutes it took, and adds them to the time the other two have waited. Nothing in a run knows about the others. It only has `elsewhere`, the minutes that went on other calls, which the class clock takes off.
 
 - `progress/draw.ts` picks the calls. It's a pure function of the finished runs and the moment the shift begins.
-- Every ticket has a `shift`: what it's about, so that two calls don't collide, the words of a caller who tries again, their words when time has run out (`late`, for tickets with a deadline and no class clock), and the question that shows how many are stuck. Every cause has `stuck`: who couldn't work, how many, and how soon it mattered.
+- Every ticket has a `shift`: what it's about, so that two calls don't collide, the words of a caller who tries again, their words when time has run out (`late`, for tickets with a deadline and no class clock), and the answer that says how many are stuck. Every cause has `stuck`: who couldn't work, how many, and how soon it mattered.
 - `judge` weighs those for the look back. It compares two calls only when the difference is clear.
 - The Ticket screen doesn't know where its run is kept. `ui/ticket/place.ts` has the two places: by itself, or in the shift.
+
+## The network
+
+`src/network/` is separate from the ticket engine. A ticket's world only has to answer the checks its author thought of. This one has to answer anything, so it works like a network does.
+
+- `net.ts` is the whole network as plain data: cables with two ends, ports, VLANs, addresses, routes, rules, leases, records. `healthy()` is the one with nothing wrong.
+- `flow.ts` follows traffic through it: who can hear whom, which gateway, which route, which rule, and the way back. Lights, tables and commands all come from here, so they can't disagree.
+- `windows.ts` prints what each command would. The words and the columns are checked: see `docs/tickets/network.md`.
+- `play.ts` is one call being worked on: what was typed, tested and changed. `act` takes an action and gives back the next state.
+- `faults.ts` has the seven faults. Each is a change to the healthy network and nothing else. `calls.ts` has only their titles, for the list.
+
+A finished call is saved under `network`. One that's half done lives as long as the tab does.
 
 ## The contract
 
@@ -88,11 +101,13 @@ They were tested before any app code existed: a server ticket and a classroom ti
 
 ## Engine rules
 
-A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of actions with their output, known facts, step marks, the named cause, fixes applied, help used and the write-up. It must survive a round trip through JSON, because it's saved after every action.
+A `Run` holds the ticket, cause, round, stage, world, a log of actions with their output, known facts, step marks, the named cause, fixes applied, help used and the write-up. It must survive a round trip through JSON, because it's saved after every action.
+
+A run starts with everything the caller knows in its notes.
 
 | Event | Rule |
 |---|---|
-| `ask` | Adds the answer's facts. Each question once |
+| `ask` | Nothing any more. A run saved before D66 can have some in its log, and they keep their place |
 | `act` | The only way to read or change the world. Then learn facts, including ones worked out from others |
 | `mark` | Needs a known fact that shows that step in that state. In the On your own round it's allowed without one, and recorded |
 | `name` | Takes one to three notes as proof. Right cause plus one complete `provenBy` set unlocks fixes. Right cause with less asks for what goes with the notes they picked. Wrong cause returns its `notThese` reason, and the learner's own notes that back it up |
@@ -100,7 +115,7 @@ A `Run` holds the ticket, cause, round, stage, world, questions asked, a log of 
 | `fix`, again | A fix marked `again`, such as a restart, can be done more than once |
 | `undo` | Restores the world from before that fix, then makes any later fixes again. Typing the opposite of a fix does the same. For a fix that's `forGood`, the reply says that work has no way back |
 | `hint` | Next level for the next unfinished move in `path`, or for naming the cause once the notes prove it. Counts as help |
-| `show` | Turns the rest of the run into a guided one. Counts as help |
+| `show` | From here on, the screen points at each move. Nothing else turns that on, in any round (D68). Counts as help |
 | `move` | Puts the console on another computer |
 | `close` | Needs every `goal` to pass in checks the learner ran after the last fix, no change still in place that does harm, whatever the cause (`harm`) or this time (`undo` on a `notYet`), and no repair that's only half done |
 
@@ -150,7 +165,7 @@ This is what keeps 36 causes honest. For every ticket and every cause, it plays 
 2. Every question has an answer
 3. Every check on the path teaches something, and highlighted text really appears in the output
 4. Every mark on the path has evidence behind it
-5. The path proves the cause
+5. The path proves the cause, and what the caller says isn't enough to
 6. No check calls the broken step working, or blames a healthy one
 7. Every other cause on the list has a reason it doesn't fit
 8. Each solution works, and no part of it is enough alone

@@ -189,22 +189,18 @@ export const ticket: Ticket = {
     {
       id: 'message',
       text: 'What does the screen say, word for word?',
-      why: '“Won’t let me in” could be five different things. The PC usually says which, and people leave it out because it looks like noise.',
     },
     {
       id: 'elsewhere',
       text: 'Can you sign in on a different PC?',
-      why: 'It splits the problem in two: her account, or this PC.',
     },
     {
       id: 'who',
       text: 'Has anyone else tried this one?',
-      why: 'If other people can’t get in either, it isn’t about Dana.',
     },
     {
       id: 'before',
       text: 'Have you used this PC before?',
-      why: 'Windows treats someone it has met before differently from someone new.',
     },
   ],
 
@@ -299,7 +295,7 @@ export const ticket: Ticket = {
     {
       id: 'in-dead',
       note: `The PC’s cable goes into the socket marked ${DEAD}`,
-      means: 'Now find out where that socket leads.',
+      means: 'The socket is only one end. Where does the other one go?',
       highlight: DEAD,
       when: [{ topic: 'socket.read', on: 'room12', socket: DEAD }],
     },
@@ -436,7 +432,7 @@ export const ticket: Ticket = {
       id: 'exam-only',
       note: 'This PC lets only administrators and exam candidates sign in',
       means:
-        'No instructor is on that list, so every instructor is refused. Now find out where the list comes from, or it’ll be back.',
+        'No instructor is on that list, so every instructor is refused. Where does the list come from? If something puts it there, it’ll be back.',
       highlight: 'Exam candidates',
       when: [{ topic: 'rules.read', on: 'room12', everyone: false }],
       shows: { step: 'rules', state: 'broken' },
@@ -698,8 +694,6 @@ export const ticket: Ticket = {
         changes.proves = 'image';
       },
       path: [
-        { ask: 'message' },
-        { ask: 'elsewhere' },
         { mark: 'person', as: 'working' },
         { check: 'cable' },
         { mark: 'network', as: 'working' },
@@ -790,14 +784,7 @@ export const ticket: Ticket = {
         ];
         changes.proves = 'desks';
       },
-      path: [
-        { ask: 'message' },
-        { ask: 'who' },
-        { ask: 'before' },
-        { check: 'cable' },
-        { check: 'socket-list' },
-        { mark: 'network', as: 'broken' },
-      ],
+      path: [{ check: 'cable' }, { check: 'socket-list' }, { mark: 'network', as: 'broken' }],
       provenBy: [['dead-socket'], ['in-dead', 'sockets']],
       doubts: {
         'dead-socket':
@@ -880,9 +867,6 @@ export const ticket: Ticket = {
         changes.proves = 'exam';
       },
       path: [
-        { ask: 'message' },
-        { ask: 'elsewhere' },
-        { ask: 'who' },
         { check: 'trust-test' },
         { mark: 'trust', as: 'working' },
         { check: 'who-may' },

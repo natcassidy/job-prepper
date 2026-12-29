@@ -62,7 +62,7 @@ test('lists what else is waiting, and where every ticket stands', async ({ page 
     page.getByRole('region', { name: 'Also waiting' }).getByRole('listitem'),
   ).toHaveCount(2);
   await expect(list(page).getByText('Done alone')).toHaveCount(1);
-  await expect(list(page).getByText('Done with help')).toHaveCount(2);
+  await expect(list(page).getByText('Under way')).toHaveCount(2);
   await expect(page.getByRole('main')).not.toContainText(/certificate|DNS|source/i); // no hints
   await picture(page, 'today-waiting');
   await expectSound(page);

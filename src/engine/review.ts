@@ -113,7 +113,9 @@ function describe(
           ...said,
           aside: reply.result
             ? 'It did fail, but only because another step was broken.'
-            : 'Nothing in your notes showed that yet.',
+            : reply.against
+              ? 'Your notes said otherwise.'
+              : 'Nothing in your notes showed that yet.',
         };
       }
       const truth = event.step === causeOf(ticket, run.cause).breaks ? 'broken' : 'working';

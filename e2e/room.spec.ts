@@ -12,7 +12,7 @@ const looking = (page: Page, round: string) => async (name: string) => {
   await expectSound(page);
 };
 
-test('the classroom, Guided: following every suggestion', async ({ page }) => {
+test('the classroom, Guided: one step after another', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('./');
   await page.getByRole('link', { name: 'Nothing on the projector' }).click();
@@ -20,19 +20,17 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   const look = looking(page, 'guided');
   await expect(page.getByText('Class starts in 10 minutes.')).toBeVisible();
 
-  await press('Was it working for anyone earlier today?');
-  await press('What does the big screen say?');
-  await look('ask');
-  await press('Go to “Send a picture”');
+  await look('call');
+  await press(/^Send a picture/);
   await press(/^Look at the laptop’s display settings/);
   await expect(page.getByRole('region', { name: /^Result:/ })).toBeFocused();
   await expect(page.getByLabel('Class clock')).toContainText('Class starts in 9½ minutes.');
   await expect(page.getByText('That took half a minute.')).toBeVisible();
   await press('Working');
-  await press('Go to “Carry it”');
+  await press(/^Carry it/);
   await press(/^Check both ends of the cable/);
   await press('Working');
-  await press('Go to “Pass it on”');
+  await press(/^Pass it on/);
   await press(/^Look at the wall panel/);
   await look('found');
   await press('Broken');
@@ -40,6 +38,7 @@ test('the classroom, Guided: following every suggestion', async ({ page }) => {
   await page.getByLabel('The wall panel is on the wrong input').check();
   await page.getByLabel('The panel is on 2, and the laptop is in 1').check();
   await press('Name the cause');
+  await press(/^Press 1 on the wall panel/);
   await press(/^Do it: Press 1 on the wall panel/);
   await expect(page.getByText('The class can start, with 8 minutes to spare.')).toBeVisible();
   await look('fixed');
@@ -102,7 +101,6 @@ test('the classroom, On your own: with the keyboard only, by names and text', as
   const press = withKeyboard(page);
   const look = looking(page, 'solo');
 
-  await press('What happened just before you noticed?');
   await page.keyboard.press('/');
   await expect(page.getByRole('heading', { name: 'Laptop' })).toBeFocused();
   // The drawing says in words what it shows.

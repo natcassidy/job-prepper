@@ -22,6 +22,12 @@ describe('parseRoute', () => {
     expect(parseRoute('#shift/blank-projector')).toEqual({ page: 'shift', id: 'blank-projector' });
   });
 
+  it('opens the network, and each of its calls', () => {
+    expect(parseRoute('#network')).toEqual({ page: 'network' });
+    expect(parseRoute('#network/look-around')).toEqual({ page: 'network', id: 'look-around' });
+    expect(parseRoute('#network/call-1')).toEqual({ page: 'network', id: 'call-1' });
+  });
+
   it('opens a lab only where a ticket has one', () => {
     expect(parseRoute('#lab/site-wont-open')).toEqual({
       page: 'lab',
@@ -36,6 +42,7 @@ describe('parseRoute', () => {
     '#ticket/nope',
     '#lab/nope',
     '#shift/nope',
+    '#network/nope',
     '#today/extra',
     '#%E0%A4%A',
     '#constructor',

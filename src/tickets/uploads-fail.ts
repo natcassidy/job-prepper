@@ -190,22 +190,18 @@ export const ticket: Ticket = {
     {
       id: 'who',
       text: 'Is it every course, or only yours?',
-      why: 'The courses share a drive, and each has its own folder. So this one answer cuts the list in half.',
     },
     {
       id: 'message',
       text: 'What does the screen say, word for word?',
-      why: '“Not enough space”, “too big” and “not allowed” are three different faults, and people call all of them “it won’t upload”.',
     },
     {
       id: 'size',
       text: 'How big are the files?',
-      why: 'One enormous file is refused for its own size. A small one isn’t.',
     },
     {
       id: 'when',
       text: 'When did it last work?',
-      why: 'It gives you a time to compare with the change list, and with whatever has been growing.',
     },
   ],
 
@@ -825,9 +821,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'who' },
-        { ask: 'message' },
-        { ask: 'size' },
         { check: 'site-log' },
         { mark: 'upload', as: 'working' },
         { check: 'site-limit' },
@@ -901,8 +894,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
         { check: 'try-other' },
         { mark: 'drive', as: 'working' },
         { check: 'limits' },
@@ -980,8 +971,6 @@ export const ticket: Ticket = {
         ]);
       },
       path: [
-        { ask: 'who' },
-        { ask: 'when' },
         { check: 'free' },
         { check: 'sizes' },
         { check: 'backup-log' },

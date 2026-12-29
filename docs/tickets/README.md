@@ -17,7 +17,7 @@
 | 9 | My students can't hand in their work | Broke overnight | "No space" can mean three different things | 11 |
 | 10 | Our course folder is gone | Broke overnight | How old is the copy, and what's missing from it? | 11 |
 | 11 | Remote students hear themselves | Classroom | Whoever hears the echo isn't causing it | 12 |
-| 12 | Remote students can't hear me | Classroom | Split the chain in half with one question | 12 |
+| 12 | Remote students can't hear me | Classroom | Split the chain in half with one thing the caller knows | 12 |
 
 ## What each brief gives you
 
@@ -31,9 +31,9 @@ A ticket is done when all of these are true. `/new-ticket` goes through them in 
 
 **The puzzle**
 
-1. **One idea.** You can say what it teaches in a sentence, and the playtester says it back after the Guided round without being asked.
+1. **One idea.** You can say what it teaches in a sentence, and the playtester says it back after the Guided round without being asked. An explanation (`means`) may teach how to think about a result, but never says which step is broken or which button to press.
 2. **Same opening, different causes.** The caller's first words fit any of the three.
-3. **An early split.** A good question or a cheap check separates the causes quickly. Usually it's who's affected.
+3. **An early split.** What the caller says, or a cheap check, separates the causes quickly. Usually it's who's affected. It's never enough to prove one.
 4. **One deciding check per cause.** After it, there's no doubt. One check can decide all three, if what it shows is different each time.
 5. **A tempting wrong answer,** with a reason sensible people fall for it. The same goes for one of the fixes.
 6. **Every wrong answer is ruled out by something on screen,** not by our say-so.

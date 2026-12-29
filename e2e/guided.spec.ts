@@ -55,18 +55,14 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
     expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'step');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The learning site won’t open');
-  await pause('ask');
-  await press('Is it only you, or other people too?');
-  await press('When did it last work?');
-  await press('What does the screen say?');
-  await pause('ask-answered');
+  await pause('call');
 
-  await press('Go to “Get online”');
+  await press(/^Get online/);
   await stage('Check');
   await press('Open a different site');
   await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
   await press('Working');
-  await press('Go to “Find the address”');
+  await press(/^Find the address/);
   await press('Look up the name');
   await pause('check');
   await press('Working');
@@ -74,8 +70,8 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await press('Open the server list');
   await press('Ask the DNS server directly');
   await press('Broken');
-  await press('Go to “Get through”');
-  await press('Try the new address');
+  await press(/^Get through/);
+  await press('Try 10.20.4.32');
   await press('Working');
   await pause('chain');
 
@@ -95,12 +91,14 @@ async function play(page: Page, hands: Hands, pause: (name: string) => Promise<v
   await expect(page.getByRole('heading', { name: 'Put it right' })).toBeVisible();
   await pause('fix');
 
+  await press(/^Point the DNS record at the new server/);
   await press('Do it: Point the DNS record at the new server');
   await press('Close the ticket');
   await expect(page.getByText('Not yet.')).toBeVisible();
   await press('Open the site where it failed');
   await expect(page.getByText('so it still has the old answer saved')).toBeVisible();
   await pause('surprise');
+  await press(/^Clear this PC’s saved DNS answers/);
   await press('Do it: Clear this PC’s saved DNS answers');
   await press('Open the site where it failed');
   await press('Open the site on a second computer');
@@ -163,10 +161,12 @@ test('reloading at any stage comes back to the same place', async ({ page }) => 
 
 test('leaving and coming back carries on, and the address gives nothing away', async ({ page }) => {
   await page.goto('./#ticket/site-wont-open');
-  await page.getByRole('button', { name: 'When did it last work?' }).click();
+  await expect(page.getByText('Friday afternoon.')).toBeVisible();
+  await page.getByRole('button', { name: /^Get online/ }).click();
+  await page.getByRole('button', { name: 'Open a different site' }).click();
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'Carry on' }).click();
-  await expect(page.getByText('Friday afternoon.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeVisible();
   await expect(page).toHaveURL(/#ticket\/site-wont-open$/);
   await expect(page).toHaveTitle('The learning site won’t open · Job Prepper');
 });
@@ -198,7 +198,7 @@ test('a note opens the output it came from', async ({ page, viewport }) => {
   await page.getByRole('button', { name: /^Get online/ }).click();
   await page.getByRole('button', { name: 'Open a different site' }).click();
   await page.getByRole('button', { name: /^Get through/ }).click();
-  if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (1)').click();
+  if ((viewport?.width ?? 0) < 700) await page.getByText('Dana’s words and your notes (4)').click();
   await page.getByRole('button', { name: 'Other sites open normally' }).click();
   await expect(page.getByRole('region', { name: 'Result: Open a different site' })).toBeFocused();
 });

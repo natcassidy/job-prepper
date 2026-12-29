@@ -140,22 +140,18 @@ export const ticket: Ticket = {
     {
       id: 'earlier',
       text: 'Was it working for anyone earlier today?',
-      why: 'If it worked an hour ago, most of the room is fine. Then you only need to know what’s different now.',
     },
     {
       id: 'before',
       text: 'What happened just before you noticed?',
-      why: 'People often leave out the small thing they did. It’s a lead, so check it before you believe it.',
     },
     {
       id: 'says',
       text: 'What does the big screen say?',
-      why: 'The exact words tell you which part is working well enough to complain.',
     },
     {
       id: 'tried',
       text: 'Have you tried anything yet?',
-      why: 'It saves you doing it twice, and tells you what might have been changed.',
     },
   ],
 
@@ -331,8 +327,7 @@ export const ticket: Ticket = {
     {
       id: 'wrong-input',
       note: 'The panel is on 2, and the laptop is in 1',
-      means:
-        'The laptop’s picture gets as far as the wall and stops there. This is the broken step.',
+      means: 'The laptop’s picture gets as far as the wall and stops there.',
       from: ['panel-on-2', 'plug-in-1'],
       shows: { step: 'pass', state: 'broken' },
     },
@@ -435,8 +430,6 @@ export const ticket: Ticket = {
         need(world.room, 'room').panel.input = '2';
       },
       path: [
-        { ask: 'earlier' },
-        { ask: 'says' },
         { check: 'displays' },
         { mark: 'send', as: 'working' },
         { check: 'cable-ends' },
@@ -507,8 +500,6 @@ export const ticket: Ticket = {
         need(world.room, 'room').laptop.mode = 'PC screen only';
       },
       path: [
-        { ask: 'earlier' },
-        { ask: 'before' },
         { check: 'displays' },
         { mark: 'carry', as: 'working' },
         { mark: 'send', as: 'broken' },
@@ -575,13 +566,7 @@ export const ticket: Ticket = {
       change: (world) => {
         need(world.room, 'room').cable.good = false;
       },
-      path: [
-        { ask: 'earlier' },
-        { ask: 'before' },
-        { check: 'displays' },
-        { check: 'spare' },
-        { mark: 'carry', as: 'broken' },
-      ],
+      path: [{ check: 'displays' }, { check: 'spare' }, { mark: 'carry', as: 'broken' }],
       provenBy: [['spare-works']],
       doubts: {
         'spare-works': 'Would another cable work, with everything else left as it is?',

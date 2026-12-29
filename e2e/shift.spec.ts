@@ -49,12 +49,11 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   for (const { title } of cards) {
     await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   }
-  await expect(card(page, 'Priya')).toContainText('You haven’t talked to Priya yet.');
+  await expect(card(page, 'Priya')).toContainText('You haven’t started on this one.');
   await look(page, 'queue');
 
   // Elena first. That leaves a class and the whole centre waiting.
-  await page.getByRole('link', { name: 'Talk to Elena' }).click();
-  await press('Is it only you, or other people working from home too?');
+  await page.getByRole('link', { name: 'Take Elena’s call' }).click();
   await press('Start checking');
   await press(/^Find the VPN server/);
   await press('Look up the VPN server’s name');
@@ -80,8 +79,7 @@ test('a whole shift: three calls, in an order of your own', async ({ page }) => 
   await expect(card(page, 'Priya')).toContainText('The class can start.');
 
   // Dana's is for everyone.
-  await page.getByRole('link', { name: 'Talk to Dana' }).click();
-  await press('Is it only you, or other people too?');
+  await page.getByRole('link', { name: 'Take Dana’s call' }).click();
   await press('Start checking');
   await press(/^Find the address/);
   await press('Look up the name');
@@ -184,15 +182,15 @@ test('a shift can be left and picked up again, from Today', async ({ page }) => 
   await page.goto('./#shift');
   const press = withMouse(page);
   await press('Start the shift');
-  await page.getByRole('link', { name: 'Talk to Priya' }).click();
-  await press('What does the big screen say?');
+  await page.getByRole('link', { name: 'Take Priya’s call' }).click();
+  await press('Hint');
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(title(page)).toHaveText('Your shift isn’t over');
   await expect(page.getByText('All three calls are still open.')).toBeVisible();
   await look(page, 'today-unfinished');
   await page.reload();
   await page.getByRole('link', { name: 'Carry on' }).click();
-  await expect(card(page, 'Priya')).toContainText('You’ve talked, and haven’t started.');
+  await expect(card(page, 'Priya')).toContainText('You haven’t checked anything yet.');
 
   // The ticket by itself is somewhere else, with a round of its own.
   await page.goto('./#ticket/blank-projector');
@@ -216,13 +214,11 @@ test('a shift with the keyboard only', async ({ page }) => {
   };
   await press('Start the shift');
   await expect(title(page)).toBeFocused();
-  await follow('Talk to Priya');
+  await follow('Take Priya’s call');
   await expect(title(page)).toBeFocused();
-  await press('What does the big screen say?');
   await title(page).focus();
   await follow('Dana');
   await expect(title(page)).toBeFocused();
-  await press('Is it only you, or other people too?');
   await title(page).focus();
   await follow('All three calls');
   await expect(title(page)).toHaveText('Your three calls');

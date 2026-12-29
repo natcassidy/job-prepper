@@ -12,6 +12,7 @@ import {
   finishCall,
   finishShift,
   keep,
+  keepCall,
   keepShift,
   read,
   rewrite,
@@ -36,9 +37,9 @@ const run = start(ticket, 'old-record', 'guided');
 describe('saving', () => {
   it('gives an unfinished run back exactly as it was', () => {
     const storage = memory();
-    const asked = play(ticket, run, { do: 'ask', question: 'who' });
-    createStore(() => storage).update(keep(asked));
-    expect(createStore(() => storage).get().saved.current[ticket.id]).toEqual(asked);
+    const hinted = play(ticket, run, { do: 'hint' });
+    createStore(() => storage).update(keep(hinted));
+    expect(createStore(() => storage).get().saved.current[ticket.id]).toEqual(hinted);
   });
 
   it('keeps a finished run as its result, without the log', () => {
@@ -111,17 +112,16 @@ describe('saves from earlier versions', () => {
     if (!run) throw new Error('it couldn’t be brought up to date');
     expect(fits(now, run)).toBe(true);
     expect(run).toMatchObject({ cause: old.cause, round: old.round, stage: old.stage });
-    expect(run.notes.map(({ fact }) => fact)).toEqual(old.notes.map(({ fact }) => fact));
+    const notes = run.notes.map(({ fact }) => fact);
+    expect(notes).toEqual(expect.arrayContaining(old.notes.map(({ fact }) => fact)));
     expect(run.fixes).toEqual(old.fixes);
 
     const cause = causeOf(now, run.cause);
     const path = cause.path.map(
       (move): Event =>
-        'ask' in move
-          ? { do: 'ask', question: move.ask }
-          : 'check' in move
-            ? { do: 'act', action: checkOf(now, move.check).action }
-            : { do: 'mark', step: move.mark, as: move.as },
+        'check' in move
+          ? { do: 'act', action: checkOf(now, move.check).action }
+          : { do: 'mark', step: move.mark, as: move.as },
     );
     const last = [
       ...path,
@@ -159,8 +159,27 @@ describe('moving to another browser', () => {
     '{"version":2,"current":{"a":{"ticket":"a"}}}',
     '{"version":2,"current":[]}',
     '{"version":2,"settings":null}',
+    '{"version":2,"network":{"call-1":true}}',
   ])('refuses a file no screen could show: %s', (text) => {
     expect(() => read(text)).toThrow();
+  });
+});
+
+describe('the network', () => {
+  it('keeps a finished call, and the first time it was done alone', () => {
+    const storage = memory({ 'job-prepper': session3 });
+    const store = createStore(() => storage);
+    const before = store.get().saved;
+    store.update(keepCall('call-1', '2026-03-09T09:00:00.000Z', true));
+    expect(createStore(() => storage).get().saved).toEqual({
+      ...before,
+      network: { 'call-1': { at: '2026-03-09T09:00:00.000Z', helped: true } },
+    });
+    store.update(keepCall('call-1', '2026-03-10T09:00:00.000Z', false));
+    store.update(keepCall('call-1', '2026-03-11T09:00:00.000Z', true));
+    expect(store.get().saved.network).toEqual({
+      'call-1': { at: '2026-03-10T09:00:00.000Z', helped: false },
+    });
   });
 });
 
@@ -177,10 +196,10 @@ describe('a mixed shift', () => {
     const storage = memory();
     const store = createStore(() => storage);
     store.update(keep(run));
-    const asked = work(ticket, shift, { do: 'ask', question: 'who' });
-    store.update(keepShift(asked));
+    const hinted = work(ticket, shift, { do: 'hint' });
+    store.update(keepShift(hinted));
     const { saved } = createStore(() => storage).get();
-    expect(saved.shift).toEqual(asked);
+    expect(saved.shift).toEqual(hinted);
     expect(saved.current).toEqual({ [ticket.id]: run });
   });
 

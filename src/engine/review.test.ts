@@ -43,9 +43,9 @@ describe('looking back', () => {
     typed('nonsense'),
     typed('Get-Service nothing-like-it', 'dns01'),
     typed('help'),
+    { do: 'name', cause: 'old-record', proof: ['one-room'] },
     look('ask-server'),
     look('dns-servers'),
-    { do: 'name', cause: 'site-down', proof: ['server-right'] },
     { do: 'name', cause: 'outside-dns', proof: ['asks-outside', 'server-right'] },
   );
   const { lines, checks, wrong } = review(ticket, solo);
@@ -63,7 +63,7 @@ describe('looking back', () => {
       'You’d already seen this one.',
       'This console doesn’t have that command.',
       'Nothing in this went into your notes.',
-      `That was a guess: your notes didn’t say yet. ${ticket.causes[2]?.notThese['site-down']?.says}`,
+      `That was a guess: your notes didn’t say yet. ${ticket.causes[2]?.notThese['old-record']?.says}`,
     ]);
     expect(checks).toBe(4);
     expect(wrong).toBe(1);
@@ -113,8 +113,7 @@ function* moments(cause: Cause): Generator<Run> {
   let run = start(ticket, cause.id, cause.round);
   yield run;
   for (const move of cause.path) {
-    if ('ask' in move) run = doing(run, { do: 'ask', question: move.ask });
-    else if ('check' in move) run = doing(run, look(move.check));
+    if ('check' in move) run = doing(run, look(move.check));
     else run = doing(run, { do: 'mark', step: move.mark, as: move.as });
     yield run;
   }
