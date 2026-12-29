@@ -20,7 +20,7 @@ Loaded at the start of every session. Current state only, under 80 lines. **No a
 | 11 | Broke overnight | Done, 2026-12-26, [PR 11](https://github.com/natcassidy/job-prepper/pull/11) | Play three more tickets |
 | 12 | Sound | Done, 2026-12-26, [PR 12](https://github.com/natcassidy/job-prepper/pull/12) | Play two more tickets, making twelve |
 | 13 | The mixed shift | Done, 2026-12-26, [PR 13](https://github.com/natcassidy/job-prepper/pull/13) | **Work three tickets at once** |
-| – | Hands on, asked for by the owner | Built, 2026-12-29, on `claude/blissful-thompson-dwnf19`, not merged | **Open the devices on a network and find seven faults** |
+| – | Hands on, asked for by the owner | Built and playtested, 2026-12-29, on `claude/blissful-thompson-dwnf19`, not merged | **Open the devices on a network and find seven faults** |
 
 Status is Not started, In progress or Done, with the date and pull request.
 

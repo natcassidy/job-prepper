@@ -50,7 +50,7 @@ function List() {
         <h2 id="calls">Something’s wrong</h2>
         <p className={parts.quiet}>
           Same network, one fault each. Nobody tells you where to look. Find it, put it right, and
-          open the site again from the caller’s computer.
+          open the site again on a computer where it didn’t.
         </p>
         <ol>
           {calls.map((call) => (
@@ -88,7 +88,12 @@ function Playing({ call }: { call: string }) {
       store.update(keepCall(call, new Date().toISOString(), next.hints > 0));
       // After the screen has changed, so there's something to move to.
       setTimeout(() => document.getElementById('closed')?.focus());
+      return;
     }
+    // A button can go away by being used, such as the one that takes a cable out.
+    setTimeout(() => {
+      if (document.activeElement === document.body) document.getElementById('says')?.focus();
+    });
   }
 
   /** Opens a device, on one of its pages if that's asked for. */
@@ -98,7 +103,7 @@ function Playing({ call }: { call: string }) {
     setTimeout(() => {
       const heading = document.getElementById('device');
       heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: 'nearest' });
+      heading?.closest('section')?.scrollIntoView({ block: 'nearest' });
     });
   }
 
@@ -107,6 +112,7 @@ function Playing({ call }: { call: string }) {
   const again = () => {
     put(begin(call));
     setDevice(null);
+    setTimeout(() => document.querySelector('h1')?.focus());
   };
   return (
     <Page

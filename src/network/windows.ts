@@ -24,10 +24,20 @@ import type { DeviceId, HostId, Net, Service } from './net';
 /** Something was asked of a device, and whether it answered. The plan of the network shows these. */
 export interface Test {
   from: DeviceId;
-  to: DeviceId;
+  to: DeviceId; // itself, when it had no way to send anything
+  asks: Service;
   ok: boolean;
   path: DeviceId[]; // how far it's known to have got
 }
+
+/** It never left. That says something about this device, and nothing about the far one. */
+export const unsent = (from: DeviceId, asks: Service): Test => ({
+  from,
+  to: from,
+  asks,
+  ok: false,
+  path: [from],
+});
 
 export interface Printed {
   text: string;
@@ -113,7 +123,18 @@ const commands: Command[] = [
             : '    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),',
           ...(ok ? ['Approximate round trip times in milli-seconds:', times(reply)] : []),
         ].join('\n'),
-        tests: [...tests, ...(to && to !== on ? [{ from: on as DeviceId, to, ok, path }] : [])],
+        ...(received &&
+          !ok && {
+            note: 'Windows counts any reply as received, even one that says it can’t be reached. Go by the replies, not the total.',
+          }),
+        tests: [
+          ...tests,
+          ...(reply === failed
+            ? [unsent(on, 'Ping')]
+            : to && to !== on
+              ? [{ from: on, to, asks: 'Ping' as const, ok, path }]
+              : []),
+        ],
       };
     },
   },
@@ -268,7 +289,7 @@ const commands: Command[] = [
         return {
           text: '',
           note: 'This computer has no way to send that at all. ipconfig shows why.',
-          tests,
+          tests: [...tests, unsent(on, 'Ping')],
         };
       }
       const port = Number(get('Port') ?? common[get('CommonTCPPort')?.toUpperCase() ?? ''] ?? 0);
@@ -282,12 +303,13 @@ const commands: Command[] = [
       };
       const quiet = `WARNING: Ping to ${ip} failed with status: ${ping.status}\n`;
       const to = ownerOf(net, ip);
-      const saw = (ok: boolean, path: DeviceId[]) =>
-        to && to !== on ? [...tests, { from: on as DeviceId, to, ok, path }] : tests;
+      const saw = (asks: Service, ok: boolean, path: DeviceId[]): Test[] =>
+        to && to !== on ? [{ from: on, to, asks, ok, path }] : [];
+      const pings = saw('Ping', ping.ok, ping.path);
       if (!port) {
         return {
           text: `${ping.ok ? '' : quiet}${list([{ ComputerName: name, RemoteAddress: ip, ...way, ...pinged }])}`,
-          tests: saw(ping.ok, ping.path),
+          tests: [...tests, ...pings],
         };
       }
       const service: Service = port === 443 ? 'HTTPS' : port === 53 ? 'DNS' : `TCP ${port}`;
@@ -305,7 +327,10 @@ const commands: Command[] = [
             TcpTestSucceeded: asked.ok ? 'True' : 'False',
           },
         ])}`,
-        tests: saw(asked.ok, asked.ok ? asked.there.path : ping.path),
+        // It only pings when the port gave no answer.
+        tests: asked.ok
+          ? [...tests, ...saw(service, true, asked.there.path)]
+          : [...tests, ...pings, ...saw(service, false, [on])],
       };
     },
   },
@@ -412,11 +437,13 @@ function target(
 }
 
 /** Looking a name up is a test of the DNS server too. */
-function traces(net: Net, on: HostId, { asked }: Lookup, server: string): Test[] {
-  if (!asked) return [];
+function traces(net: Net, on: HostId, { asked, ip }: Lookup, server: string): Test[] {
+  if (!asked) return ip ? [] : [unsent(on, 'DNS')];
   remember(net, asked, 'DNS', server);
   const to = ownerOf(net, server);
-  return to && to !== on ? [{ from: on, to, ok: asked.ok, path: known(asked) }] : [];
+  if (asked.there.end.is === 'no route' && asked.there.hops.length === 0)
+    return [unsent(on, 'DNS')];
+  return to && to !== on ? [{ from: on, to, asks: 'DNS', ok: asked.ok, path: known(asked) }] : [];
 }
 
 /** How far a question is known to have got. Silence says nothing about where it stopped. */
@@ -523,7 +550,10 @@ function trace(
   const { there } = asked;
   const { end, hops, source, path } = there;
   if (end.is === 'offline' || (end.is === 'no route' && hops.length === 0)) {
-    return { text: [...head, row(1, 'General failure.'), '', 'Trace complete.'].join('\n'), tests };
+    return {
+      text: [...head, row(1, 'General failure.'), '', 'Trace complete.'].join('\n'),
+      tests: [...tests, unsent(on, 'Ping')],
+    };
   }
   if (hops.length === 0 && end.is === 'no neighbour') {
     const self = `${net.hosts[on].name} [${source}]  reports: Destination host unreachable.`;
@@ -545,7 +575,8 @@ function trace(
     if (heard.ok) rows.push(answered(n, hop.ip));
     else silent();
     if (hop.device !== on && !found.some((each) => each.to === hop.device)) {
-      found.push({ from: on, to: hop.device, ok: heard.ok, path: heard.ok ? reached : [on] });
+      const path = heard.ok ? reached : [on as DeviceId];
+      found.push({ from: on, to: hop.device, asks: 'Ping', ok: heard.ok, path });
     }
     if (rows.length === 30 || stars === STARS) break;
   }
@@ -561,7 +592,7 @@ function trace(
   while (!complete && stars < STARS) silent();
   const to = ownerOf(net, ip);
   if (to && !found.some((each) => each.to === to)) {
-    found.push({ from: on, to, ok: false, path: [on] });
+    found.push({ from: on, to, asks: 'Ping', ok: false, path: [on] });
   }
   return {
     text: [...head, ...rows, ...(complete ? ['', 'Trace complete.'] : ['^C'])].join('\n'),

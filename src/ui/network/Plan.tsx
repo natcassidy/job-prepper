@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { DeviceId } from '../../network/net';
+import { type DeviceId, desks } from '../../network/net';
 import { type Mark, marks, names, type Play } from '../../network/play';
 import { Icon, type IconName } from '../parts/Icon';
 import parts from '../parts/parts.module.css';
@@ -25,42 +25,45 @@ interface Layout {
 
 const wide: Layout = {
   devices: {
-    teach: [11.5, 19.5],
-    student: [11.5, 46.5],
-    dana: [11.5, 84],
-    sw01: [36, 50],
-    rt01: [53, 50],
-    fw01: [72.5, 50],
-    dns01: [90, 25],
-    lms01: [90, 78],
+    teach: [10.5, 23],
+    student: [10.5, 47.5],
+    dana: [10.5, 82],
+    sw01: [33, 50],
+    rt01: [54, 50],
+    fw01: [74, 50],
+    dns01: [90.5, 24],
+    lms01: [90.5, 78],
   },
   zones: [
-    { name: 'Room 12', at: [1, 2, 21, 60] },
-    { name: 'Staff room', at: [1, 65.5, 21, 32.5] },
-    { name: 'Cupboard', at: [27, 2, 35, 96] },
-    { name: 'Server room', at: [64, 2, 35, 96] },
+    { name: 'Room 12', at: [1, 2.5, 19, 58] },
+    { name: 'Staff room', at: [1, 63, 19, 34.5] },
+    { name: 'Cupboard', at: [23.5, 2.5, 40, 95] },
+    { name: 'Server room', at: [65.5, 2.5, 33.5, 95] },
   ],
 };
 
 /** On a phone, everything runs down the screen. */
 const tall: Layout = {
   devices: {
-    teach: [17, 12],
-    student: [50, 12],
-    dana: [83.5, 12],
-    sw01: [50, 34],
-    rt01: [50, 50],
+    teach: [17, 15],
+    student: [50, 15],
+    dana: [83.5, 15],
+    sw01: [50, 37],
+    rt01: [50, 53],
     fw01: [50, 71.5],
-    dns01: [25, 90],
-    lms01: [75, 90],
+    dns01: [25.5, 90],
+    lms01: [74.5, 90],
   },
   zones: [
-    { name: 'Room 12', at: [1, 1, 65, 20.5] },
-    { name: 'Staff room', at: [68, 1, 31, 20.5] },
-    { name: 'Cupboard', at: [1, 24, 98, 34.5] },
-    { name: 'Server room', at: [1, 61, 98, 38] },
+    { name: 'Room 12', at: [1, 1, 65, 26] },
+    { name: 'Staff room', at: [68, 1, 31, 26] },
+    { name: 'Cupboard', at: [1, 29, 98, 32] },
+    { name: 'Server room', at: [1, 63.5, 98, 35.5] },
   ],
 };
+
+/** Three stand side by side on a phone, so their words go below the drawing. */
+const isDesk = (device: DeviceId) => desks.some((each) => each === device);
 
 const cables: [DeviceId, DeviceId][] = [
   ['teach', 'sw01'],
@@ -74,8 +77,10 @@ const cables: [DeviceId, DeviceId][] = [
 
 const says: Record<Mark, { words: string; icon?: IconName }> = {
   here: { words: 'From here' },
+  stuck: { words: 'Couldn’t send', icon: 'broken' },
   answered: { words: 'Answered', icon: 'working' },
   silent: { words: 'No answer', icon: 'broken' },
+  partly: { words: 'Answered in part', icon: 'broken' },
   passed: { words: 'Passed it on' },
   unknown: { words: 'Not tested' },
 };
@@ -90,9 +95,9 @@ export function Plan(props: {
   open: (device: DeviceId) => void;
 }) {
   const { play, chosen, open } = props;
-  const narrow = useMedia('(max-width: 699px)');
+  const narrow = useMedia('(max-width: 999px)');
   const { devices, zones } = narrow ? tall : wide;
-  const { from, marks: found, live } = marks(play);
+  const { from, marks: found, partly, live } = marks(play);
   const isLive = (a: DeviceId, b: DeviceId) =>
     live.some(([one, two]) => (one === a && two === b) || (one === b && two === a));
   const line = ([x1, y1]: Place, [x2, y2]: Place) =>
@@ -128,24 +133,27 @@ export function Plan(props: {
         </svg>
         {(Object.keys(devices) as DeviceId[]).map((device) => {
           const mark = found[device] ?? 'unknown';
-          const { words, icon } = says[mark];
+          const { icon, words } = says[mark];
           const [x, y] = devices[device];
           return (
             <button
               key={device}
               type="button"
               className={styles.device}
+              data-tall={narrow && isDesk(device)}
               style={{ left: `${x}%`, top: `${y}%` }}
               data-mark={mark}
               aria-pressed={device === chosen}
               onClick={() => open(device)}
             >
-              <Art device={device} />
+              <span className={styles.art}>
+                <Art device={device} />
+              </span>
               <span className={styles.name}>{names[device]}</span>
               <span className={styles.kind}>{kinds[device]}</span>
               <span className={styles.mark}>
                 {icon && <Icon name={icon} />}
-                {words}
+                {partly[device] ?? words}
               </span>
             </button>
           );
@@ -170,7 +178,7 @@ function Art({ device }: { device: DeviceId }): ReactNode {
     case 'teach':
     case 'student':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <rect x="8" y="3" width="36" height="25" rx="2" />
           <path d="M26 28v7M17 36h18" />
           <rect x="49" y="8" width="10" height="28" rx="2" />
@@ -178,14 +186,14 @@ function Art({ device }: { device: DeviceId }): ReactNode {
       );
     case 'dana':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <rect x="13" y="3" width="38" height="25" rx="2" />
           <path d="M6 32h52l-4 5H10z" />
         </svg>
       );
     case 'sw01':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <rect x="2" y="10" width="60" height="20" rx="3" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <path key={i} d={`M${7 + i * 6.6} 23v-5h4v5z`} />
@@ -194,14 +202,14 @@ function Art({ device }: { device: DeviceId }): ReactNode {
       );
     case 'rt01':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <circle cx="32" cy="20" r="17" />
           <path d="M20 16h11m-4-4 4 4-4 4M44 25H33m4-4-4 4 4 4" />
         </svg>
       );
     case 'fw01':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <rect x="10" y="4" width="44" height="32" rx="2" />
           <path d="M10 15h44M10 25.500h44M25 4v11M40 4v11M18 15v10.500M32 15v10.500M46 15v10.500M25 25.500V36M40 25.500V36" />
         </svg>
@@ -209,7 +217,7 @@ function Art({ device }: { device: DeviceId }): ReactNode {
     case 'dns01':
     case 'lms01':
       return (
-        <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
           <rect x="12" y="3" width="40" height="15" rx="2" />
           <rect x="12" y="21" width="40" height="15" rx="2" />
           <path d="M18 10.500h12M18 28.500h12" />

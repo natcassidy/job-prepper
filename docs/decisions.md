@@ -565,3 +565,18 @@ Asked for by the owner: “I don't care about figuring out the best question to 
 **Because:** most of the twelve tickets opened with two or three questions, and the app said which. That was the part that felt like clicking.
 **Changed in tests:** the ones that pressed a question press a check. Three that counted notes now count from what the caller said.
 **To undo:** some work. The questions are still in each ticket, without the reasons for asking them.
+
+## D67. What the reviews of the network changed
+A fact-check of everything it prints and explains, and a blind playtest of all seven calls. The playtester finished every one without a hint, and said the wrong turns were the best part.
+**Changed:**
+- A computer that can't send anything is marked itself: “Couldn't send”. The plan used to put “No answer” on a healthy device further along.
+- A server that answers one thing and not another says so, such as “Ping, not 443”.
+- A call ends on any computer that couldn't open the site, not only on the one the caller named.
+- A right change that needs one more step says what's still old, so nobody undoes it.
+- Two callers did the learner's first checks for them, and one named the cause. They now say only what somebody in the room would.
+- What a “Change” button opens comes into sight and takes focus. What's said about a change stays in sight. Focus is never lost when a button goes away.
+- The plan is a third shorter, so a device and the plan fit on one screen. On a phone, a wide table becomes a list, with nothing off the side.
+- `ping`, `tracert` and `nslookup` don't guess about an option they don't know. They say so. The ones in tickets had the same fault.
+- `nslookup` waits four times after it names a silent server, in tickets too. All three real print-outs we found do.
+**Left as it is:** a wrong fix that happens to work still ends a call, and is named under “Still worth tidying up”. The routers show plain tables, for the reason in D65.
+**To undo:** easy, each by itself.

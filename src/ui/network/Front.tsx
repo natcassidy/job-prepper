@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { cableIn, lit } from '../../network/flow';
-import { type DeviceId, type End, isHost, socketsOf } from '../../network/net';
+import { type DeviceId, type End, healthy, isHost, socketsOf } from '../../network/net';
 import { names } from '../../network/play';
 import parts from '../parts/parts.module.css';
 import type { Opened } from './Device';
 import styles from './Network.module.css';
+
+/** Where the labels on a cable say it goes, which is right even when the cable has come out. */
+const labelled = healthy().cables;
+const farFrom = (id: string, device: DeviceId) =>
+  labelled[id]?.ends.find((each) => each && each.device !== device)?.device;
 
 /** The sockets of one device, with their lights and whatever is plugged in. */
 export function Front({ play, send, open, on }: Opened & { on: DeviceId }) {
@@ -12,6 +17,12 @@ export function Front({ play, send, open, on }: Opened & { on: DeviceId }) {
   const sockets = socketsOf(net, on);
   const [chosen, setChosen] = useState(sockets.length === 1 ? sockets[0] : undefined);
   const end = chosen ? { device: on, port: chosen } : undefined;
+  const loose = Object.entries(net.cables).filter(
+    ([id, { ends }]) =>
+      ends.includes(null) &&
+      labelled[id]?.ends.some((each) => each?.device === on) &&
+      !ends.some((each) => each?.device === on),
+  );
 
   return (
     <>
@@ -47,6 +58,11 @@ export function Front({ play, send, open, on }: Opened & { on: DeviceId }) {
           })}
         </div>
       </div>
+      {loose.length > 0 && (
+        <p>
+          Hanging loose beside it: {loose.map(([, { label }]) => `cable ${label}`).join(' and ')}.
+        </p>
+      )}
       {end && <Socket play={play} send={send} open={open} end={end} />}
       {!end && <p className={parts.quiet}>Choose a socket.</p>}
     </>
@@ -55,8 +71,8 @@ export function Front({ play, send, open, on }: Opened & { on: DeviceId }) {
 
 function Socket({ play, send, open, end }: Opened & { end: End }) {
   const { net } = play;
-  const [, cable] = cableIn(net, end) ?? [];
-  const far = cable?.ends.find((each) => each?.device !== end.device || each.port !== end.port);
+  const [id = '', cable] = cableIn(net, end) ?? [];
+  const far = farFrom(id, end.device);
   const loose = Object.entries(net.cables).filter(([, { ends }]) => ends.includes(null));
   const where = isHost(end.device) ? 'The network socket' : `Port ${end.port}`;
   return (
@@ -66,19 +82,12 @@ function Socket({ play, send, open, end }: Opened & { end: End }) {
         <>
           <p>
             Cable <b>{cable.label}</b> is plugged in, and the light is{' '}
-            {lit(net, end) ? 'on' : 'off'}.{' '}
-            {far
-              ? `The label at the other end is on ${names[far.device]}${isHost(far.device) ? '' : `, port ${far.port}`}.`
-              : 'Its other end isn’t plugged into anything.'}
+            {lit(net, end) ? 'on' : 'off'}.{far && ` The label says it runs to ${names[far]}.`}
           </p>
           <div className={parts.row}>
             {far && (
-              <button
-                type="button"
-                className={parts.button}
-                onClick={() => open(far.device, 'box')}
-              >
-                Follow the cable to {names[far.device]}
+              <button type="button" className={parts.button} onClick={() => open(far, 'box')}>
+                Follow the cable to {names[far]}
               </button>
             )}
             <button

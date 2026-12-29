@@ -22,9 +22,9 @@ export function RouteTable({ play, send, on }: On) {
 
   function add(event: FormEvent) {
     event.preventDefault();
-    const length = Number(form.length.replace('/', ''));
     const { to, via } = form;
-    send({ do: 'add route', on, to, length: length >= 0 && length <= 32 ? length : 24, via });
+    const length = Number.parseInt(/^\/?(\d+)$/.exec(form.length)?.[1] ?? '', 10);
+    send({ do: 'add route', on, to, length, via });
   }
 
   return (

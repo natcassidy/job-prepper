@@ -1,10 +1,9 @@
-import type { HostId, Net } from './net';
+import type { Net } from './net';
 
 /** SPOILERS. What's wrong in each call. The facts behind them are in docs/tickets/network.md. */
 export interface Fault {
   id: string;
   says: string; // the caller. It fits what they'd see, and never says where to look
-  at: HostId; // the computer they're on, where the site has to open again
   change: (net: Net) => void;
   hints: [string, string, string]; // where to look, then at what, then what's wrong with it
   was: string;
@@ -18,7 +17,6 @@ export const faults: Fault[] = [
   {
     id: 'call-1',
     says: 'The teaching PC in Room 12 says there’s no internet. The student PCs are fine. My class is at ten.',
-    at: 'teach',
     change: (net) => {
       if (net.cables.teach) net.cables.teach.ends[1] = null;
     },
@@ -39,7 +37,6 @@ export const faults: Fault[] = [
   {
     id: 'call-2',
     says: 'The learning site doesn’t open on the teaching PC. The student PC beside it is fine. Somebody was in its settings yesterday, to get a printer going.',
-    at: 'teach',
     change: (net) => {
       const { teach } = net.hosts;
       if (teach.lease) teach.typed = { ...teach.lease, gateway: '10.20.12.254' };
@@ -62,8 +59,7 @@ export const faults: Fault[] = [
   },
   {
     id: 'call-3',
-    says: 'Nobody in Room 12 can get to anything. I’m in the staff room and it all works for me. They were adding something to the switch last night, and the PCs stay on.',
-    at: 'teach',
+    says: 'Nobody in Room 12 can get to anything. I’m in the staff room and it all works for me. They were adding something to the switch last night. The PCs were left on.',
     change: (net) => {
       if (net.ports[8]) net.ports[8].trunk = [8];
     },
@@ -84,7 +80,6 @@ export const faults: Fault[] = [
   {
     id: 'call-4',
     says: 'First day back after the break, and the teaching PC in Room 12 won’t connect. The student PCs were on before I got here, and they’re fine.',
-    at: 'teach',
     change: (net) => {
       const scope = net.scopes.find(({ name }) => name === 'Room 12');
       if (scope) {
@@ -114,8 +109,7 @@ export const faults: Fault[] = [
   },
   {
     id: 'call-5',
-    says: 'Nothing opens on either PC in Room 12, and the staff room is fine. I did notice that they both have an address and a gateway, and that the gateway answers.',
-    at: 'teach',
+    says: 'Nothing opens on either PC in Room 12. The staff room is fine. Nobody has touched anything in here, I promise.',
     change: (net) => {
       const route = net.routers.fw01.routes.find(({ to }) => to === '10.20.12.0');
       if (route) route.to = '10.20.21.0';
@@ -136,8 +130,7 @@ export const faults: Fault[] = [
   },
   {
     id: 'call-6',
-    says: 'The teaching PC in Room 12 was working before they tidied up the wiring. Now it isn’t. The PC beside it is fine, and the light on ours is on.',
-    at: 'teach',
+    says: 'The teaching PC in Room 12 was working before they tidied up the wiring. Now it isn’t. The PC beside it is fine.',
     change: (net) => {
       const [one, spare] = [net.ports[3], net.ports[5]];
       if (one && spare) {
@@ -166,8 +159,7 @@ export const faults: Fault[] = [
   },
   {
     id: 'call-7',
-    says: 'Room 12 can’t open the learning site. It spins for ages and gives up. It opens for me in the staff room. There were exams in there last week, if that helps.',
-    at: 'teach',
+    says: 'Room 12 can’t open the learning site. It spins for ages and gives up. It opens for me in the staff room.',
     change: (net) => {
       net.rules.unshift({
         name: 'Exam week',

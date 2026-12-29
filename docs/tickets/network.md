@@ -10,7 +10,7 @@
 |---|---|---|
 | `RM12-TEACH`, 10.20.12.5 | Room 12, `sw01` port 3 | The PC most callers have trouble with |
 | `RM12-01`, 10.20.12.20 | Room 12, `sw01` port 4 | A neighbour to compare it with |
-| `LT-DANA`, 10.20.8.50 | Staff room, `sw01` port 6 | Another VLAN, and it always works |
+| `LT-DANA`, 10.20.8.51 | Staff room, `sw01` port 6 | Another VLAN, and it always works |
 | `sw01` | Cupboard | VLAN 8 is the staff room and VLAN 12 is Room 12. Port 8 is the trunk to `rt01`. Ports 1, 2, 5 and 7 are spare: off, and in VLAN 1 |
 | `rt01` | Cupboard | The gateway of both VLANs, 10.20.8.1 and 10.20.12.1. It passes DHCP on to `dns01` |
 | `fw01` | Server room | Joined to `rt01` by 10.20.255.0/30. Rules are read from the top, and what no rule fits is denied |
@@ -48,6 +48,8 @@ A call is over when the site opens again in the caller's browser.
 - What Chrome says with no network, no answer and a refusal. [Its strings](https://raw.githubusercontent.com/chromium/chromium/main/components/error_page_strings.grdp). When the DNS server is silent and there's no way out to a public one, it says “No internet” and `DNS_PROBE_FINISHED_NO_INTERNET`. [How it decides](https://raw.githubusercontent.com/chromium/chromium/main/chrome/browser/net/dns_probe_service_factory.cc)
 - A lease lasts a set time, and the address stays taken until then. [Microsoft](https://raw.githubusercontent.com/MicrosoftDocs/windowsserverdocs/main/WindowsServerDocs/networking/technologies/dhcp/dhcp-top.md)
 
+- A computer checks an address before it takes it, and turns down one that's in use. The server then lists it as `BAD_ADDRESS`. [Microsoft](https://raw.githubusercontent.com/MicrosoftDocs/SupportArticles-docs/main/support/windows-server/networking/event-4199-windows-client-cannot-get-ip-address-dhcp-server.md)
+
 ## Not confirmed
 
 These are used, and nobody has seen them on a real machine or an opened page yet.
@@ -63,3 +65,11 @@ These are used, and nobody has seen them on a real machine or an opened page yet
 **What real ones do differently.** Many firewalls stay silent in a trace and don't say “unreachable”. Windows' own firewall usually stops a ping from the PC next door. The screen says both.
 
 **The device pages** are plain tables, and look like no particular maker's. Real switches and routers show the same columns under other names.
+
+## How it plays
+
+- A blind playtester finished all seven without hints, in 8 to 15 steps each. Calls 3, 5 and 6 felt like real work.
+- Call 1 gave itself away at the PC, which said that the far end of its cable was loose. Now the learner has to follow the cable.
+- In call 5, the caller had already checked the address and the gateway. In call 7, they mentioned the exams.
+- In calls 4 and 6, the right fix looked wrong until the PC asked for an address again. The screen now says that it hasn't.
+- In call 6, putting the port in the staff VLAN works, and ends the call. It's named as something to tidy up.

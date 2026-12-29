@@ -124,7 +124,7 @@ Nothing scrolls sideways except console output, inside its own box.
 
 **The shift's timeline.** One row for each call. A dashed line is waiting, a filled bar is time spent on it, and an outlined green one is when people could work again. The two bars differ in shape as well as colour. An upright line is when somebody needed it, if that fell within the shift. Each row says the same in a sentence, so the drawing is an extra.
 
-**The plan.** Network screen. A flat line drawing of each device, in the room it's in, and each is a button. Under its name it says what the learner's tests showed: “Answered”, “Passed it on”, “No answer”, “Not tested”. The live cable runs from the computer they tested from. On a phone the same devices stand in a column. The plan never shows a fault nobody has tested for.
+**The plan.** Network screen. A flat line drawing of each device, in the room it's in, and each is a button. Under its name it says what the learner's tests showed: “Answered”, “Passed it on”, “No answer”, “Not tested”. A computer that can't send at all says “Couldn't send”, and a server that answers in part says to what. The live cable runs from the computer they tested from. On a phone the same devices stand in a column, and wide tables become lists. The plan never shows a fault nobody has tested for.
 
 **A device.** Tabs, because it's one thing with several sides. The first is always the box itself. A light says “Light on” as well as changing colour. Tables use the terms that real equipment uses, and one sentence above says what the table is for. Buttons to change something sit in the row they change.
 

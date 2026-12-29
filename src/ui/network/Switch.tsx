@@ -3,6 +3,7 @@ import { lit, macTable } from '../../network/flow';
 import { sayVlans, vlanNames } from '../../network/play';
 import parts from '../parts/parts.module.css';
 import type { Opened } from './Device';
+import { Editor } from './Editor';
 import styles from './Network.module.css';
 import { Table } from './Table';
 
@@ -44,7 +45,7 @@ export function Ports({ play, send }: Opened) {
         }))}
       />
       {chosen && port && (
-        <div className={styles.chosen}>
+        <Editor key={chosen} name={`Port ${chosen}`} className={styles.chosen}>
           <h3>Port {chosen}</h3>
           <div className={parts.row}>
             <button
@@ -97,7 +98,7 @@ export function Ports({ play, send }: Opened) {
               ))}
             </fieldset>
           )}
-        </div>
+        </Editor>
       )}
     </>
   );

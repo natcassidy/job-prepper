@@ -1,4 +1,4 @@
-import { isAddress, isIn, networkOf, number } from './address';
+import { isAddress, isIn, lastOf, networkOf, number } from './address';
 import { calls, lookAround } from './calls';
 import { type Fault, faults } from './faults';
 import {
@@ -26,12 +26,13 @@ import {
   site,
   vlans,
 } from './net';
-import { type Test, type } from './windows';
+import { type Test, type, unsent } from './windows';
 
 /** One call on the Network screen, from the first look to the site opening again. */
 export interface Play {
   call: string;
   net: Net;
+  cutOff: HostId[]; // the computers the site didn't open on at first. Any of them can end the call
   tests: Test[]; // since the last change, because a change can make any of them untrue
   typed: Partial<Record<HostId, Line[]>>;
   pages: Partial<Record<HostId, WebPage>>;
@@ -99,7 +100,8 @@ export function begin(call: string): Play {
   faultOf(call)?.change(net);
   // People have been trying the site before they called, and that leaves traces.
   for (const desk of desks) visit(net, desk);
-  return { call, net, tests: [], typed: {}, pages: {}, pings: {}, changed: [], hints: 0 };
+  const cutOff = desks.filter((desk) => !opens(net, desk, site));
+  return { call, net, cutOff, tests: [], typed: {}, pages: {}, pings: {}, changed: [], hints: 0 };
 }
 
 /** The call after this one, for the button at the end. */
@@ -149,8 +151,18 @@ function change(play: Play, net: Net, action: Change): Play {
     tests: [],
     pages: {},
     changed: [...play.changed, result.did],
-    says: { ok: true, text: result.did },
+    says: { ok: true, text: [result.did, ...waiting(net)].join('. ') },
   };
+}
+
+/** A computer that made up its own address doesn't notice when the real trouble is over. */
+function waiting(net: Net): string[] {
+  return desks
+    .filter((desk) => using(net, desk)?.itself)
+    .map(
+      (desk) =>
+        `${names[desk]} still has the address it made up until it asks again, with ipconfig /renew or its cable out and back in`,
+    );
 }
 
 type Applied = { did: string } | { refused: string };
@@ -209,6 +221,9 @@ function apply(net: Net, action: Change): Applied {
       if (!isAddress(to) || !isAddress(via)) {
         return { refused: 'Both have to be addresses, such as 10.20.8.0.' };
       }
+      if (!Number.isInteger(length) || length < 0 || length > 32) {
+        return { refused: 'The prefix length has to be a whole number from 0 to 32.' };
+      }
       if (networkOf(to, length) !== to) {
         return {
           refused: `With a length of ${length}, that network starts at ${networkOf(to, length)}.`,
@@ -249,10 +264,15 @@ function apply(net: Net, action: Change): Applied {
       const { first, last } = action;
       if (!scope) return { refused: 'That scope has gone.' };
       if (!isAddress(first) || !isAddress(last)) return { refused: 'Both have to be addresses.' };
-      const inside = (ip: string) =>
-        isIn(ip, scope.network, scope.length) && ip !== scope.network && !ip.endsWith('.255');
-      if (!inside(first) || !inside(last)) {
+      const both = [first, last];
+      if (!both.every((ip) => isIn(ip, scope.network, scope.length))) {
         return { refused: `Both have to be in ${scope.network}/${scope.length}.` };
+      }
+      const kept = [scope.network, lastOf(scope.network, scope.length)];
+      if (both.some((ip) => kept.includes(ip))) {
+        return {
+          refused: `${kept.join(' and ')} are the first and last of that network. Both are kept for the network itself, so no computer can have them.`,
+        };
       }
       if (number(first) > number(last))
         return { refused: 'The first has to come before the last.' };
@@ -328,16 +348,17 @@ function visit(net: Net, on: HostId): { page: WebPage; tests: Test[] } {
         ...noInternet,
         code: 'ERR_INTERNET_DISCONNECTED',
       },
-      tests: [],
+      tests: [unsent(on, 'HTTPS')],
     };
   }
   const tests: Test[] = [];
   const found = lookUp(net, on, site);
   const server = settings.dns && ownerOf(net, settings.dns);
-  if (found.asked) {
+  if (!found.asked) tests.push(unsent(on, 'DNS'));
+  else {
     remember(net, found.asked, 'DNS', settings.dns);
     const { ok, there } = found.asked;
-    if (server) tests.push({ from: on, to: server, ok, path: ok ? there.path : [on] });
+    if (server) tests.push({ from: on, to: server, asks: 'DNS', ok, path: ok ? there.path : [on] });
   }
   const failed = { ok: false, title: 'This site can’t be reached' };
   if (!found.ip) {
@@ -351,7 +372,9 @@ function visit(net: Net, on: HostId): { page: WebPage; tests: Test[] } {
   remember(net, asked, 'HTTPS', found.ip);
   const ok = opens(net, on, site);
   const to = ownerOf(net, found.ip);
-  if (to && to !== on) tests.push({ from: on, to, ok, path: ok ? asked.there.path : [on] });
+  if (to && to !== on) {
+    tests.push({ from: on, to, asks: 'HTTPS', ok, path: ok ? asked.there.path : [on] });
+  }
   if (ok) {
     const page = { ok, title: 'Learning site', lines: ['The page opens. Welcome back.'] };
     return { page, tests };
@@ -376,8 +399,7 @@ function browse(play: Play, net: Net, on: HostId): Play {
     pages: { ...play.pages, [on]: page },
     tests: [...play.tests, ...tests],
   };
-  const fault = faultOf(play.call);
-  if (!fault || play.closed || !page.ok || on !== fault.at) return next;
+  if (play.closed || !page.ok || !play.cutOff.includes(on)) return next;
   const out = desks.filter((desk) => !opens(net, desk, site)).map((desk) => names[desk]);
   if (out.length === 0) return { ...next, closed: true };
   return {
@@ -399,27 +421,34 @@ function pingFrom(play: Play, net: Net, on: RouterId, to: string): Play {
   remember(net, asked, 'Ping', to);
   const { ok, there } = asked;
   const owner = ownerOf(net, to);
-  const tests: Test[] =
-    owner && owner !== on ? [{ from: on, to: owner, ok, path: ok ? there.path : [on] }] : [];
   if (there.end.is === 'no route' && there.hops.length === 0) {
-    return done('Not sent. There’s no route to that network.', tests);
+    return done('Not sent. There’s no route to that network.', [unsent(on, 'Ping')]);
   }
+  const tests: Test[] =
+    owner && owner !== on
+      ? [{ from: on, to: owner, asks: 'Ping', ok, path: ok ? there.path : [on] }]
+      : [];
   const from = there.source ? `, sent from ${there.source}` : '';
   return done(ok ? `Answered${from}` : `No answer${from}`, tests);
 }
 
-export type Mark = 'here' | 'answered' | 'silent' | 'passed' | 'unknown';
+export type Mark = 'here' | 'stuck' | 'answered' | 'silent' | 'partly' | 'passed' | 'unknown';
+
+const asked = (service: Test['asks']) =>
+  service === 'HTTPS' ? '443' : service === 'Ping' ? 'ping' : service.replace('TCP ', '');
 
 /** What the plan shows: how far things got, from wherever the last test was made. */
 export function marks({ tests }: Play): {
   from: DeviceId | undefined;
   marks: Partial<Record<DeviceId, Mark>>;
+  partly: Partial<Record<DeviceId, string>>; // what it answered, and what it didn't
   live: [DeviceId, DeviceId][];
 } {
   const from = tests.at(-1)?.from;
   const mine = tests.filter((test) => test.from === from);
-  const latest = new Map(mine.map((test) => [test.to, test]));
+  const latest = new Map(mine.map((test) => [`${test.to} ${test.asks}`, test]));
   const found: Partial<Record<DeviceId, Mark>> = {};
+  const partly: Partial<Record<DeviceId, string>> = {};
   const live: [DeviceId, DeviceId][] = [];
   for (const { path } of latest.values()) {
     for (const [i, device] of path.entries()) {
@@ -429,9 +458,18 @@ export function marks({ tests }: Play): {
       found[device] ??= 'passed';
     }
   }
-  for (const { to, ok } of latest.values()) found[to] = ok ? 'answered' : 'silent';
-  if (from) found[from] = 'here';
-  return { from, marks: found, live };
+  for (const { to } of latest.values()) {
+    const about = [...latest.values()].filter((test) => test.to === to);
+    const yes = about.find(({ ok }) => ok);
+    const no = about.find(({ ok }) => !ok);
+    found[to] = !no ? 'answered' : !yes ? 'silent' : 'partly';
+    if (yes && no) {
+      const words = `${asked(yes.asks)}, not ${asked(no.asks)}`;
+      partly[to] = words[0]?.toUpperCase() + words.slice(1);
+    }
+  }
+  if (from) found[from] = mine.at(-1)?.to === from ? 'stuck' : 'here';
+  return { from, marks: found, partly, live };
 }
 
 /** What works now and would trip somebody up later. */
@@ -439,6 +477,14 @@ export function leftOver(net: Net): string[] {
   const usual = healthy();
   const said: string[] = [];
   for (const desk of desks) {
+    const own = usual.hosts[desk].lease;
+    const now = using(net, desk);
+    if (own && now && !isIn(now.ip, own.ip, own.length)) {
+      const place = net.scopes.find((each) => isIn(now.ip, each.network, each.length));
+      said.push(
+        `${names[desk]} has ${now.ip}, which is an address for ${place ? `another network, ${place.name}` : 'another network'}. The site opens there too, and it isn’t where this computer belongs.`,
+      );
+    }
     if (net.hosts[desk].typed) {
       said.push(
         `${names[desk]} has its address typed in. It works, and nobody will remember it when the network changes.`,

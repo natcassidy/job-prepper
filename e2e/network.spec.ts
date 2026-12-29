@@ -46,10 +46,11 @@ test('a call from the light on the PC to the site opening again', async ({ page 
   await expect(output(page)).toContainText('Media disconnected');
   await tab(page, 'The back');
   await press(/^Network 12-03/);
-  await expect(page.getByText('Its other end isn’t plugged into anything.')).toBeVisible();
+  await expect(page.getByText('is plugged in, and the light is off.')).toBeVisible();
   await picture(page, 'network-cable');
 
-  await device(page, 'sw01');
+  await press('Follow the cable to sw01');
+  await expect(page.getByText('Hanging loose beside it: cable 12-03.')).toBeVisible();
   await press(/^3 Empty/);
   await press('Plug in the loose end of 12-03 (from RM12-TEACH)');
   await device(page, 'RM12-TEACH');
@@ -85,6 +86,35 @@ test('a hint is said, and counts as help', async ({ page }) => {
   await expect(
     page.getByRole('listitem').filter({ hasText: 'The PC next to mine is fine' }),
   ).toContainText('Done with help');
+});
+
+test('a change is seen where it’s made, and focus stays on the page', async ({ page }) => {
+  await page.goto('./#network/look-around');
+  const press = withMouse(page);
+  await device(page, 'dns01');
+  await tab(page, 'DNS records');
+  await press('Change lms.centre.test');
+  const editor = page.getByRole('group', { name: 'Change lms.centre.test' });
+  await expect(editor).toBeFocused();
+  await expect(editor).toBeInViewport({ ratio: 1 });
+
+  await device(page, 'RM12-TEACH');
+  await press(/^Network 12-03/);
+  await press('Take the cable out');
+  const says = page.getByRole('status').filter({ hasText: 'Done.' });
+  await expect(says).toContainText('Took cable 12-03 out of RM12-TEACH');
+  await expect(says).toBeFocused();
+  await expect(says).toBeInViewport({ ratio: 1 });
+
+  await device(page, 'rt01');
+  await tab(page, 'Route table');
+  await page.getByLabel('Network', { exact: true }).fill('10.9.0.0');
+  await page.getByLabel('Prefix length').fill('abc');
+  await page.getByLabel('Next hop').fill('10.20.255.2');
+  await press('Add it');
+  await expect(page.getByText('Not changed.')).toBeVisible();
+  await press('Put everything back and start again');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });
 
 test('a call with the keyboard only', async ({ page }) => {

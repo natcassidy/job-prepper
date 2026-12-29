@@ -58,7 +58,9 @@
 
 .scene {
   position: relative;
-  height: 29rem;
+  overflow: clip; /* so a device never makes the page scroll sideways while a window is resized */
+  overflow-clip-margin: 4px;
+  height: 19rem;
   border: 1px solid var(--line);
   border-radius: var(--round-panel);
   background: var(--panel);
@@ -102,9 +104,10 @@
 .device {
   position: absolute;
   display: grid;
-  justify-items: center;
-  width: 136px;
-  padding: 8px 4px;
+  grid-template-columns: 38px minmax(0, 1fr);
+  column-gap: 8px;
+  width: 164px;
+  padding: 7px 8px;
   border: 1px solid var(--edge);
   border-radius: var(--round-control);
   background: var(--panel);
@@ -112,7 +115,7 @@
   font: inherit;
   font-size: var(--text-small);
   line-height: 1.3;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
   transform: translate(-50%, -50%);
 }
@@ -127,12 +130,33 @@
   text-decoration: underline;
 }
 
-.device svg {
+.art {
+  grid-row: 1 / 4;
+  align-self: center;
+  width: 38px;
+}
+
+.art svg {
+  display: block;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.device[data-tall="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 31%;
+  max-width: 150px;
+  padding: 8px 2px;
+  text-align: center;
+}
+
+.device[data-tall="true"] .art {
+  grid-row: auto;
+  width: 52px;
 }
 
 .kind {
@@ -141,6 +165,7 @@
 }
 
 .mark {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -159,7 +184,9 @@
   font-weight: 600;
 }
 
-.device[data-mark="silent"] .mark {
+.device[data-mark="silent"] .mark,
+.device[data-mark="partly"] .mark,
+.device[data-mark="stuck"] .mark {
   color: var(--bad);
   font-weight: 600;
 }
@@ -185,6 +212,7 @@
 
 .window,
 .empty {
+  scroll-margin: 12px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--round-panel);
@@ -253,8 +281,16 @@
   color: var(--ink-2);
 }
 
+/* It stays in sight while the learner is further up in a long table. */
 .says {
-  max-width: 66ch;
+  position: sticky;
+  bottom: 12px;
+  z-index: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-control);
+  background: var(--panel);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
 }
 
 .still {
@@ -268,12 +304,10 @@
 }
 
 .says[data-ok="true"] {
-  padding-left: 12px;
   border-left: 3px solid var(--cable);
 }
 
 .says[data-ok="false"] {
-  padding-left: 12px;
   border-left: 3px solid var(--edge);
 }
 
@@ -295,12 +329,14 @@
 }
 
 .sockets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(78px, max-content));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--gap-1);
 }
 
+/* All eight in a row, as on the box. */
 .plate[data-many="true"] .sockets {
+  display: grid;
   grid-template-columns: repeat(8, minmax(0, 78px));
 }
 
@@ -308,6 +344,7 @@
   display: grid;
   justify-items: center;
   gap: 2px;
+  flex: 0 0 78px;
   min-width: 0;
   padding: 8px 2px;
   border: 1px solid #4b5158;
@@ -373,6 +410,7 @@
 }
 
 .chosen {
+  scroll-margin: 12px 0 120px; /* room for what's said about a change */
   display: grid;
   gap: var(--gap-2);
   padding: 14px;
@@ -428,6 +466,53 @@
 .table code {
   font-family: var(--mono);
   white-space: nowrap;
+}
+
+/* The same rows on a phone, one under the other. */
+.stack {
+  display: grid;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--round-control);
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+.stack li {
+  padding: 10px 12px;
+}
+
+.stack li + li {
+  border-top: 1px solid var(--line);
+}
+
+.stack li[data-quiet="true"] {
+  color: var(--ink-2);
+}
+
+.stack dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stack dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.stack dt {
+  color: var(--ink-2);
+}
+
+.stack dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stack code {
+  font-family: var(--mono);
 }
 
 .controls {
@@ -575,15 +660,14 @@
   padding-left: 1.4em;
 }
 
-@media (max-width: 699px) {
+@media (max-width: 999px) {
   .scene {
-    height: 47rem;
+    height: 34rem;
   }
+}
 
+@media (max-width: 699px) {
   .device {
-    width: 31%;
-    min-width: 92px;
-    max-width: 136px;
     font-size: var(--text-tiny);
   }
 
@@ -604,6 +688,10 @@
 
   .each {
     display: block;
+  }
+
+  .stack button {
+    min-height: 44px;
   }
 
   .table td button {

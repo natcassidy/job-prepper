@@ -136,7 +136,7 @@ function tabsOf(id: DeviceId, opened: Opened): Tab[] {
       id: 'browser',
       label: 'Browser',
       about:
-        'What the person at this computer sees. A call is over when the site opens again here.',
+        'What the person at this computer sees. A call is over when the site opens on a computer where it didn’t before.',
       body: <Browser {...opened} on={on} />,
     },
   ];
@@ -199,12 +199,12 @@ export function Device(
         </p>
         {now.body}
       </div>
-      <p role="status" className={styles.says} data-ok={says?.ok}>
+      <p id="says" tabIndex={-1} role="status" className={styles.says} data-ok={says?.ok}>
         {says && (
           <>
-            <b>{says.ok ? 'Done.' : 'It said no.'}</b> {says.text}
+            <b>{says.ok ? 'Done.' : 'Not changed.'}</b> {says.text}
             {!/[.?!]$/.test(says.text) && '.'}
-            {says.ok && ' Test it again to see what that did.'}
+            {says.ok && ' Now test again.'}
           </>
         )}
       </p>

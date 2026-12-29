@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from 'react';
 import { isIn, number } from '../../network/address';
-import { recordsOf } from '../../network/flow';
+import { inUse, recordsOf } from '../../network/flow';
 import type { Scope } from '../../network/net';
 import parts from '../parts/parts.module.css';
 import type { Opened } from './Device';
+import { Editor } from './Editor';
 import { Field } from './Field';
 import styles from './Network.module.css';
 import { Table } from './Table';
@@ -42,20 +43,22 @@ export function Records({ play, send }: Opened) {
         }))}
       />
       {chosen && (
-        <form
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            send({ do: 'record', name: chosen, ip });
-          }}
-        >
-          <Field label={`Address for ${chosen}`} value={ip} set={(to) => setIp(to.trim())} />
-          <div>
-            <button type="submit" className={parts.button}>
-              Save
-            </button>
-          </div>
-        </form>
+        <Editor key={chosen} name={`Change ${chosen}`} className={styles.chosen}>
+          <form
+            className={styles.form}
+            onSubmit={(event) => {
+              event.preventDefault();
+              send({ do: 'record', name: chosen, ip });
+            }}
+          >
+            <Field label={`Address for ${chosen}`} value={ip} set={(to) => setIp(to.trim())} />
+            <div>
+              <button type="submit" className={parts.button}>
+                Save
+              </button>
+            </div>
+          </form>
+        </Editor>
       )}
     </>
   );
@@ -94,8 +97,18 @@ export function Dhcp({ play, send }: Opened) {
           ],
         }))}
       />
-      {scope && <Range key={scope.name} scope={scope} send={send} />}
+      {scope && (
+        <Editor key={scope.name} name={`Change ${scope.name}`} className={styles.chosen}>
+          <Range scope={scope} send={send} />
+        </Editor>
+      )}
       <h3>Leases</h3>
+      {leases.some(({ name }) => name === inUse) && (
+        <p>
+          {inUse} is an address that this server offered to a computer, which found somebody else
+          using it. A computer keeps the address it has when its lease is removed here.
+        </p>
+      )}
       <Table
         name="Leases"
         heads={['IP address', 'Name', 'MAC address', 'Scope', 'Change']}
@@ -105,7 +118,7 @@ export function Dhcp({ play, send }: Opened) {
           cells: [
             <code key="ip">{ip}</code>,
             name,
-            <code key="mac">{mac}</code>,
+            mac && <code key="mac">{mac}</code>,
             scopes.find((each) => isIn(ip, each.network, each.length))?.name ?? '',
             <button
               key="remove"

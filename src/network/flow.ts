@@ -308,22 +308,28 @@ export function renew(net: Net, id: HostId): Renewed {
     ].sort((a, b) => number(a.ip) - number(b.ip));
     return 'ok';
   }
+  net.leases.sort((a, b) => number(a.ip) - number(b.ip));
   return 'no answer';
 }
 
-/** The one it had, or the first that's free. An address that somebody is using is left alone. */
+/** What the server calls an address that turned out to be in use. */
+export const inUse = 'BAD_ADDRESS';
+
+/**
+ * The one it had, or the first that's free. A computer first asks whether anybody has the address
+ * already. If so it turns it down, and the server puts it on the list as a bad one.
+ */
 function pick(net: Net, id: HostId, first: string, last: string): string | undefined {
   const { mac } = net.hosts[id];
   const inRange = (ip: string) => number(ip) >= number(first) && number(ip) <= number(last);
   const own = net.leases.find((each) => each.mac === mac && inRange(each.ip));
   if (own) return own.ip;
-  const others = Object.keys(net.hosts).filter((each) => each !== id) as HostId[];
-  const taken = new Set([
-    ...net.leases.map(({ ip }) => ip),
-    ...others.flatMap((each) => using(net, each)?.ip ?? []),
-  ]);
   for (let at = number(first); at <= number(last); at++) {
-    if (!taken.has(address(at))) return address(at);
+    const ip = address(at);
+    if (net.leases.some((each) => each.ip === ip)) continue;
+    const owner = ownerOf(net, ip);
+    if (!owner || owner === id) return ip;
+    net.leases = [...net.leases, { ip, name: inUse, mac: '' }];
   }
   return undefined;
 }
@@ -349,7 +355,9 @@ export function fullName(name: string): string {
 
 /** Computers that were handed an address are in there by name too. */
 export function recordsOf(net: Net): [name: string, ip: string][] {
-  const handed = net.leases.map(({ name, ip }): [string, string] => [fullName(name), ip]);
+  const handed = net.leases
+    .filter(({ name }) => name !== inUse)
+    .map(({ name, ip }): [string, string] => [fullName(name), ip]);
   return [...Object.entries(net.records), ...handed];
 }
 

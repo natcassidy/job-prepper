@@ -14,11 +14,15 @@ export const lookAround = 'look-around';
 export const calls: Call[] = [
   { id: 'call-1', who: 'Dana, in Room 12', title: 'The teaching PC says there’s no internet' },
   { id: 'call-2', who: 'Priya, in Room 12', title: 'The PC next to mine is fine' },
-  { id: 'call-3', who: 'Marcus, at the office', title: 'Nobody in Room 12 can get to anything' },
+  {
+    id: 'call-3',
+    who: 'Marcus, in the staff room',
+    title: 'Nobody in Room 12 can get to anything',
+  },
   { id: 'call-4', who: 'Dana, in Room 12', title: 'First day back, and it won’t connect' },
-  { id: 'call-5', who: 'Priya, in Room 12', title: 'Everything stops halfway' },
+  { id: 'call-5', who: 'Priya, in Room 12', title: 'Nothing opens, and nobody touched it' },
   { id: 'call-6', who: 'Dana, in Room 12', title: 'It was working before they tidied up' },
-  { id: 'call-7', who: 'Marcus, at the office', title: 'It’s only the learning site' },
+  { id: 'call-7', who: 'Marcus, in the staff room', title: 'It’s only the learning site' },
 ];
 
 export function isCall(id: string): boolean {

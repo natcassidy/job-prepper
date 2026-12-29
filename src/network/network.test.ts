@@ -189,6 +189,29 @@ describe('with nothing wrong', () => {
     expect(
       refused({ do: 'range', scope: 'Room 12', first: '10.20.12.1', last: '10.20.12.90' }),
     ).toMatchObject({ ok: false });
+    expect(
+      refused({ do: 'range', scope: 'Room 12', first: '10.20.12.20', last: '10.20.12.255' }),
+    ).toMatchObject({ ok: false, text: expect.stringContaining('kept for the network itself') });
+    for (const length of [33, Number.NaN]) {
+      expect(
+        refused({ do: 'add route', on: 'rt01', to: '10.9.0.0', length, via: '10.20.255.2' }),
+      ).toMatchObject({ ok: false, text: expect.stringContaining('from 0 to 32') });
+    }
+  });
+
+  it('a computer turns down an address that another one is using', () => {
+    const play = act(begin('call-4'), { do: 'remove lease', ip: '10.20.12.20' });
+    const after = act(play, renew);
+    expect(after.net.hosts.teach.lease).toBeUndefined();
+    expect(after.net.leases.find(({ ip }) => ip === '10.20.12.20')?.name).toBe('BAD_ADDRESS');
+    expect(say(after, 'dana', 'nslookup BAD_ADDRESS').text).toContain('Non-existent domain');
+  });
+
+  it('says that a computer hasn’t asked for its address yet', () => {
+    const play = act(begin('call-6'), { do: 'port', port: '5', set: { vlan: 12 } });
+    expect(play.says?.text).toContain('RM12-TEACH still has the address it made up');
+    const other = act(begin('call-7'), { do: 'rule', at: 0, on: false });
+    expect(other.says?.text).not.toContain('made up');
   });
 });
 
@@ -325,12 +348,28 @@ describe('the calls', () => {
   });
 });
 
+describe('the end of a call', () => {
+  it('comes on any computer that couldn’t open the site, and no other', () => {
+    const fixed = act(begin('call-3'), { do: 'port', port: '8', set: { trunk: [8, 12] } });
+    expect(act(fixed, { do: 'browse', on: 'dana' }).closed).toBeUndefined();
+    expect(act(fixed, { do: 'browse', on: 'student' }).closed).toBe(true);
+  });
+
+  it('says when a computer ended up in the wrong network', () => {
+    const play = run(begin('call-6'), { do: 'port', port: '5', set: { vlan: 8 } }, renew, browse);
+    expect(play.closed).toBe(true);
+    expect(leftOver(play.net)[0]).toContain('another network, Staff');
+    expect(leftOver(begin(lookAround).net)).toEqual([]);
+  });
+});
+
 describe('the plan', () => {
   it('shows how far things got, from where the last test was made', () => {
     const play = say(begin('call-5'), 'teach', 'ping 10.20.12.1').play;
     expect(marks(play)).toEqual({
       from: 'teach',
       marks: { teach: 'here', sw01: 'passed', rt01: 'answered' },
+      partly: {},
       live: [
         ['teach', 'sw01'],
         ['sw01', 'rt01'],
@@ -340,5 +379,23 @@ describe('the plan', () => {
     expect(marks(more).marks.lms01).toBe('silent');
     expect(marks(say(more, 'dana', 'hostname').play).from).toBe('teach');
     expect(marks(act(more, { do: 'port', port: '1', set: { on: true } })).marks).toEqual({});
+  });
+
+  it('doesn’t blame the far end when nothing left the computer', () => {
+    for (const line of ['ping 10.20.12.1', 'tracert 10.20.4.32', 'ping lms.centre.test']) {
+      expect(marks(say(begin('call-1'), 'teach', line).play).marks, line).toEqual({
+        teach: 'stuck',
+      });
+    }
+    expect(marks(act(begin('call-1'), browse)).marks).toEqual({ teach: 'stuck' });
+    expect(marks(act(begin('call-4'), browse)).marks).toEqual({ teach: 'stuck' });
+  });
+
+  it('tells a server that answers in part from one that’s silent', () => {
+    let { play } = say(begin('call-7'), 'teach', 'ping 10.20.4.32');
+    expect(marks(play).marks.lms01).toBe('answered');
+    play = say(play, 'teach', 'Test-NetConnection 10.20.4.32 -Port 443').play;
+    expect(marks(play).marks.lms01).toBe('partly');
+    expect(marks(play).partly.lms01).toBe('Ping, not 443');
   });
 });
