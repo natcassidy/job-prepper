@@ -135,26 +135,40 @@ function vlansIn(text: string): number[] | undefined {
     const [first = '', last = first] = part.split('-');
     if (!/^\d+$/.test(first) || !/^\d+$/.test(last)) return [Number.NaN];
     const [a, b] = [Number(first), Number(last)];
-    return b - a > 4094 ? [Number.NaN] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    return b - a > LAST ? [Number.NaN] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
   });
-  return found.length > 0 && found.every((id) => id >= 1 && id <= 4094) ? found : undefined;
+  return found.length > 0 && found.every((id) => id >= 1 && id <= LAST) ? found : undefined;
 }
 
-const everyVlan = (net: Net) => Object.keys(net.vlans).map(Number);
-const isAll = (net: Net, trunk: number[]) => everyVlan(net).every((id) => trunk.includes(id));
-const listed = (net: Net, trunk: number[]) =>
-  isAll(net, trunk) ? '1-4094' : trunk.join(',') || 'none';
+const LAST = 4094;
+const everyVlan = Array.from({ length: LAST }, (_, i) => i + 1);
+
+/** A list the way the switch writes it: 1,8,12 or 1-4094. */
+function listed(vlans: number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < vlans.length; i++) {
+    const first = vlans[i] ?? 0;
+    let last = first;
+    while (vlans[i + 1] === last + 1) last = vlans[++i] ?? last;
+    if (last - first === 1) parts.push(`${first}`, `${last}`);
+    else parts.push(last === first ? `${first}` : `${first}-${last}`);
+  }
+  return parts.join(',') || 'none';
+}
 
 function setTrunk(change: (now: number[], typed: number[]) => number[]) {
   return ({ net, cli, args }: Call): Result => {
     const typed = vlansIn(args[0] ?? '');
     if (!typed) return 'Command rejected: Bad VLAN allowed list.';
     const port = portAt(net, cli.at);
-    if (!port.trunk) {
-      return { text: '', note: 'This port isn’t a trunk, so the list would do nothing yet.' };
+    const list = change(port.trunk ?? port.kept ?? everyVlan, typed);
+    const next = [...new Set(list)].sort((a, b) => a - b);
+    if (port.trunk) {
+      port.trunk = next;
+      return '';
     }
-    port.trunk = [...new Set(change(port.trunk, typed))].sort((a, b) => a - b);
-    return '';
+    port.kept = next;
+    return { text: '', note: 'It’s kept for later. This port isn’t a trunk now.' };
   };
 }
 
@@ -212,7 +226,6 @@ const commands: Command[] = [
     on: 'sw01',
     run: ({ net, args }) => {
       const id = Number(args[0]);
-      if (id < 1 || id > 4094) return 'Command rejected: Bad VLAN list.';
       net.vlans[id] ??= `VLAN${String(id).padStart(4, '0')}`;
       return { go: { mode: 'vlan', at: String(id) } };
     },
@@ -263,7 +276,6 @@ const commands: Command[] = [
     on: 'sw01',
     run: ({ net, cli, args }) => {
       const id = Number(args[0]);
-      if (id < 1 || id > 4094) return 'Command rejected: Bad VLAN list.';
       portAt(net, cli.at).vlan = id;
       if (net.vlans[id]) return '';
       net.vlans[id] = `VLAN${String(id).padStart(4, '0')}`;
@@ -275,7 +287,9 @@ const commands: Command[] = [
     in: ['if'],
     on: 'sw01',
     run: ({ net, cli }) => {
-      delete portAt(net, cli.at).trunk;
+      const port = portAt(net, cli.at);
+      if (port.trunk) port.kept = port.trunk;
+      delete port.trunk;
       return '';
     },
   },
@@ -285,7 +299,8 @@ const commands: Command[] = [
     on: 'sw01',
     run: ({ net, cli }) => {
       const port = portAt(net, cli.at);
-      port.trunk ??= everyVlan(net);
+      port.trunk ??= port.kept ?? everyVlan;
+      delete port.kept;
       return '';
     },
   },
@@ -313,7 +328,8 @@ const commands: Command[] = [
     on: 'sw01',
     run: ({ net, cli }) => {
       const port = portAt(net, cli.at);
-      if (port.trunk) port.trunk = everyVlan(net);
+      if (port.trunk) port.trunk = everyVlan;
+      delete port.kept;
       return '';
     },
   },
@@ -339,7 +355,8 @@ const commands: Command[] = [
     on: 'rt01',
     run: ({ net, cli, args }) => {
       const it = interfaceAt(net, cli.at);
-      if (it) it.relay = args[0] ?? '';
+      const [ip = ''] = args;
+      if (it) it.relay = [...(it.relay ?? []).filter((each) => each !== ip), ip];
       return '';
     },
   },
@@ -347,9 +364,11 @@ const commands: Command[] = [
   { say: 'no ip helper-address <ip>', in: ['if'], on: 'rt01', run: noHelper },
 ];
 
-function noHelper({ net, cli }: Call): Result {
+function noHelper({ net, cli, args: [ip] }: Call): Result {
   const it = interfaceAt(net, cli.at);
-  if (it) delete it.relay;
+  const kept = ip ? (it?.relay ?? []).filter((each) => each !== ip) : [];
+  if (it && kept.length > 0) it.relay = kept;
+  else if (it) delete it.relay;
   return '';
 }
 
@@ -404,13 +423,13 @@ function trunks(net: Net): string {
     `Port        ${head}`,
     ...up.map(([port, { trunk = [] }]) => `${`Gi1/0/${port}`.padEnd(12)}${tell(trunk)}`),
   ];
-  const active = (trunk: number[]) => trunk.filter((id) => net.vlans[id]).join(',') || 'none';
+  const active = (trunk: number[]) => listed(trunk.filter((id) => net.vlans[id]));
   return [
     ...part(
       'Mode             Encapsulation  Status        Native vlan',
       () => 'on               802.1q         trunking      1',
     ),
-    ...part('Vlans allowed on trunk', (trunk) => listed(net, trunk)),
+    ...part('Vlans allowed on trunk', listed),
     ...part('Vlans allowed and active in management domain', active),
     ...part('Vlans in spanning tree forwarding state and not pruned', active),
   ].join('\n');
@@ -491,7 +510,6 @@ function routeTable(net: Net): string {
   const rest = all
     .filter((each) => each !== way)
     .sort((a, b) => number(a.to) - number(b.to) || a.length - b.length);
-  const wide = new Set(rest.map(({ length }) => length)).size;
   const via = way?.says.split(' ').at(-1);
   return [
     'Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP',
@@ -509,11 +527,29 @@ function routeTable(net: Net): string {
       : 'Gateway of last resort is not set',
     '',
     ...(way ? [`S*    0.0.0.0/0 ${way.says}`] : []),
-    ...(rest.length > 0
-      ? [`      10.0.0.0/8 is variably subnetted, ${rest.length} subnets, ${wide} masks`]
-      : []),
-    ...rest.map(({ code, to, length, says }) => `${code.padEnd(9)}${to}/${length} ${says}`),
+    ...[...new Set(rest.map(({ to }) => family(to).join('/')))].flatMap((name) => {
+      const [network = '', length = '8'] = name.split('/');
+      const inside = rest.filter((each) => isIn(each.to, network, Number(length)));
+      const masks = [...new Set(inside.map((each) => each.length))];
+      const row = (gap: number) => (each: (typeof rest)[number]) =>
+        `${each.code.padEnd(gap)}${each.to}/${each.length} ${each.says}`;
+      // A whole network, as big as its class or bigger, stands by itself.
+      if (inside.every((each) => each.length <= Number(length))) return inside.map(row(6));
+      return [
+        masks.length > 1
+          ? `      ${name} is variably subnetted, ${inside.length} subnets, ${masks.length} masks`
+          : `      ${network}/${masks[0]} is subnetted, ${inside.length} subnets`,
+        ...inside.map(row(9)),
+      ];
+    }),
   ].join('\n');
+}
+
+/** The table is sorted by the old classes: 10.x is one network, and so is each 192.168.x. */
+function family(ip: string): [network: string, length: number] {
+  const first = Number(ip.split('.')[0]);
+  const length = first < 128 ? 8 : first < 192 ? 16 : 24;
+  return [networkOf(ip, length), length];
 }
 
 function arps(net: Net): string {
@@ -549,8 +585,10 @@ function oneOf(net: Net, box: Box, name = ''): Result {
       '  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,',
       '     reliability 255/255, txload 1/255, rxload 1/255',
       it?.vlan
-        ? `  Encapsulation 802.1Q Virtual LAN, Vlan ID  ${it.vlan}., loopback not set`
-        : '  Encapsulation ARPA, loopback not set',
+        ? `  Encapsulation 802.1Q Virtual LAN, Vlan ID  ${it.vlan}.`
+        : portsOf(net, box).some((each) => each.startsWith(`${name}.`))
+          ? '  Encapsulation 802.1Q Virtual LAN, Vlan ID  1., loopback not set'
+          : '  Encapsulation ARPA, loopback not set',
     ].join('\n'),
     note: 'We’ve left out the counters that follow.',
   };
@@ -580,14 +618,13 @@ function cdp(net: Net, box: Box): Result {
 
 function settingsOf(net: Net, box: Box, name: string): string[] {
   if (box === 'sw01') {
-    const { name: about, on, vlan, trunk } = portAt(net, name);
+    const { name: about, on, vlan, trunk, kept } = portAt(net, name);
+    const list = trunk ?? kept;
     return [
       `interface ${name}`,
       ...(about ? [` description ${about}`] : []),
       ...(vlan !== 1 ? [` switchport access vlan ${vlan}`] : []),
-      ...(trunk && !isAll(net, trunk)
-        ? [` switchport trunk allowed vlan ${listed(net, trunk)}`]
-        : []),
+      ...(list && list.length < LAST ? [` switchport trunk allowed vlan ${listed(list)}`] : []),
       ` switchport mode ${trunk ? 'trunk' : 'access'}`,
       ...(on ? [] : [' shutdown']),
     ];
@@ -597,7 +634,8 @@ function settingsOf(net: Net, box: Box, name: string): string[] {
     `interface ${name}`,
     ...(it?.vlan ? [` encapsulation dot1Q ${it.vlan}`] : []),
     it ? ` ip address ${it.ip} ${mask(it.length)}` : ' no ip address',
-    ...(it?.relay ? [` ip helper-address ${it.relay}`] : []),
+    ...(it?.relay ?? []).map((ip) => ` ip helper-address ${ip}`),
+    ...(it ? [' no ip proxy-arp'] : []),
     ...(stateOf(net, box, name) === 'off' && (!it?.vlan || it.shut) ? [' shutdown'] : []),
   ];
 }
@@ -613,6 +651,8 @@ function config(net: Net, box: Box): Result {
     text: sized([
       `hostname ${box}`,
       '!',
+      // Otherwise a switch keeps its VLANs in a file of their own, and not in here.
+      ...(box === 'sw01' ? ['vtp mode transparent', '!'] : []),
       ...(box === 'sw01' ? made.flatMap(([id, name]) => [`vlan ${id}`, ` name ${name}`, '!']) : []),
       ...portsOf(net, box).flatMap((name) => [...settingsOf(net, box, name), '!']),
       ...(box === 'rt01'
@@ -628,7 +668,11 @@ function config(net: Net, box: Box): Result {
 
 function ping({ net, args: [to = '', source], log }: Call): Result {
   const known = net.met.rt01 ?? [];
-  const from = source && net.routers.rt01.interfaces.some(({ ip }) => ip === source);
+  const from =
+    source &&
+    net.routers.rt01.interfaces.some(
+      ({ ip, name }) => ip === source && stateOf(net, 'rt01', name) === 'up',
+    );
   if (source && !from)
     return '% Invalid source address- IP address not on any of our up interfaces';
   const asked = ask(net, 'rt01', to, 'Ping', source);
@@ -694,7 +738,7 @@ function fits(net: Net, box: Box, slot: string, typed: string): string | undefin
     case '<mask>':
       return isAddress(typed) && lengthOf(typed) !== undefined ? typed : undefined;
     case '<n>':
-      return /^\d+$/.test(typed) ? typed : undefined;
+      return /^\d+$/.test(typed) && Number(typed) >= 1 && Number(typed) <= LAST ? typed : undefined;
     case '<vlans>':
       return /^[\d,-]+$/.test(typed) ? typed : undefined;
     default:
@@ -851,7 +895,9 @@ export function type(net: Net, box: Box, cli: Cli, line: string, log: Sent[] = [
     const caret = ' '.repeat(prompt(box, cli).length + skip + wrong.at);
     return stay(
       `${caret}^\n% Invalid input detected at '^' marker.\n`,
-      elsewhere ?? 'This console has only part of what a real one knows. Type ? to list it.',
+      /^\d+$/.test(wrong.text)
+        ? `VLAN numbers go from 1 to ${LAST}.`
+        : (elsewhere ?? 'This console has only part of what a real one knows. Type ? to list it.'),
     );
   }
   const count = tokens(text).length;

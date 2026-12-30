@@ -3,9 +3,13 @@ import {
   arpTable,
   ask,
   fullName,
+  hasServer,
   hearsFrom,
   type Lookup,
+  lit,
   lookUp,
+  type Outcome,
+  release,
   remember,
   renew,
   routes,
@@ -13,7 +17,7 @@ import {
   ttl,
   using,
 } from './flow';
-import type { HostId, Net, Service } from './net';
+import { type DeviceId, type HostId, type Net, nic, type Service } from './net';
 import { bind, type Param } from './powershell/bind';
 import { notRecognized } from './powershell/errors';
 import { list } from './powershell/format';
@@ -52,19 +56,30 @@ const failed = 'PING: transmit failed. General failure.';
 const commands: Command[] = [
   {
     name: 'ipconfig',
-    summary: 'See this computer’s address. /all shows everything, /renew asks for a new one',
+    summary:
+      'See this computer’s address. /all shows everything, /release and /renew get a new one',
     example: 'ipconfig /all',
     source: `${docs}/ipconfig`,
     run: ({ net, on, words, log }) => {
       const option = words[0]?.toLowerCase().replace(/^-/, '/');
       const head = ['', 'Windows IP Configuration', ''];
-      if (option === '/renew') {
-        const done = renew(net, on, log);
-        if (done === 'ok') return { text: [...head, ...brief(net, on)].join('\n') };
+      if (option === '/renew' || option === '/release') {
+        const direct = !net.hosts[on].lease || hasServer(net, on);
+        const done = option === '/renew' ? renew(net, on, log) : release(net, on, log);
+        if (done === 'ok') {
+          return {
+            text: [...head, ...brief(net, on)].join('\n'),
+            ...(option === '/renew' &&
+              !direct && {
+                note: 'With an address, a real one first asks the server directly. When that gets no answer, /release and then /renew is the surer way.',
+              }),
+          };
+        }
         const why = {
           offline: 'No operation can be performed on Ethernet while it has its media disconnected.',
           typed:
             'The operation failed as no adapter is in the state permissible for this operation.',
+          none: 'An error occurred while releasing interface Ethernet : An address has not yet been associated with the network endpoint.',
           'no answer':
             'An error occurred while renewing interface Ethernet : unable to contact your DHCP server. Request has timed out.',
         }[done];
@@ -79,7 +94,8 @@ const commands: Command[] = [
       if (option === '/flushdns') {
         return { text: [...head, 'Successfully flushed the DNS Resolver Cache.'].join('\n') };
       }
-      if (option) return { text: '', note: 'This console knows /all, /renew and /flushdns.' };
+      if (option)
+        return { text: '', note: 'This console knows /all, /release, /renew and /flushdns.' };
       return { text: [...head, ...brief(net, on)].join('\n') };
     },
   },
@@ -247,7 +263,7 @@ const commands: Command[] = [
       { name: 'ComputerName', position: 0, aliases: ['RemoteAddress', 'cn'] },
       { name: 'CommonTCPPort', position: 1 },
       { name: 'Port', aliases: ['RemotePort'] },
-      { name: 'InformationLevel' },
+      { name: 'InformationLevel' }, // real, and it changes nothing here
     ],
     run: ({ net, on, get, log }) => {
       const name = get('ComputerName');
@@ -420,7 +436,7 @@ interface Pinged {
 
 /**
  * One ping, and what Windows prints for it. A router that can't pass something on says so, if it
- * knows the way back: 'net' without a route, 'host' when nobody answers at the last stretch.
+ * knows the way back.
  */
 function pingOnce(net: Net, on: HostId, ip: string, log: Sent[]): Pinged {
   if (ip.startsWith('127.')) {
@@ -461,26 +477,33 @@ function pingOnce(net: Net, on: HostId, ip: string, log: Sent[]): Pinged {
       status: 'DestinationHostUnreachable',
     };
   }
-  if (last && (end.is === 'no route' || end.is === 'no neighbour' || end.is === 'loop')) {
+  const what = unreachable(end, last?.device);
+  if (last && (what || end.is === 'loop')) {
     const heard = hearsFrom(net, on, last, source);
     if (!heard.ok) return silence;
-    const says =
-      end.is === 'loop'
-        ? 'TTL expired in transit.'
-        : `Destination ${end.is === 'no route' ? 'net' : 'host'} unreachable.`;
+    const says = what ? `Destination ${what} unreachable.` : 'TTL expired in transit.';
     return {
       ...silence,
       reply: `Reply from ${last.ip}: ${says}`,
       received: true,
       status:
-        end.is === 'loop'
-          ? 'TtlExpired'
-          : end.is === 'no route'
-            ? 'DestinationNetworkUnreachable'
-            : 'DestinationHostUnreachable',
+        what === 'net'
+          ? 'DestinationNetworkUnreachable'
+          : what
+            ? 'DestinationHostUnreachable'
+            : 'TtlExpired',
     };
   }
   return silence;
+}
+
+/**
+ * What a router says when it can't pass something on. The standard (RFC 1812) has “net” for no route
+ * and “host” for nobody at the address. Cisco says “host” for no route, and is silent about the rest.
+ */
+function unreachable(end: Outcome, by: DeviceId | undefined): 'net' | 'host' | undefined {
+  if (end.is === 'no route') return by === 'rt01' ? 'host' : 'net';
+  return end.is === 'no neighbour' && by !== 'rt01' ? 'host' : undefined;
 }
 
 function times(reply: string): string {
@@ -534,8 +557,8 @@ function trace(
   // A router looks for a route before it counts hops, so one without a route only ever says so.
   if (seen && end.is === 'no route') rows.pop();
   let complete = done || rows.length === 30;
-  if (last && seen && (end.is === 'no route' || end.is === 'no neighbour')) {
-    const what = end.is === 'no route' ? 'net' : 'host';
+  const what = unreachable(end, last?.device);
+  if (last && seen && what) {
     rows.push(row(rows.length + 1, `${last.ip}  reports: Destination ${what} unreachable.`));
     complete = true;
   }
@@ -556,8 +579,15 @@ function brief(net: Net, on: HostId): string[] {
   if (!settings) {
     return [
       ...head,
-      setting('Media State . . . . . . . . . . .', 'Media disconnected'),
-      setting('Connection-specific DNS Suffix  .', suffix(net, on)),
+      ...(net.hosts[on].released && lit(net, nic(on))
+        ? [
+            setting('Connection-specific DNS Suffix  .', ''),
+            setting('Default Gateway . . . . . . . . .', ''),
+          ]
+        : [
+            setting('Media State . . . . . . . . . . .', 'Media disconnected'),
+            setting('Connection-specific DNS Suffix  .', suffix(net, on)),
+          ]),
     ];
   }
   return [
@@ -587,7 +617,9 @@ function everything(net: Net, on: HostId): string[] {
     setting('WINS Proxy Enabled. . . . . . . .', 'No'),
     setting('DNS Suffix Search List. . . . . .', 'centre.test'),
     ...['', 'Ethernet adapter Ethernet:', ''],
-    ...(settings ? [] : [setting('Media State . . . . . . . . . . .', 'Media disconnected')]),
+    ...(lit(net, nic(on))
+      ? []
+      : [setting('Media State . . . . . . . . . . .', 'Media disconnected')]),
     setting('Connection-specific DNS Suffix  .', auto ? '' : suffix(net, on)),
     setting('Description . . . . . . . . . . .', 'Gigabit Ethernet Adapter'),
     setting('Physical Address. . . . . . . . .', mac),
@@ -611,7 +643,12 @@ function everything(net: Net, on: HostId): string[] {
           ...(settings.dns ? [setting('DNS Servers . . . . . . . . . . .', settings.dns)] : []),
           setting('NetBIOS over Tcpip. . . . . . . .', 'Enabled'),
         ]
-      : []),
+      : lit(net, nic(on))
+        ? [
+            setting('Default Gateway . . . . . . . . .', ''),
+            setting('NetBIOS over Tcpip. . . . . . . .', 'Enabled'),
+          ]
+        : []),
   ];
 }
 

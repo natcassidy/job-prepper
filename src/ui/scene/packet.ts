@@ -1,5 +1,5 @@
 import { type Leg, type Sent, type Trip, ttl, type Wire } from '../../net/flow';
-import { type DeviceId, names, type Service } from '../../net/net';
+import { type DeviceId, isRouter, names, type Service } from '../../net/net';
 
 /** One moment on the way: what moves over which cables, and what's written on it. */
 export interface Step {
@@ -36,13 +36,17 @@ function along(leg: Leg, i: number, to: string): string {
   ];
   const direct = leg.at.ip === to;
   const first =
-    i === 0
-      ? direct
+    i > 0
+      ? `${names[leg.from]} finds ${to} in its routes and passes it on. New MAC addresses, same IP addresses.`
+      : direct
         ? `${to} is in its own network, so ${names[leg.from]} sends it straight there.`
-        : `${to} is in another network, so ${names[leg.from]} hands it to its gateway, ${leg.at.ip}.`
-      : `${names[leg.from]} finds ${to} in its routes and passes it on. New MAC addresses, same IP addresses.`;
+        : isRouter(leg.from)
+          ? `${to} is in another network. ${names[leg.from]} finds it in its routes and sends it to ${leg.at.ip}.`
+          : `${to} is in another network, so ${names[leg.from]} hands it to its gateway, ${leg.at.ip}.`;
   return [first, ...between].filter(Boolean).join(' ');
 }
+
+const LOOP = 5;
 
 function oneWay(trip: Trip, source: string, to: string, service: Service, reply: boolean): Step[] {
   const start = trip.path[0] ?? 'teach';
@@ -52,7 +56,10 @@ function oneWay(trip: Trip, source: string, to: string, service: Service, reply:
     { name: 'TTL', value: String(ttl(start) - hops) },
     { name: 'Inside', value: inside(service, reply) },
   ];
-  const steps = trip.legs.map((leg, i): Step => {
+  const { end } = trip;
+  // Two rounds of a loop say as much as thirty.
+  const legs = end.is === 'loop' ? trip.legs.slice(0, LOOP) : trip.legs;
+  const steps = legs.map((leg, i): Step => {
     const tag = leg.wires.find(({ vlan }) => vlan)?.vlan;
     return {
       paths: [leg.wires],
@@ -67,8 +74,7 @@ function oneWay(trip: Trip, source: string, to: string, service: Service, reply:
       ...mark,
     };
   });
-  const last = trip.legs.at(-1)?.to ?? start;
-  const { end } = trip;
+  const last = legs.at(-1)?.to ?? start;
   if (end.is === 'arrived') return steps;
   if (end.is === 'no neighbour') {
     return [
@@ -87,6 +93,20 @@ function oneWay(trip: Trip, source: string, to: string, service: Service, reply:
       },
     ];
   }
+  if (end.is === 'loop') {
+    return [
+      ...steps,
+      {
+        paths: [],
+        at: last,
+        title: 'It goes around in a circle',
+        says: 'Each router takes 1 off the TTL. When nothing is left, the router that has it throws it away. Without a TTL it would never stop.',
+        head: [...ip(ttl(start)).slice(0, 2)],
+        stop: true,
+        ...mark,
+      },
+    ];
+  }
   // Where it stops is worth seeing. Why is for them to find on that device.
   return [
     ...steps,
@@ -98,7 +118,7 @@ function oneWay(trip: Trip, source: string, to: string, service: Service, reply:
         steps.length === 0
           ? `${names[last]} has no way to send this at all.`
           : `${reply ? 'The answer' : 'It'} gets to ${names[last]} and goes no further. The reason is on that device.`,
-      head: ip(steps.length),
+      head: ip(Math.max(0, steps.length - 1)), // it was never passed on from here
       stop: true,
       ...mark,
     },

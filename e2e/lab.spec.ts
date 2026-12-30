@@ -66,6 +66,12 @@ test.describe('the building', () => {
     await expect(state(page)).toHaveText('Everything works');
     await button(page, /^Use RM12-TEACH/).press('Enter');
     await expect(page.getByLabel('Type a command on RM12-TEACH')).toBeFocused();
+    // What it goes to next comes into view.
+    await button(page, 'Rack').click();
+    const socket = button(page, /^Pull cable Desk 12-03 out of wall socket/);
+    await expect(socket).not.toBeInViewport();
+    await socket.focus();
+    await expect(socket).toBeInViewport();
   });
 
   test('letting go leaves the cable hanging, and it can be picked up again', async ({ page }) => {
@@ -130,11 +136,15 @@ test.describe('something broken', () => {
     await expect(state(page)).toHaveText('One thing is broken');
   });
 
-  test('is mended with a cable', async ({ page }) => {
+  test('is mended with a cable, after reading the answer', async ({ page }) => {
     await open(page, 'loose-patch');
+    await button(page, 'Show the answer').click();
+    await button(page, 'Close').click();
+    await expect(page.getByRole('region', { name: 'What was wrong' })).toBeHidden();
     await button(page, /^Pick up the loose end/).click();
     await button(page, 'Plug it into patch panel 12-05').click();
     await expect(state(page)).toHaveText('Fixed');
+    await expect(page.getByRole('heading', { name: /^Fixed\./ })).toBeVisible();
   });
 });
 

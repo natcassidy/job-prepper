@@ -701,3 +701,15 @@ The owner: “This doesnt need to be designed for mobile, this is just something
 **Decided:** buttons, inputs and the like get a class of their own.
 **Because:** Biome's rule about the order of selectors can't tell that `.tabs button` and `.table button` never meet. Naming them cleared 23 warnings without turning the rule off.
 **To undo:** no reason to.
+
+## D77. What the fact check of D73 changed
+Two checkers read the network, one for Cisco and one for Windows, the browser and the hardware.
+**Decided:**
+- Where a default setting on real equipment would hide a mistake, the setting that doesn't is in the box's own running config, where a learner can see it.
+- What a router says when it can't pass something on depends on its maker: rt01 does as Cisco's guides say, and fw01 as the standard does.
+- `ipconfig /release` is there. A trunk's list, helper addresses and the classes in a route table work as they do on a real box.
+- The browser says exactly what Chrome's source says, even where it helps a learner less.
+- `docs/facts.md` grades every source: opened, seen only in a search result, or not confirmed.
+**Because:** wrong output is worse than none. The primary sites don't open from a build machine, so the grades say how far to trust each line.
+**Changed in tests:** two expected values were wrong: the browser's code for an unknown name, and the words when an address is taken.
+**To undo:** easy, each by itself.

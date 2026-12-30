@@ -69,6 +69,7 @@ const on = (box: Box, ...lines: string[]): Typed[] =>
 const conf = (box: Box, ...lines: string[]) =>
   on(box, 'enable', 'configure terminal', ...lines, 'end');
 const renew = (pc: Pc): Typed => ({ do: 'type', on: pc.id, line: 'ipconfig /renew' });
+const release = (pc: Pc): Typed => ({ do: 'type', on: pc.id, line: 'ipconfig /release' });
 
 function typeIn(net: Net, { id }: Pc, typed: { gateway?: string; dns?: string; length?: number }) {
   const host = net.hosts[id];
@@ -320,7 +321,7 @@ const wrongMask = (id: string, pc: Pc) =>
     'addresses',
     pc,
     { length: 16 },
-    `${pc.name} had the mask 255.255.0.0. That makes every 10.20 address look local, so it asked for the servers on its own network and never used its gateway.`,
+    `${pc.name} had the mask 255.255.0.0. That makes every 10.20 address look local, so it asked for the servers on its own network and never used its gateway. Many Cisco routers would answer for the servers and hide the mistake, which is called proxy ARP. On rt01 that’s turned off.`,
     [
       {
         on: pc.id,
@@ -437,12 +438,12 @@ const wrongOption = (id: string, name: string, vlan: number, gateway: string): F
       says: '“DHCP Enabled: Yes” says that the server handed it out. So the PC isn’t the place to fix it.',
     },
   ],
-  fix: `In DHCP on DNS01, set option 003 Router of the scope to 10.20.${vlan}.1. A PC keeps the old one until it asks again, so run ipconfig /renew on each.`,
+  fix: `In DHCP on DNS01, set option 003 Router of the scope to 10.20.${vlan}.1. A PC keeps the old one until it asks again, so run ipconfig /release and then ipconfig /renew on each.`,
   mend: [
     { do: 'options', scope: name, gateway: `10.20.${vlan}.1`, dns: servers.dns },
     ...Object.values(pcs)
       .filter((pc) => pc.vlan === vlan)
-      .map(renew),
+      .flatMap((pc) => [release(pc), renew(pc)]),
   ],
 });
 
@@ -457,7 +458,7 @@ const noWayBack = (id: string, pc: Pc, who: string, slip?: string): Fault => ({
     fw01.routes = fw01.routes.filter((each) => each.to !== to);
     if (slip) fw01.routes.push({ to: slip, length: 24, via: '10.20.255.1' });
   },
-  was: `fw01 had no route back to 10.20.${pc.vlan}.0${slip ? `. Somebody had typed ${slip}` : ''}. Requests got to the servers, and the answers stopped at the firewall.`,
+  was: `fw01 had no route back to 10.20.${pc.vlan}.0${slip ? `. Somebody had typed ${slip}` : ''}. Requests got to the servers, and the answers stopped at the firewall. Some firewalls check the way back first, and stop the request already.`,
   seen: [
     {
       on: pc.id,
@@ -489,8 +490,8 @@ const noWayThere = (id: string, to: string, what: string): Fault => ({
     {
       on: 'teach',
       type: `ping ${to === '10.20.4.0' ? servers.site : servers.dns}`,
-      shows: 'Reply from 10.20.12.1: Destination net unreachable.',
-      says: '“Net unreachable” comes from a router that has no route. Its address says which router.',
+      shows: 'Reply from 10.20.12.1: Destination host unreachable.',
+      says: 'The reply comes from rt01, and not from the PC itself. So the packet got as far as rt01, and rt01 had nowhere to send it. A Cisco router says “host unreachable” when it has no route.',
     },
     {
       on: 'rt01',
@@ -548,6 +549,9 @@ const wrongDns = (id: string, pc: Pc) =>
         shows: 'Reply from 10.20.4.32',
         says: 'The address works. So the network is fine, and only the name isn’t.',
       },
+      {
+        says: 'The browser said “No internet”, because there’s no way out from this building. Where there is one, Chrome says DNS_PROBE_FINISHED_BAD_CONFIG for this.',
+      },
     ],
   );
 
@@ -572,7 +576,7 @@ const wrongRecord = (id: string, ip: string): Fault => ({
       says: 'The server’s own name still gave the right one.',
     },
   ],
-  fix: `In DNS Manager on DNS01, set the record lms to ${servers.site}.`,
+  fix: `In DNS Manager on DNS01, set the record lms to ${servers.site}. A PC that already looked it up can keep the old answer for a while. ipconfig /flushdns clears it.`,
   mend: [{ do: 'record', name: site, ip: servers.site }],
 });
 

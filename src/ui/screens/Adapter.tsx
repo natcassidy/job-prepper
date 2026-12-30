@@ -18,7 +18,7 @@ export function Connections({
   const now = using(net, on);
   const state = !lit(net, nic(on))
     ? 'Network cable unplugged'
-    : now?.itself
+    : !now || now.itself
       ? 'Unidentified network'
       : 'centre.test';
   return (

@@ -136,6 +136,48 @@ describe('the command line of the switch and the router', () => {
     expect(say(added, 'sw01', 'do show int trunk').text).toContain('Gi1/0/24    8,12');
   });
 
+  it('writes “all” only for all of them', () => {
+    const at = all(begin(), 'sw01', ...conf, `int gi1/0/${uplink}`);
+    const allowed = (lab: Lab) => say(lab, 'sw01', 'do show int trunk').text;
+    const line = 'switchport trunk allowed vlan';
+    const run = (lab: Lab) => say(lab, 'sw01', `do show run int gi1/0/${uplink}`).text;
+    const one = all(at, 'sw01', `${line} add 1`);
+    expect(allowed(one)).toContain('Gi1/0/24    1,8,12');
+    expect(run(one)).toContain(`${line} 1,8,12`);
+    const every = all(at, 'sw01', `${line} all`, 'vlan 20', `int gi1/0/${uplink}`);
+    expect(allowed(every)).toContain('Gi1/0/24    1-4094');
+    expect(allowed(every)).toContain('Gi1/0/24    1,8,12,20');
+    expect(run(every)).not.toContain(line);
+    const some = all(every, 'sw01', `${line} remove 2-7`);
+    expect(allowed(some)).toContain('Gi1/0/24    1,8-4094');
+    // It's kept while the port isn't a trunk.
+    const back = all(at, 'sw01', 'switchport mode access', 'switchport mode trunk');
+    expect(cutOff(back.net)).toEqual([]);
+    expect(run(back)).toContain(`${line} 8,12`);
+    expect(say(at, 'sw01', 'switchport access vlan 5000').text).toContain('Invalid input');
+  });
+
+  it('keeps every helper address it’s given', () => {
+    const at = all(begin(), 'rt01', ...conf, 'int gi0/0.12', 'ip helper-address 10.20.0.99');
+    const run = (lab: Lab) => say(lab, 'rt01', 'do show run int gi0/0.12').text;
+    expect(run(at)).toContain('ip helper-address 10.20.0.10\n ip helper-address 10.20.0.99');
+    expect(run(all(at, 'rt01', 'no ip helper-address 10.20.0.10'))).not.toContain('0.10\n');
+    expect(run(all(at, 'rt01', 'no ip helper-address'))).not.toContain('helper');
+  });
+
+  it('pings only from an interface that’s up', () => {
+    const lab = all(begin(), 'rt01', ...conf, 'int gi0/0.8', 'shut', 'end');
+    expect(say(lab, 'rt01', 'ping 10.20.0.10 source 10.20.8.1').text).toContain('% Invalid source');
+    expect(say(lab, 'rt01', 'ping 10.20.0.10 source 10.20.12.1').text).toContain('!!!!!');
+  });
+
+  it('sorts its routes by the old classes', () => {
+    const lab = all(begin(), 'rt01', ...conf, 'ip route 192.168.5.0 255.255.255.0 10.20.255.2');
+    const { text } = say(lab, 'rt01', 'do show ip route');
+    expect(text).toContain('10.0.0.0/8 is variably subnetted, 8 subnets, 3 masks');
+    expect(text).toContain('S     192.168.5.0/24 [1/0] via 10.20.255.2');
+  });
+
   it('shows the routes it can use, and only those', () => {
     const lab = begin();
     const { text } = say(lab, 'rt01', 'show ip route');
@@ -197,7 +239,10 @@ describe('Windows', () => {
     expect(go(begin(), site)).toBeUndefined();
     expect(go(begin(), 'https://10.20.4.32/')).toBe('NET::ERR_CERT_COMMON_NAME_INVALID');
     expect(go(begin(), '10.20.0.10')).toBe('ERR_CONNECTION_TIMED_OUT');
-    expect(go(begin(), 'nope.centre.test')).toBe('DNS_PROBE_FINISHED_NXDOMAIN');
+    expect(go(begin(), 'nope.centre.test')).toBe('DNS_PROBE_FINISHED_NO_INTERNET');
+    const typed = { ip: '10.20.12.5', length: 24, gateway: '', dns: '10.20.0.10' };
+    const stuck = act(begin(), { do: 'settings', on: 'teach', typed });
+    expect(go(stuck, '10.20.4.32')).toBe('ERR_ADDRESS_UNREACHABLE');
     expect(go(act(begin(), { do: 'unplug', end: nic('teach') }), site)).toBe(
       'ERR_INTERNET_DISCONNECTED',
     );
@@ -211,9 +256,25 @@ describe('Windows', () => {
     expect(quiet.sent.all[0]?.asked.there.asked?.length).toBeGreaterThan(0);
   });
 
+  it('gives its address back, and gets one again', () => {
+    const { lab, text } = say(begin(), 'teach', 'ipconfig /release');
+    expect(text).toContain('Default Gateway . . . . . . . . . :');
+    expect(text).not.toMatch(/IPv4|Media/);
+    expect(cutOff(lab.net)).toEqual(['teach']);
+    expect(lab.net.leases.some(({ name }) => name === 'RM12-TEACH')).toBe(false);
+    expect(say(lab, 'teach', 'ping 10.20.12.1').text).toContain('General failure');
+    expect(say(lab, 'teach', 'ipconfig /release').text).toContain('not yet been associated');
+    const back = say(lab, 'teach', 'ipconfig /renew');
+    expect(back.text).toContain('IPv4 Address');
+    expect(back.note).toBeUndefined();
+    expect(cutOff(back.lab.net)).toEqual([]);
+  });
+
   it('refuses an address that something else has', () => {
     const typed = { ip: '10.20.12.20', length: 24, gateway: '10.20.12.1', dns: '10.20.0.10' };
-    expect(act(begin(), { do: 'settings', on: 'teach', typed }).said).toContain('conflict');
+    expect(act(begin(), { do: 'settings', on: 'teach', typed }).said).toContain(
+      'has 10.20.12.20 already',
+    );
   });
 });
 

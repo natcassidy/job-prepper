@@ -150,6 +150,7 @@ export function Scene({
   onOpen,
   onSay,
   onArrive,
+  onLost,
 }: {
   net: Net;
   look: Box;
@@ -160,6 +161,7 @@ export function Scene({
   onOpen: (device: DeviceId) => void;
   onSay: (say: string) => void;
   onArrive: () => void;
+  onLost: () => void; // the keyboard has gone to something that isn't in view
 }) {
   const { svg, box } = useCamera(look);
   const [held, setHeld] = useState<Spot | null>(null);
@@ -204,7 +206,15 @@ export function Scene({
       role="group"
       aria-label="The building: two rooms, and the rack in the server room"
       onPointerOver={say}
-      onFocus={say}
+      onFocus={(event) => {
+        say(event);
+        // Tab goes to whatever is next, also when that isn't in view.
+        const at = event.target.getBoundingClientRect();
+        const all = event.currentTarget.getBoundingClientRect();
+        const seen =
+          at.right > all.left && at.left < all.right && at.bottom > all.top && at.top < all.bottom;
+        if (!seen) onLost();
+      }}
       onPointerLeave={() => onSay('')}
       onPointerMove={(event) => {
         if (hand && svg.current) {

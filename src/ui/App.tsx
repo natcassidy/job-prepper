@@ -52,6 +52,11 @@ export function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new command ends the last replay
   useEffect(() => setReplay(null), [sent]);
 
+  // They read the answer, put it away, and then mended it.
+  useEffect(() => {
+    if (fixed) setQuiet(false);
+  }, [fixed]);
+
   const show = (device: DeviceId) => {
     setOpen((now) => (now.includes(device) ? now : [...now, device]));
     setAt(device);
@@ -166,6 +171,7 @@ export function App() {
             onOpen={show}
             onSay={setSay}
             onArrive={arrive}
+            onLost={() => go('building')}
           />
           {plan && <Diagram />}
           {result && fault && (

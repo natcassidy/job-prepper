@@ -114,7 +114,7 @@ export const Frame = memo(function Frame() {
 });
 
 const Power = ({ x, y }: { x: number; y: number }) => (
-  <g data-say="A power supply. Servers have two, so one can fail or be swapped while it runs.">
+  <g data-say="A power supply. Many servers have two, so one can fail or be swapped while it runs.">
     <rect x={x} y={y} width={96} height={62} rx={3} fill="#23262a" stroke="#5d646b" />
     <circle cx={x + 30} cy={y + 31} r={21} fill="#111214" stroke="#5d646b" />
     <path
@@ -336,7 +336,7 @@ function Server({
             stroke="#6b737b"
           />
         </g>
-        <g data-say="The management port. With it, somebody can turn the server on, or see its screen, from anywhere.">
+        <g data-say="The management port. With it, somebody can turn the server on from another computer that can reach this port. Many can show its screen too, sometimes with a paid licence.">
           <rect
             x={nic.x - 76}
             y={nic.y - 15}

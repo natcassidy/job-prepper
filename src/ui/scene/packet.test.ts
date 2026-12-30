@@ -51,9 +51,23 @@ describe('what a packet does, step by step', () => {
     expect(steps[0]?.paths.length).toBeGreaterThan(1); // everyone hears it
   });
 
+  it('goes around in a loop until the TTL is gone', () => {
+    const type = (line: string): Do => ({ do: 'type', on: 'rt01', line, prompt: '' });
+    const steps = watch(
+      begin(),
+      ...['enable', 'conf t', 'ip route 10.20.50.0 255.255.255.0 10.20.255.2'].map(type),
+      { do: 'add route', to: '10.20.50.0', length: 24, via: '10.20.255.1' },
+      ping('10.20.50.7'),
+    );
+    expect(steps).toHaveLength(6);
+    expect(steps.at(-1)).toMatchObject({ stop: true, title: 'It goes around in a circle' });
+    expect(head(steps.at(-1), 'TTL')).toBe('0');
+  });
+
   it('says where it stops, and not why', () => {
     const steps = watch(begin(), { do: 'rule', at: 0, on: false }, ping('10.20.4.32'));
     expect(steps.at(-1)).toMatchObject({ stop: true, title: 'It stops at fw01', at: 'fw01' });
     expect(steps.at(-1)?.says).not.toMatch(/rule|block/i);
+    expect(head(steps.at(-1), 'TTL')).toBe('127');
   });
 });

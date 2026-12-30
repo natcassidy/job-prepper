@@ -267,11 +267,12 @@ function settings(net: Net, on: HostId, typed: Settings | null): string | undefi
   if (dns && !isAddress(dns)) return 'The DNS server isn’t an address.';
   const before = host.typed;
   host.typed = { ...typed };
+  delete host.released;
   const [card] = interfaces(net, on);
   if (card && neighbours(net, on, card).some(({ at }) => at.ip === ip)) {
     if (before) host.typed = before;
     else delete host.typed;
-    return `Windows has detected an IP address conflict. Something else on this network has ${ip}.`;
+    return `Something else on this network has ${ip} already. Windows would find that out and stop using it, so it isn’t kept here.`;
   }
   return undefined;
 }
@@ -295,15 +296,8 @@ export function visit(net: Net, on: HostId, typed: string, log?: Sent[]): Page {
   if ('asked' in found && found.asked) remember(net, found.asked, 'DNS', settings.dns, log);
   const failed = { address, is: 'error' as const, title: 'This site can’t be reached' };
   if (!found.ip) {
-    const inside = fullName(address).endsWith('.centre.test');
-    if ('why' in found && found.why === 'unknown' && inside) {
-      return {
-        ...failed,
-        lines: [`Check if there is a typo in ${address}.`],
-        code: 'DNS_PROBE_FINISHED_NXDOMAIN',
-      };
-    }
-    // The browser then tries a public DNS server itself, and there's no way out to one here.
+    // Chrome then looks up google.com, here and at a public server, and there's no way out to either.
+    // So it says the same for a typo as for a DNS server that's gone.
     return { address, ...noInternet, code: 'DNS_PROBE_FINISHED_NO_INTERNET' };
   }
   const asked = ask(net, on, found.ip, 'HTTPS');
@@ -315,14 +309,17 @@ export function visit(net: Net, on: HostId, typed: string, log?: Sent[]): Page {
     return {
       address,
       is: 'warning',
-      title: 'Your connection isn’t private',
+      title: 'Your connection is not private',
       lines: [
-        `The server answered. Its certificate is for ${site}, and that isn’t what you typed.`,
+        `This server could not prove that it is ${address}; its security certificate is from ${site}. This may be caused by a misconfiguration or an attacker intercepting your connection.`,
       ],
       code: 'NET::ERR_CERT_COMMON_NAME_INVALID',
     };
   }
-  const { refused } = asked;
+  const { refused, there } = asked;
+  if (there.end.is === 'no route' && there.hops.length === 0) {
+    return { ...failed, lines: [`${address} is unreachable.`], code: 'ERR_ADDRESS_UNREACHABLE' };
+  }
   return {
     ...failed,
     lines: [refused ? `${address} refused to connect.` : `${address} took too long to respond.`],

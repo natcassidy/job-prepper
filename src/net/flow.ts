@@ -13,6 +13,7 @@ import {
   type RouterId,
   type Service,
   type Settings,
+  servers,
 } from './net';
 
 /**
@@ -69,10 +70,11 @@ export function lit(net: Net, end: End): boolean {
   return !!other && turnedOn(net, end) && turnedOn(net, other);
 }
 
-/** The settings a computer is using now, or none when its cable is out. */
+/** The settings a computer is using now, or none when its cable is out or it gave them back. */
 export function using(net: Net, id: HostId): (Settings & { itself?: true }) | undefined {
   if (!lit(net, nic(id))) return undefined;
-  const { typed, lease, fallback } = net.hosts[id];
+  const { typed, lease, fallback, released } = net.hosts[id];
+  if (released && !typed) return undefined;
   return typed ?? lease ?? { ip: fallback, length: 16, gateway: '', dns: '', itself: true };
 }
 
@@ -367,11 +369,14 @@ export function renew(net: Net, id: HostId, log?: Sent[]): Renewed {
   const host = net.hosts[id];
   if (host.typed) return 'typed';
   if (!lit(net, nic(id))) return 'offline';
+  delete host.released;
   for (const { device, at } of hears(net, nic(id), undefined)) {
-    if (!at.relay) continue;
-    const asked = ask(net, device, at.relay, 'DHCP', at.ip);
-    remember(net, asked, 'DHCP', at.relay, log);
-    if (!asked.ok) continue;
+    const heard = (at.relay ?? []).filter((server) => {
+      const asked = ask(net, device, server, 'DHCP', at.ip);
+      remember(net, asked, 'DHCP', server, log);
+      return asked.ok;
+    });
+    if (heard.length === 0) continue;
     const scope = net.scopes.find((each) => isIn(at.ip, each.network, each.length));
     const ip = scope && pick(net, id, scope.first, scope.last);
     if (!ip) continue;
@@ -385,6 +390,24 @@ export function renew(net: Net, id: HostId, log?: Sent[]): Renewed {
   }
   net.leases.sort((a, b) => number(a.ip) - number(b.ip));
   return 'no answer';
+}
+
+/** Whether the server itself hears a computer that has an address. No router has to pass that on. */
+export const hasServer = (net: Net, id: HostId) => ask(net, id, servers.dns, 'DHCP').ok;
+
+/** Gives the address back. The server only finds out if it can be reached. */
+export function release(net: Net, id: HostId, log?: Sent[]): 'ok' | 'offline' | 'typed' | 'none' {
+  const host = net.hosts[id];
+  if (host.typed) return 'typed';
+  if (!lit(net, nic(id))) return 'offline';
+  const { lease } = host;
+  if (!lease) return 'none';
+  const asked = ask(net, id, servers.dns, 'DHCP');
+  remember(net, asked, 'DHCP', servers.dns, log);
+  if (asked.ok) net.leases = net.leases.filter(({ ip }) => ip !== lease.ip);
+  delete host.lease;
+  host.released = true;
+  return 'ok';
 }
 
 /** What the server calls an address that turned out to be in use. */
@@ -475,7 +498,8 @@ export interface MacEntry {
 export function macTable(net: Net): MacEntry[] {
   return Object.entries(net.ports).flatMap(([port, { trunk, vlan }]) => {
     if (!lit(net, { device: 'sw01', port })) return [];
-    return (trunk ?? [vlan]).flatMap((each) =>
+    const real = trunk?.filter((id) => net.vlans[id]); // a trunk can be told to carry all 4094
+    return (real ?? [vlan]).flatMap((each) =>
       hears(net, { device: 'sw01', port }, trunk ? each : undefined).map(({ at }) => ({
         vlan: each,
         mac: at.mac,

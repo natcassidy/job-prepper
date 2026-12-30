@@ -113,6 +113,13 @@ function Edit({
   );
 }
 
+/** When a computer last wrote its own record. DNS keeps only the date and the hour. */
+const refreshed = (() => {
+  const now = new Date();
+  now.setMinutes(0, 0, 0);
+  return now.toLocaleString('en-US').replace(',', '');
+})();
+
 export function DnsManager({
   net,
   said,
@@ -156,7 +163,7 @@ export function DnsManager({
             <td>{name.toLowerCase()}</td>
             <td>Host (A)</td>
             <td>{ip}</td>
-            <td>dynamic</td>
+            <td>{refreshed}</td>
           </tr>
         ))}
       </Table>

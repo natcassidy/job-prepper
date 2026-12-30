@@ -36,6 +36,7 @@ export interface Host {
   fallback: string; // the address Windows gives itself when nobody hands one out
   lease?: Settings; // what the DHCP server handed out
   typed?: Settings; // settings somebody typed in, which win
+  released?: true; // it gave its address back, and hasn't asked for another
 }
 
 /** A connection of a router. With a VLAN, it's one of several that share a port. */
@@ -46,7 +47,7 @@ export interface Interface {
   ip: string;
   length: number;
   mac: string;
-  relay?: string; // the DHCP server that it passes requests on to
+  relay?: string[]; // the DHCP servers that it passes requests on to
   shut?: true;
 }
 
@@ -67,6 +68,7 @@ export interface SwitchPort {
   name: string;
   on: boolean;
   trunk?: number[]; // carries these VLANs, each frame marked with its own
+  kept?: number[]; // the list for when it's a trunk again
   vlan: number; // or belongs to this one
 }
 
@@ -253,7 +255,7 @@ export function healthy(): Net {
             ip: '10.20.8.1',
             length: 24,
             mac: mac('F1'),
-            relay: servers.dns,
+            relay: [servers.dns],
           },
           {
             name: 'GigabitEthernet0/0.12',
@@ -262,7 +264,7 @@ export function healthy(): Net {
             ip: '10.20.12.1',
             length: 24,
             mac: mac('F1'),
-            relay: servers.dns,
+            relay: [servers.dns],
           },
           {
             name: 'GigabitEthernet0/1',
