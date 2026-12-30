@@ -25,7 +25,7 @@ export const test = base.extend<{ quietPage: undefined; expectErrors: boolean }>
   ],
 });
 
-/** No accessibility violations, and nothing scrolls sideways, down to 320 wide (400% zoom). */
+/** No accessibility violations, and nothing scrolls sideways, down to the narrowest it's made for. */
 export async function expectSound(page: Page) {
   const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
   const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
@@ -35,7 +35,7 @@ export async function expectSound(page: Page) {
 
   const size = page.viewportSize();
   if (!size) throw new Error('no viewport');
-  for (const width of [size.width, 640, 320]) {
+  for (const width of [size.width, 1920, 1100]) {
     await page.setViewportSize({ ...size, width });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -45,23 +45,11 @@ export async function expectSound(page: Page) {
   await page.setViewportSize(size);
 }
 
-/** Saves a picture to look at: test-results/screens/<screen>-<size>-<theme>.png */
+/** Saves a picture to look at: test-results/screens/<screen>-<theme>.png */
 export async function picture(page: Page, screen: string) {
-  const path = `test-results/screens/${screen}-${test.info().project.name}.png`;
-  // Anything that moves, such as the cable filling, has to get where it's going first.
+  // Anything that moves has to get where it's going first.
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
-  const y = await page.evaluate(() => window.scrollY);
-  await page.screenshot({ path, fullPage: true });
-  // Taking the whole page moves it, and the browser only puts that right at its next layout. In the
-  // middle of an accessibility check, that would be measured as text on the wrong background.
-  await page.evaluate(async (top) => {
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
-    document.body.append(document.createComment(''));
-    await frame();
-    document.body.lastChild?.remove();
-    window.scrollTo(0, top);
-    await frame();
-  }, y);
+  await page.screenshot({ path: `test-results/screens/${screen}-${test.info().project.name}.png` });
 }
 
 export { expect };

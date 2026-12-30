@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!docs", "!.claude", "!**/*.md", "!src/tickets/shared/cards.json"]
+    "includes": ["**", "!docs", "!.claude", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -25,7 +25,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/engine/**", "src/world/**", "src/tickets/**", "src/network/**"],
+      "includes": ["src/net/**"],
       "linter": {
         "rules": {
           "style": {
@@ -42,7 +42,7 @@
                       "**/ui",
                       "**/ui/**"
                     ],
-                    "message": "The engine, world and tickets stay free of the interface."
+                    "message": "The network stays free of the interface."
                   }
                 ]
               }
@@ -51,14 +51,14 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "window": "The engine, world and tickets never touch the page.",
-                  "document": "The engine, world and tickets never touch the page.",
-                  "localStorage": "The engine, world and tickets never touch the page.",
-                  "sessionStorage": "The engine, world and tickets never touch the page.",
-                  "navigator": "The engine, world and tickets never touch the page.",
-                  "location": "The engine, world and tickets never touch the page.",
-                  "history": "The engine, world and tickets never touch the page.",
-                  "fetch": "The engine, world and tickets never touch the page."
+                  "window": "The network never touches the page.",
+                  "document": "The network never touches the page.",
+                  "localStorage": "The network never touches the page.",
+                  "sessionStorage": "The network never touches the page.",
+                  "navigator": "The network never touches the page.",
+                  "location": "The network never touches the page.",
+                  "history": "The network never touches the page.",
+                  "fetch": "The network never touches the page."
                 }
               }
             }

@@ -6,32 +6,28 @@ import { defineConfig } from '@playwright/test';
 const cloudBrowser = '/opt/pw-browsers/chromium';
 
 const port = 4317;
-// A subfolder, because that's how GitHub Pages would serve the app.
-const base = '/job-prepper/';
-
-const wide = { width: 1280, height: 800 };
-const narrow = { width: 390, height: 844 };
+// The app is only ever used in a browser window on a Mac, so there's no phone here.
+const viewport = { width: 1440, height: 850 };
 
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  workers: '100%', // each test is one quiet page, so there's room for one on every core
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
-    baseURL: `http://localhost:${port}${base}`,
+    baseURL: `http://localhost:${port}/`,
     actionTimeout: 5_000, // so a missing button fails at once, not when the whole test runs out
     trace: 'retain-on-failure',
     launchOptions: existsSync(cloudBrowser) ? { executablePath: cloudBrowser } : {},
   },
   projects: [
-    { name: 'wide-light', use: { viewport: wide, colorScheme: 'light' } },
-    { name: 'wide-dark', use: { viewport: wide, colorScheme: 'dark' } },
-    { name: 'narrow-light', use: { viewport: narrow, colorScheme: 'light', hasTouch: true } },
-    { name: 'narrow-dark', use: { viewport: narrow, colorScheme: 'dark', hasTouch: true } },
+    { name: 'light', use: { viewport, colorScheme: 'light' } },
+    { name: 'dark', use: { viewport, colorScheme: 'dark' } },
   ],
   webServer: {
     reuseExistingServer: !process.env.CI,
-    command: `npm run build && npx vite preview --base ${base} --port ${port} --strictPort`,
-    url: `http://localhost:${port}${base}`,
+    command: `npm run build && npx vite preview --port ${port} --strictPort`,
+    url: `http://localhost:${port}/`,
   },
 });

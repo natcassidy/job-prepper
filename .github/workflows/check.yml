@@ -25,7 +25,6 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # One job for each size and theme, side by side, so more tickets don't mean a longer wait.
   e2e:
     name: e2e ${{ matrix.look }}
     runs-on: ubuntu-latest
@@ -33,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        look: [wide-light, wide-dark, narrow-light, narrow-dark]
+        look: [light, dark]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

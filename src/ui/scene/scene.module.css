@@ -1,0 +1,176 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--structure);
+  touch-action: none;
+  user-select: none;
+}
+
+.scene text {
+  font-family: var(--sans);
+  pointer-events: none;
+}
+
+.scene .mono {
+  font-family: var(--mono);
+}
+
+.structure {
+  fill: var(--structure);
+}
+.wall {
+  fill: var(--wall);
+}
+.floor {
+  fill: var(--floor);
+}
+.skirting {
+  fill: var(--skirting);
+}
+.serverWall {
+  fill: var(--server-wall);
+}
+.serverFloor {
+  fill: var(--server-floor);
+}
+.roomName {
+  fill: var(--on-floor);
+  font-size: 19px;
+  font-weight: 600;
+}
+.wood {
+  fill: var(--wood);
+}
+.leg {
+  stroke: var(--wood-dark);
+  stroke-width: 9;
+}
+.mug {
+  fill: #c8553d;
+  stroke: #c8553d;
+}
+.tray {
+  fill: var(--tray);
+}
+.rung {
+  fill: none;
+  stroke: var(--structure);
+}
+.inWall {
+  fill: none;
+  stroke: var(--in-wall);
+  stroke-width: 3;
+  stroke-dasharray: 9 7;
+}
+.plate {
+  fill: #fbfbf9;
+  stroke: #b8bcc0;
+}
+.tower {
+  fill: #3c4046;
+  stroke: #191b1d;
+}
+.frame {
+  fill: #2a2d31;
+  stroke: #0e0f11;
+  stroke-width: 2;
+}
+
+.lit {
+  fill: #4dff88;
+  filter: drop-shadow(0 0 3px #35e873);
+}
+.dark {
+  fill: #2c3a30;
+}
+
+.lead,
+.through {
+  pointer-events: none;
+}
+.shadow {
+  fill: none;
+  stroke: #0003;
+  stroke-width: 9;
+  transform: translate(4px, 6px);
+}
+.faint {
+  opacity: 0.55;
+}
+
+.use,
+.quiet {
+  cursor: pointer;
+}
+.use:hover {
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+.use:focus-visible,
+.quiet:focus-visible {
+  outline: 4px solid var(--glow);
+  outline-offset: 3px;
+}
+
+/* With a cable in hand, only sockets matter. */
+.scene[data-holding] {
+  cursor: grabbing;
+}
+.scene[data-holding] :is(.use, .quiet):not(:has(.free)) {
+  pointer-events: none;
+}
+.free {
+  fill: #ffd54a2e;
+  stroke: #ffd54a;
+  stroke-width: 2.5;
+}
+.quiet:hover .free,
+.quiet:focus-visible .free {
+  fill: #ffd54a99;
+}
+.held {
+  pointer-events: none;
+}
+
+.tag rect {
+  fill: var(--panel);
+  stroke: var(--edge);
+}
+.tag text {
+  fill: var(--ink);
+}
+.quiet:hover .tag rect {
+  fill: var(--cable);
+  stroke: var(--cable);
+}
+.quiet:hover .tag text {
+  fill: var(--on-cable);
+}
+
+.packet,
+.answer,
+.lost {
+  fill: #ffcf33;
+  stroke: #4a3500;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.answer {
+  fill: #6ee7b0;
+  stroke: #064b2d;
+}
+.lost {
+  fill: #ff8a75;
+  stroke: #5b1408;
+}
+.vlanText {
+  fill: #17181a;
+  stroke: none;
+}
+.halo {
+  stroke: none;
+  opacity: 0.35;
+}
+.vlan {
+  fill: #fff;
+}

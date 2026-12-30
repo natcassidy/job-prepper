@@ -2,7 +2,9 @@
 
 What was decided and why, so later sessions don't reopen it by accident or repeat a mistake. Newest at the bottom.
 
-**Add an entry when** you change a default, change the plan, or make a choice a later session would trip over. Small choices don't need one. Keep causes out of it: say "ticket 4, third round" and put the details in the ticket's own file.
+**Add an entry when** you change a default, change the plan, or make a choice a later session would trip over. Small choices don't need one. Keep answers out of it: say "one of the switch faults" and put the details in `src/net/faults.ts`.
+
+**D1 to D72 are about the first version, which was made of tickets.** D73 replaced it. They're kept because some of the reasons still hold, and they bind nobody.
 
 ```
 ## D12. Short title
@@ -671,3 +673,31 @@ Two blind playtests, one of the tickets and one of the network, and a fact-check
 - What's half typed on a fix card is lost when the window goes from wide to narrow.
 **Changed in tests:** every browser test that pressed a check now picks the computer, types the command and reads the result, through `playing` in `e2e/play.ts`. “In your notes now” became the note itself. Four expected words that aren't there any more: the round's old introduction, “Done, and it changed nothing” for a typed fix, one hint, and Today's heading. No check was dropped.
 **To undo:** easy, each by itself.
+
+## D73. A building in place of tickets
+The owner asked for it: “It's supposed to be a way for me to learn some networking stuff with visuals … I don't want to do ticketing … just drop all these questions and answers that clutter this up. I think this needs to be totally redesigned, even the questions.”
+**Decided:**
+- The app is one picture of a building and its network, with the hardware drawn as it looks and the software as it's used. Everything can be opened, typed at, unplugged and changed.
+- Tickets, callers, the chain, the stages, the rounds, hints, evidence, write-ups, the schedule, the Notebook and shifts are gone, with their code. So are fixed points 1 to 4 of `CLAUDE.md`, which described them.
+- Trouble is shown and never described: the screens in the rooms have the site or they don't. What was wrong is said once it's fixed, or when they ask.
+- The simulation of the network is kept, and grew: wall sockets and a patch panel, a 24-port switch, a real command line on the switch and the router, and a record of every packet sent, for the replay.
+- The rest of what the tickets covered isn't in the app: accounts, certificates, storage, projectors, sound, VPN. The research is in `docs/archive/`.
+**Because:** D65 to D71 kept moving the tickets towards hands-on work, one note at a time. The owner wanted the hands-on part, and none of the rest.
+**Instead of:** taking the questions out of the tickets. A ticket without them is a list of steps.
+**To undo:** the old app is at commit `87b6937`.
+
+## D74. Desktop only, and not hosted
+The owner: “This doesnt need to be designed for mobile, this is just something only i will run locally on my mac.”
+**Decided:** no layout under 1080 wide, no phone in the tests, and no workflow that publishes. The Publish workflow, which was switched off, is removed.
+**Because:** a picture this wide has nothing to gain from a phone, and a workflow that nobody will switch on is one more thing to keep working.
+**To undo:** easy for hosting: `git show 87b6937:.github/workflows/publish.yml`. The layout would be a lot of work.
+
+## D75. Nothing tells them what to do
+**Decided:** the app has four things to say: what they're pointing at, which screens don't have the site, what a packet did, and what was wrong once it's over. A replay says where a packet stopped, not why. A note under a command explains a reading that's easy to get wrong, and never the fault.
+**Because:** every earlier version drifted back to prompting. This is the line it shouldn't cross.
+**To undo:** ask the owner.
+
+## D76. Class names in the stylesheets, not elements
+**Decided:** buttons, inputs and the like get a class of their own.
+**Because:** Biome's rule about the order of selectors can't tell that `.tabs button` and `.table button` never meet. Naming them cleared 23 warnings without turning the rule off.
+**To undo:** no reason to.
