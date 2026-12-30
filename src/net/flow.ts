@@ -351,7 +351,7 @@ export interface Sent {
 /** DHCP between a computer and the router: a question to everyone, or what comes back. */
 export type Handout = { id: HostId; paths: Wire[][] } & (
   | { handout: 'ask'; by: DeviceId | undefined; had: string | undefined } // who passes it on
-  | { handout: 'give'; by: DeviceId; mac: string; ip: string }
+  | { handout: 'give'; by: DeviceId; mac: string; ip: string; kept: boolean }
 );
 
 export type Moved = Sent | Handout;
@@ -399,6 +399,7 @@ export function renew(net: Net, id: HostId, log?: Moved[]): Renewed {
 /** Asks everyone for an address, as a computer does when its cable goes in. A router passes it on. */
 function discover(net: Net, id: HostId, log?: Moved[]): boolean {
   const host = net.hosts[id];
+  const had = host.lease?.ip;
   delete host.released;
   const heard = hears(net, nic(id), undefined);
   const relays = heard.filter(({ at }) => at.relay);
@@ -407,7 +408,7 @@ function discover(net: Net, id: HostId, log?: Moved[]): boolean {
     handout: 'ask',
     id,
     by: first?.device,
-    had: host.lease?.ip,
+    had,
     paths: reach(net, nic(id), undefined),
   });
   for (const { device, at, wires } of relays) {
@@ -417,7 +418,15 @@ function discover(net: Net, id: HostId, log?: Moved[]): boolean {
       remember(net, asked, 'DHCP', server, log, asked.ok && !ip ? { silent: true } : {});
       if (!ip) continue;
       const back = wires.map((wire) => ({ ...wire, from: wire.to, to: wire.from })).reverse();
-      log?.push({ handout: 'give', id, by: device, mac: at.mac, ip, paths: [back] });
+      log?.push({
+        handout: 'give',
+        id,
+        by: device,
+        mac: at.mac,
+        ip,
+        kept: ip === had,
+        paths: [back],
+      });
       return true;
     }
   }

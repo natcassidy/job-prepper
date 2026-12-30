@@ -76,7 +76,7 @@ describe('what a packet does, step by step', () => {
       ...['LMS01 to fw01', 'fw01 to rt01', 'rt01 to RM12-TEACH'],
     ]);
     expect(head(steps[0], 'TTL')).toBe('1');
-    expect(head(steps[1], 'Inside')).toBe('ICMP: TTL expired in transit');
+    expect(head(steps[1], 'Inside')).toBe('ICMP: Time Exceeded (TTL expired in transit)');
     expect(steps[3]?.says).toContain('fw01 throws it away');
     expect(head(steps[8], 'TTL')).toBe('1');
     expect(head(steps[9], 'Inside')).toBe('ICMP echo reply');
@@ -96,6 +96,25 @@ describe('what a packet does, step by step', () => {
     expect(head(steps[0], 'MAC')).toContain('→ FF-FF-FF-FF-FF-FF');
     expect(head(steps[0], 'VLAN tag')).toBe('8, on the trunk');
     expect(head(steps.at(-1), 'Inside')).toBe('DHCP: you can have 10.20.8.50');
+  });
+
+  it('asks everyone to keep an address, when the server can’t be reached directly', () => {
+    const options = (gateway: string): Do => ({
+      do: 'options',
+      scope: 'Staff',
+      gateway,
+      dns: '10.20.0.10',
+    });
+    const again = ['ipconfig /release', 'ipconfig /renew'].map((line) => on('dana', line));
+    const lab = [options('10.20.8.9'), ...again, options('10.20.8.1')].reduce(act, begin());
+    const steps = watch(lab, on('dana', 'ipconfig /renew'));
+    expect(titles(steps).slice(0, 2)).toEqual([
+      'LT-DANA asks: who has 10.20.8.9?',
+      'LT-DANA asks everyone for an address',
+    ]);
+    expect(head(steps[1], 'IP')).toBe('10.20.8.50 → 255.255.255.255');
+    expect(head(steps[1], 'Inside')).toBe('DHCP: can I keep 10.20.8.50?');
+    expect(steps.at(-1)?.says).toContain('there’s no offer first');
   });
 
   it('shows how far a question for an address gets when nobody answers', () => {

@@ -52,11 +52,14 @@ Real output is in [ntc-templates](https://github.com/networktocode/ntc-templates
 | Windows keeps what it looked up. The app doesn't, and the answer about a wrong record says so | Opened | The `ipconfig` page above |
 | A record that a computer writes itself has the date and hour of its last refresh | Opened | [Aging and scavenging](https://raw.githubusercontent.com/MicrosoftDocs/windowsserverdocs/main/WindowsServerDocs/networking/dns/aging-scavenging.md) |
 | An address that's in use is turned down, and listed as `BAD_ADDRESS` | Opened | [Microsoft](https://raw.githubusercontent.com/MicrosoftDocs/SupportArticles-docs/main/support/windows-server/networking/event-4199-windows-client-cannot-get-ip-address-dhcp-server.md) |
-| A PC renews by asking the server directly, so the firewall lets DHCP in from both rooms | Extract | RFC 2131, section 4.4.5 |
+| A PC renews by asking the server directly, so the firewall lets DHCP in from both rooms. One question and one yes, with no offer | Extract | RFC 2131, section 4.4.5 |
+| Without an address it asks from 0.0.0.0 to 255.255.255.255: discover, offer, request, acknowledge | Opened | [DHCP basics](https://raw.githubusercontent.com/MicrosoftDocs/windowsserverdocs/main/WindowsServerDocs/troubleshoot/dynamic-host-configuration-protocol-basics.md) |
+| 169.254 is what's left when no DHCP server answers. An address conflict can end there too | Extract | Microsoft's KB 220874 |
+| A trace sends a TTL of 1, then one more each time, and the router answers “Time Exceeded” | Opened | The `tracert` page above |
 
 **Not confirmed.** One look at a real Windows 11 PC and a real DNS and DHCP server would settle most of these:
 
-- Whether `ipconfig /renew` alone falls back to a broadcast when the server can't be reached. In the app it works, with a note that `/release` first is the surer way.
+- Whether `ipconfig /renew` alone falls back to a broadcast at once when the server can't be reached, and that it then asks from its own address. In the app it works, with a note that `/release` first is the surer way.
 - The messages of `/renew` and `/release` when they fail, and what `/release` leaves on screen.
 - What Windows does with a typed address that something else has. The app refuses it and says that Windows wouldn't.
 - What Windows says about a gateway outside its own network. The app takes it silently.

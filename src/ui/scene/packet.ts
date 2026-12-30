@@ -176,7 +176,7 @@ function roundTrip({ service, to, asked, ttl, report, silent }: Sent): Step[] {
   if (first && ttl !== undefined) {
     first.says = `This one goes out with a TTL of ${ttl}, so it may make ${ttl === 1 ? 'one hop' : `${ttl} hops`}. ${first.says}`;
   }
-  if (last && report?.says.startsWith('TTL')) {
+  if (last && report?.says.startsWith('Time Exceeded')) {
     last.says += ` That uses up its TTL, so ${names[last.at]} throws it away and says so.`;
   }
   if (report) {
@@ -233,24 +233,29 @@ function handout(sent: Handout): Step[] {
           { name: 'MAC', value: `${mine} → FF-FF-FF-FF-FF-FF` },
           marked,
           { name: 'IP', value: `${had ?? '0.0.0.0'} → 255.255.255.255` },
-          { name: 'Inside', value: 'DHCP: can I have an address?' },
+          {
+            name: 'Inside',
+            value: had ? `DHCP: can I keep ${had}?` : 'DHCP: can I have an address?',
+          },
         ],
         ...(!by && { stop: true as const }),
       },
     ];
   }
-  const { by, mac, ip } = sent;
+  const { by, mac, ip, kept } = sent;
   return [
     {
       paths,
       at: id,
       where: nic(id),
       title: `${names[by]} to ${me}`,
-      says: `${me} takes ${ip}, and the mask, the gateway and the DNS server that come with it. This shows one question and one answer. A real one has two of each: an offer first, and then a yes.`,
+      says: kept
+        ? `${me} asked to keep its address, and this is the yes. The mask, the gateway and the DNS server come with it again. With a lease that’s still good, there’s no offer first.`
+        : `${me} takes ${ip}, and the mask, the gateway and the DNS server that come with it. This shows one question and one answer. A real one has two of each: an offer first, and then a yes.`,
       head: [
         { name: 'MAC', value: `${mac} → ${mine}` },
         marked,
-        { name: 'Inside', value: `DHCP: you can have ${ip}` },
+        { name: 'Inside', value: `DHCP: you can ${kept ? 'keep' : 'have'} ${ip}` },
       ],
       reply: true,
     },

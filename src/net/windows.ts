@@ -619,7 +619,7 @@ function probes(net: Net, on: HostId, ip: string, asked: Asked): Sent[] {
   const spent = short.map((hop, n): Sent => {
     const there = { ...asked.there, legs: legs.slice(0, n + 1), end: { is: 'arrived' as const } };
     const { trip } = hearsFrom(net, on, hop, source);
-    const report = { trip, says: 'TTL expired in transit' };
+    const report = { trip, says: 'Time Exceeded (TTL expired in transit)' };
     return { service: 'Ping', to: ip, ttl: n + 1, asked: { ok: false, there }, report };
   });
   if (end.is === 'loop') return spent;
