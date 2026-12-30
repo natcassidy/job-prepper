@@ -72,6 +72,10 @@
   font: inherit;
   white-space: pre;
 }
+.terminal:not([data-wide]) pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 .terminal .dim {
   color: #9aa3ad;
   margin-bottom: 8px;
@@ -181,6 +185,7 @@
   color: #4c545c;
   cursor: grab;
   touch-action: none;
+  user-select: none;
 }
 .window[data-front] .title {
   background: #fff;
@@ -194,13 +199,17 @@
   white-space: nowrap;
   font: 13px / 32px var(--sans);
 }
-.shutWindow {
+.shutWindow,
+.sizeWindow {
   width: 42px;
   height: 32px;
   border: 0;
   background: none;
   color: inherit;
   cursor: pointer;
+}
+.sizeWindow:hover {
+  background: #0001;
 }
 .shutWindow:hover {
   background: #c42b1c;
@@ -360,6 +369,9 @@
   font: 12px var(--sans);
   cursor: pointer;
 }
+.web .small {
+  padding-inline: 6px;
+}
 .small:disabled {
   opacity: 0.35;
   cursor: default;
@@ -453,6 +465,9 @@
 .order {
   white-space: nowrap;
 }
+.addresses {
+  white-space: pre-line;
+}
 
 .console {
   display: grid;
@@ -515,7 +530,7 @@
 
 .web {
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-columns: 104px minmax(0, 1fr);
   height: 100%;
   background: #fff;
   font-size: 13px;
@@ -550,8 +565,13 @@
   color: #1a1c1e;
 }
 .web .pane {
-  padding: 14px;
+  padding: 12px 10px;
 }
+/* Eight columns, on half of a small screen. */
+.web :is(th, td) {
+  padding-inline: 5px;
+}
+
 .web h2 {
   margin: 0 0 10px;
   font-size: 18px;

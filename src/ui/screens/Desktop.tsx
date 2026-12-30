@@ -1,6 +1,7 @@
 import { type PointerEvent, type ReactNode, useMemo, useRef } from 'react';
 import { type Do, type Lab, visit } from '../../net/lab';
 import { type HostId, names, site } from '../../net/net';
+import { complete } from '../../net/windows';
 import { Connections, Details, Ipv4 } from './Adapter';
 import { Browser } from './Browser';
 import { Dhcp, DnsManager } from './Consoles';
@@ -12,6 +13,7 @@ export interface Open {
   app: App;
   x: number; // per cent of the desktop
   y: number;
+  full?: boolean; // as big as the screen
 }
 /** What's open on one computer, the front one last. */
 export type Windows = Open[];
@@ -77,12 +79,13 @@ export function Desktop({
       <Terminal
         name={names[on]}
         head={
-          'Windows PowerShell\nCopyright (C) Microsoft Corporation. All rights reserved.\n\nType help to see what works here.'
+          'Windows PowerShell\nCopyright (C) Microsoft Corporation. All rights reserved.\n\nType help to see what works here. Tab finishes a word.'
         }
         prompt="PS C:\> "
         lines={lab.typed[on] ?? []}
         onLine={(line) => onDo({ do: 'type', on, line, prompt: 'PS C:\\> ' })}
         onClear={() => onDo({ do: 'clear', on })}
+        onTab={complete}
       />
     ),
     network: () => <Connections net={net} on={on} onOpen={front} />,
@@ -117,6 +120,13 @@ export function Desktop({
             area={area}
             onFront={() => front(each.app)}
             onClose={() => close(each.app)}
+            onSize={() =>
+              onWindows(
+                windows.map((other) =>
+                  other.app === each.app ? { ...other, full: !other.full } : other,
+                ),
+              )
+            }
             onMove={(x, y) =>
               onWindows(
                 windows.map((other) => (other.app === each.app ? { ...other, x, y } : other)),
@@ -155,11 +165,13 @@ function Window({
   app,
   x,
   y,
+  full = false,
   order,
   front,
   area,
   onFront,
   onClose,
+  onSize,
   onMove,
   children,
 }: Open & {
@@ -168,6 +180,7 @@ function Window({
   area: React.RefObject<HTMLDivElement | null>;
   onFront: () => void;
   onClose: () => void;
+  onSize: () => void;
   onMove: (x: number, y: number) => void;
   children: ReactNode;
 }) {
@@ -187,16 +200,24 @@ function Window({
       className={styles.window}
       aria-label={title}
       data-front={front ? '' : undefined}
-      style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: order }}
+      style={
+        full
+          ? { inset: 0, zIndex: order }
+          : { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: order }
+      }
       onPointerDownCapture={front ? undefined : onFront}
       onFocusCapture={front ? undefined : onFront}
     >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a double click is a short cut for the button in it */}
       <header
         className={styles.title}
         onPointerDown={(event) => {
-          if ((event.target as Element).closest('button')) return;
+          if (full || (event.target as Element).closest('button')) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           from.current = { px: event.clientX, py: event.clientY, x, y };
+        }}
+        onDoubleClick={(event) => {
+          if (!(event.target as Element).closest('button')) onSize();
         }}
         onPointerMove={drag}
         onPointerUp={() => {
@@ -205,6 +226,14 @@ function Window({
       >
         <Picture app={app} />
         <h2>{title}</h2>
+        <button
+          type="button"
+          className={styles.sizeWindow}
+          aria-label={`${full ? 'Restore' : 'Maximize'} ${title}`}
+          onClick={onSize}
+        >
+          {full ? '❐' : '☐'}
+        </button>
         <button
           type="button"
           className={styles.shutWindow}

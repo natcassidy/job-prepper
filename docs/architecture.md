@@ -32,7 +32,7 @@ learner ──► Do (type, plug, unplug, a setting, a page) ──► act(lab, 
 
 - `act` never changes what it's given. It returns a new `Lab`.
 - `settle`, at the end of `act`, does what a network does by itself: a computer whose link comes back asks for its address, a box writes a line about a port that changed, and the lab is `fixed` when every desk opens the site.
-- `sent` is what the last action put on the cables. The replay is made from it: `stepsOf` in `packet.ts` turns each trip into steps, and `Packet.tsx` moves along the same curves the cables are drawn with.
+- `sent` is what the last action put on the cables. The replay is made from it: `stepsOf` in `packet.ts` turns each trip into steps. A `Sent` is a trip there and back, and can carry a trace's own TTL or what a router said about it. A `Handout` is the part of DHCP that happens before there's an address. And `Packet.tsx` moves along the same curves the cables are drawn with.
 - A cable in the wall is part of the way. `run` in `flow.ts` follows a signal from a PC through the socket, the wall, the patch panel and the lead to the switch. The wall and the panel have no lights and no opinion.
 
 ## Adding things

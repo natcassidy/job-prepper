@@ -20,13 +20,15 @@ There's nothing between the learner and the network. No callers, no tickets, no 
 
 ## What there is to do
 
-**Look around.** Nothing's broken when it opens. Point at anything and the bottom line says what it is. Click a computer or a box to use it. Click a plug to pull it out, and click a socket to put it in.
+**Look around.** Nothing's broken when it opens. Point at anything and the bottom line says what it is. Click a computer or a box to use it. Click a plug to pull it out, and click a socket to put it in, or drag it there.
 
-**Watch packets.** After any command or page that sent something, *Watch the packets* plays it back along the real cables, one hop at a time. Beside it is what's written on the packet: the MAC addresses, the VLAN tag, the IP addresses, the TTL. What changed at a hop is marked. An ARP broadcast goes everywhere it really goes. When something stops a packet, the replay shows where and not why.
+**Watch packets.** After any command or page that sent something, *Watch the packets* plays it back along the real cables, one hop at a time. Beside it is what's written on the packet: the MAC addresses, the VLAN tag, the IP addresses, the TTL. What changed at a hop is marked. A broadcast goes everywhere it really goes, for ARP and for DHCP. A trace goes one hop further each time, and what a router says about a packet comes back as a packet. When something stops one, the replay shows where and not why.
 
 **Break something.** One thing goes wrong, anywhere, or of a kind they choose: cables, the switch, addresses, routing, DNS, the firewall. The app says only what anybody could see from the doorway: which screens don't have the site. Finding it is up to them, with the same tools they'd have at work.
 
-**Fix it.** By hand or by command, in whatever way really works. The app notices when every screen has the site again. Then a card says what was wrong, where it showed, and the usual fix. If their way left something behind that would trip somebody up later, it says that as well.
+**Fix it.** By hand or by command, in whatever way really works. The app notices when every screen has the site again. Then a card says what was wrong, where it showed, and the usual fix. If their way left something behind that would trip somebody up later, it says that it works, but not the way it was, and what's different.
+
+**Start over** puts the same trouble back as it was at first. *Nothing: make it all work*, under **Break something**, goes back to a network with nothing wrong.
 
 **Show the answer** is always there and costs nothing. It says the same, and leaves the network broken, so it can still be fixed by hand.
 

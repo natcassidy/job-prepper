@@ -8,12 +8,14 @@ export function Use({
   name,
   onUse,
   quiet = false,
+  marks,
   children,
 }: {
   say: string;
   name: string;
   onUse: () => void;
   quiet?: boolean; // no glow when it's pointed at
+  marks?: Record<`data-${string}`, string>; // for finding it in the picture
   children: ReactNode;
 }) {
   const onKeyDown = (event: KeyboardEvent) => {
@@ -28,6 +30,7 @@ export function Use({
       tabIndex={0}
       aria-label={name}
       data-say={say}
+      {...marks}
       className={quiet ? styles.quiet : styles.use}
       onClick={(event) => {
         event.stopPropagation();
@@ -129,11 +132,28 @@ export function LoosePlug({ at, colour }: { at: Spot; colour: string }) {
   );
 }
 
-export function Lead({ curve, colour, faint }: { curve: Curve; colour: string; faint: boolean }) {
+export function Lead({
+  curve,
+  colour,
+  faint,
+  say,
+}: {
+  curve: Curve;
+  colour: string;
+  faint: boolean;
+  say: string;
+}) {
   return (
-    <g className={faint ? styles.faint : undefined}>
+    <g className={faint ? styles.faint : undefined} data-say={say}>
       <path d={curve.d} className={styles.shadow} />
-      <path d={curve.d} fill="none" stroke="#0007" strokeWidth={9.5} strokeLinecap="round" />
+      <path
+        d={curve.d}
+        fill="none"
+        stroke="#0007"
+        strokeWidth={9.5}
+        strokeLinecap="round"
+        className={styles.sheath}
+      />
       <path d={curve.d} fill="none" stroke={colour} strokeWidth={7.5} strokeLinecap="round" />
       <path
         d={curve.d}

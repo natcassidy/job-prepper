@@ -251,9 +251,10 @@ describe('Windows', () => {
   it('keeps what went over the cables, so it can be watched', () => {
     const { sent } = act(begin(), { do: 'browse', on: 'teach', to: site });
     expect(sent.from).toBe('RM12-TEACH');
-    expect(sent.all.map(({ service }) => service)).toEqual(['DNS', 'HTTPS']);
+    expect(sent.all.map((each) => 'service' in each && each.service)).toEqual(['DNS', 'HTTPS']);
     const quiet = say(begin(), 'teach', 'ping 10.20.12.77').lab;
-    expect(quiet.sent.all[0]?.asked.there.asked?.length).toBeGreaterThan(0);
+    const [first] = quiet.sent.all;
+    expect(first && 'asked' in first && first.asked.there.asked?.length).toBeGreaterThan(0);
   });
 
   it('gives its address back, and gets one again', () => {

@@ -52,11 +52,13 @@ const SOFT = 420;
 const smooth = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** Moves the camera to where it should look, and lets a trackpad or a mouse move it as well. */
-function useCamera(target: Box) {
+function useCamera(target: Box, onMoved: () => void) {
   const [box, setBox] = useState(target);
   const now = useRef(box);
   now.current = box;
   const svg = useRef<SVGSVGElement>(null);
+  const moved = useRef(onMoved);
+  moved.current = onMoved;
 
   useEffect(() => {
     const from = now.current;
@@ -82,6 +84,22 @@ function useCamera(target: Box) {
     return () => cancelAnimationFrame(frame);
   }, [target]);
 
+  /** By this many pixels on the screen. */
+  const pan = useCallback((dx: number, dy: number) => {
+    const bounds = svg.current?.getBoundingClientRect();
+    if (!bounds) return;
+    moved.current();
+    setBox(({ x, y, w, h }) => {
+      const scale = Math.max(w / bounds.width, h / bounds.height);
+      return {
+        x: keep(x + dx * scale, world.x - w / 3, world.x + world.w - (w * 2) / 3),
+        y: keep(y + dy * scale, world.y - h / 3, world.y + world.h - (h * 2) / 3),
+        w,
+        h,
+      };
+    });
+  }, []);
+
   useEffect(() => {
     const it = svg.current;
     if (!it) return;
@@ -89,12 +107,10 @@ function useCamera(target: Box) {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const { x, y, w, h } = now.current;
-      const bounds = it.getBoundingClientRect();
-      const scale = Math.max(w / bounds.width, h / bounds.height);
-      const keep = (value: number, low: number, high: number) =>
-        Math.min(Math.max(value, low), Math.max(low, high));
       if (event.ctrlKey || event.metaKey) {
-        const by = keep(Math.exp(event.deltaY * 0.01), 240 / w, world.w / w);
+        moved.current();
+        const turn = keep(event.deltaY, -30, 30); // one notch of a mouse wheel counts for 100
+        const by = keep(Math.exp(turn * 0.01), 240 / w, world.w / w);
         const point = pointIn(it, event);
         setBox({
           x: point.x - (point.x - x) * by,
@@ -104,19 +120,17 @@ function useCamera(target: Box) {
         });
         return;
       }
-      setBox({
-        x: keep(x + event.deltaX * scale, world.x - w / 3, world.x + world.w - (w * 2) / 3),
-        y: keep(y + event.deltaY * scale, world.y - h / 3, world.y + world.h - (h * 2) / 3),
-        w,
-        h,
-      });
+      pan(event.deltaX, event.deltaY);
     };
     it.addEventListener('wheel', onWheel, { passive: false });
     return () => it.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [pan]);
 
-  return { svg, box };
+  return { svg, box, pan };
 }
+
+const keep = (value: number, low: number, high: number) =>
+  Math.min(Math.max(value, low), Math.max(low, high));
 
 function pointIn(svg: SVGSVGElement, { clientX, clientY }: { clientX: number; clientY: number }) {
   const matrix = svg.getScreenCTM();
@@ -128,7 +142,8 @@ function pointIn(svg: SVGSVGElement, { clientX, clientY }: { clientX: number; cl
 /** What a socket shows, in words: only what somebody standing there could see. */
 function sight(net: Net, end: End): string {
   const name = socketName(end);
-  const title = `${name[0]?.toUpperCase()}${name.slice(1)}`;
+  // A device's own name keeps its small letters.
+  const title = /^\w+\d\d /.test(name) ? name : `${name[0]?.toUpperCase()}${name.slice(1)}`;
   const [, cable] = cableIn(net, end) ?? [];
   const light = isPassive(end.device)
     ? 'No lights here: this only joins two cables.'
@@ -150,6 +165,7 @@ export function Scene({
   onOpen,
   onSay,
   onArrive,
+  onMoved,
   onLost,
 }: {
   net: Net;
@@ -161,9 +177,10 @@ export function Scene({
   onOpen: (device: DeviceId) => void;
   onSay: (say: string) => void;
   onArrive: () => void;
+  onMoved: () => void; // they moved the picture themselves
   onLost: () => void; // the keyboard has gone to something that isn't in view
 }) {
-  const { svg, box } = useCamera(look);
+  const { svg, box, pan } = useCamera(look, onMoved);
   const [held, setHeld] = useState<Spot | null>(null);
   const pages = useMemo(() => {
     const copy = structuredClone(net);
@@ -176,13 +193,14 @@ export function Scene({
   const say = useCallback(
     (event: PointerEvent | FocusEvent) => {
       const on = event.target as Element;
-      const at = on.closest(hand ? '[role="button"]' : '[data-say]'); // with a cable, only sockets
+      const at = on.closest(hand ? '[data-free]' : '[data-say]'); // with a cable, only sockets
       onSay(at?.getAttribute('data-say') ?? '');
     },
     [onSay, hand],
   );
 
   const drop = () => {
+    onSay('');
     onHand(null);
     setHeld(null);
   };
@@ -192,8 +210,64 @@ export function Scene({
     drop();
   };
   const take = (cable: string, side: 0 | 1) => {
+    onSay('');
     setHeld(null);
     onHand({ cable, side });
+  };
+  const pull = (end: End) => {
+    const [id = '', cable] = cableIn(net, end) ?? [];
+    if (!cable) return;
+    onChange({ do: 'unplug', end });
+    take(id, cable.ends[0]?.device === end.device && cable.ends[0].port === end.port ? 0 : 1);
+  };
+
+  // What had the focus is gone once a cable is out, or in. The focus goes with the cable.
+  const last = useRef(hand);
+  const drawn = useRef(net);
+  drawn.current = net;
+  const following = useRef(false);
+  useEffect(() => {
+    const it = hand ?? last.current;
+    last.current = hand;
+    if (!it || document.activeElement !== document.body) return;
+    const end = drawn.current.cables[it.cable]?.ends[it.side];
+    const mark = end ? key(end) : `loose ${it.cable} ${it.side}`;
+    following.current = true;
+    svg.current?.querySelector<SVGElement>(`[data-grab="${mark}"]`)?.focus({ preventScroll: true });
+    following.current = false;
+  }, [hand, svg]);
+
+  // Dragging does what clicking twice does, and dragging anything else moves the picture.
+  const press = useRef<{ x: number; y: number; grab: string | undefined; far: boolean } | null>(
+    null,
+  );
+  const dragged = useRef(false); // so that letting go isn't a click as well
+  const onDrag = (event: PointerEvent) => {
+    const from = press.current;
+    if (!from || hand) return;
+    if (event.buttons !== 1) {
+      press.current = null;
+      return;
+    }
+    const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+    if (!from.far && Math.hypot(dx, dy) < 6) return;
+    dragged.current = true;
+    if (!from.grab) pan(-dx, -dy);
+    else if (!from.far) {
+      const [device = '', one = '', two = ''] = from.grab.split(' ');
+      if (device === 'loose') take(one, two === '0' ? 0 : 1);
+      else pull({ device, port: one } as End);
+    }
+    press.current = { ...from, x: event.clientX, y: event.clientY, far: true };
+  };
+  const onLetGo = (event: PointerEvent) => {
+    const from = press.current;
+    press.current = null;
+    if (!from?.far || !from.grab || !hand) return;
+    const over = document.elementFromPoint(event.clientX, event.clientY);
+    const free = over?.closest('[data-free]')?.getAttribute('data-free')?.split(' ');
+    if (free) plug({ device: free[0], port: free[1] } as End);
+    else drop();
   };
 
   return (
@@ -213,10 +287,22 @@ export function Scene({
         const all = event.currentTarget.getBoundingClientRect();
         const seen =
           at.right > all.left && at.left < all.right && at.bottom > all.top && at.top < all.bottom;
-        if (!seen) onLost();
+        if (!seen && !following.current) onLost();
       }}
       onPointerLeave={() => onSay('')}
+      onPointerDown={(event) => {
+        dragged.current = false;
+        if (event.button !== 0) return;
+        const grab = (event.target as Element).closest('[data-grab]')?.getAttribute('data-grab');
+        press.current = { x: event.clientX, y: event.clientY, grab: grab ?? undefined, far: false };
+      }}
+      onPointerUp={onLetGo}
+      onClickCapture={(event) => {
+        if (dragged.current) event.stopPropagation();
+        dragged.current = false;
+      }}
       onPointerMove={(event) => {
+        onDrag(event);
         if (hand && svg.current) {
           const { x, y } = pointIn(svg.current, event);
           setHeld({ x, y: y + 6 });
@@ -258,7 +344,12 @@ export function Scene({
         const at = side !== undefined && held ? { side, at: held } : undefined;
         return (
           <g key={id} className={styles.lead}>
-            <Lead curve={curve(cable, id, at)} colour={cable.colour} faint={!!step} />
+            <Lead
+              curve={curve(cable, id, at)}
+              colour={cable.colour}
+              faint={!!step}
+              say={`Cable ${cable.label}, from ${cable.ends.map((end) => (end ? socketName(end) : 'a loose end')).join(' to ')}.`}
+            />
           </g>
         );
       })}
@@ -272,18 +363,13 @@ export function Scene({
         const [, cable] = cableIn(net, end) ?? [];
         const at = socketAt(end);
         if (cable) {
-          const side =
-            cable.ends[0]?.device === end.device && cable.ends[0].port === end.port ? 0 : 1;
-          const [id = ''] = cableIn(net, end) ?? [];
           return (
             <Use
               key={key(end)}
               name={`Pull cable ${cable.label} out of ${socketName(end)}`}
               say={sight(net, end)}
-              onUse={() => {
-                onChange({ do: 'unplug', end });
-                take(id, side);
-              }}
+              marks={{ 'data-grab': key(end) }}
+              onUse={() => pull(end)}
             >
               <rect x={at.x - 19} y={at.y - 19} width={38} height={38} fill="transparent" />
               <Plug at={at} colour={cable.colour} />
@@ -296,6 +382,7 @@ export function Scene({
               key={key(end)}
               name={`Plug it into ${socketName(end)}`}
               say={`${socketName(end)}: click to plug the cable in here.`}
+              marks={{ 'data-free': key(end) }}
               onUse={() => plug(end)}
               quiet
             >
@@ -333,6 +420,7 @@ export function Scene({
               <Use
                 name={`Pick up the loose end of cable ${cable.label}`}
                 say={`The loose end of cable ${cable.label}. Click to pick it up, then click a socket.`}
+                marks={{ 'data-grab': `loose ${id} ${side}` }}
                 onUse={() => (mine ? drop() : take(id, side))}
               >
                 <rect x={at.x - 20} y={at.y - 24} width={40} height={50} fill="transparent" />

@@ -307,7 +307,7 @@ export function Dhcp({
   );
 }
 
-const anywhere = (list: string[]) => (list.length === 0 ? 'any' : list.join(', '));
+const anywhere = (list: string[]) => (list.length === 0 ? 'any' : list.join('\n'));
 const pages = ['Rules', 'Routes', 'Interfaces', 'Log'] as const;
 
 /** The firewall is managed on a web page of its own. Every maker's looks different, and has these. */
@@ -347,8 +347,8 @@ export function Firewall({
               <tr key={rule.name} data-off={rule.on ? undefined : ''}>
                 <td>{i + 1}</td>
                 <td>{rule.name}</td>
-                <td>{anywhere(rule.from)}</td>
-                <td>{anywhere(rule.to)}</td>
+                <td className={styles.addresses}>{anywhere(rule.from)}</td>
+                <td className={styles.addresses}>{anywhere(rule.to)}</td>
                 <td>{rule.service === 'Any' ? 'any' : rule.service}</td>
                 <td data-allow={rule.allow}>{rule.allow ? 'Allow' : 'Block'}</td>
                 <td>

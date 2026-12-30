@@ -164,8 +164,9 @@
 .replay:has(dl) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px 24px;
-  min-height: 176px;
+  height: 232px; /* the same for every step, so the picture doesn't jump */
 }
 .words h2 {
   font-size: 17px;
@@ -177,6 +178,10 @@
   background: var(--good-tint);
   color: var(--good);
   font-size: 13px;
+}
+.words,
+.replay dl {
+  overflow: auto;
 }
 .words p {
   max-width: 60ch;

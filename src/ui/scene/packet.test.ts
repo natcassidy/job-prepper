@@ -64,6 +64,66 @@ describe('what a packet does, step by step', () => {
     expect(head(steps.at(-1), 'TTL')).toBe('0');
   });
 
+  const on = (id: 'teach' | 'dana', line: string): Do => ({ do: 'type', on: id, line, prompt: '' });
+  const titles = (steps: ReturnType<typeof stepsOf>) => steps.map(({ title }) => title);
+
+  it('follows a trace one hop further each time', () => {
+    const steps = watch(begin(), on('teach', 'tracert 10.20.4.32'));
+    expect(titles(steps)).toEqual([
+      ...['RM12-TEACH to rt01', 'rt01 to RM12-TEACH'],
+      ...['RM12-TEACH to rt01', 'rt01 to fw01', 'fw01 to rt01', 'rt01 to RM12-TEACH'],
+      ...['RM12-TEACH to rt01', 'rt01 to fw01', 'fw01 to LMS01'],
+      ...['LMS01 to fw01', 'fw01 to rt01', 'rt01 to RM12-TEACH'],
+    ]);
+    expect(head(steps[0], 'TTL')).toBe('1');
+    expect(head(steps[1], 'Inside')).toBe('ICMP: TTL expired in transit');
+    expect(steps[3]?.says).toContain('fw01 throws it away');
+    expect(head(steps[8], 'TTL')).toBe('1');
+    expect(head(steps[9], 'Inside')).toBe('ICMP echo reply');
+  });
+
+  it('asks the server directly with an address, and everyone without one', () => {
+    const lab = begin();
+    expect(titles(watch(lab, on('dana', 'ipconfig /renew')))).toEqual([
+      ...['LT-DANA to rt01', 'rt01 to fw01', 'fw01 to DNS01'],
+      ...['DNS01 to fw01', 'fw01 to rt01', 'rt01 to LT-DANA'],
+    ]);
+    const steps = watch(lab, on('dana', 'ipconfig /release'), on('dana', 'ipconfig /renew'));
+    expect(titles(steps)).toEqual([
+      'LT-DANA asks everyone for an address',
+      ...['rt01 to fw01', 'fw01 to DNS01', 'DNS01 to fw01', 'fw01 to rt01', 'rt01 to LT-DANA'],
+    ]);
+    expect(head(steps[0], 'MAC')).toContain('→ FF-FF-FF-FF-FF-FF');
+    expect(head(steps[0], 'VLAN tag')).toBe('8, on the trunk');
+    expect(head(steps.at(-1), 'Inside')).toBe('DHCP: you can have 10.20.8.50');
+  });
+
+  it('shows how far a question for an address gets when nobody answers', () => {
+    const sw = (line: string): Do => ({ do: 'type', on: 'sw01', line, prompt: '' });
+    const moved = ['enable', 'conf t', 'vlan 99', 'int gi1/0/13', 'switchport access vlan 99'];
+    const lab = [on('dana', 'ipconfig /release'), ...moved.map(sw)].reduce(act, begin());
+    const steps = watch(lab, on('dana', 'ipconfig /renew'));
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ stop: true, at: 'dana' });
+    expect(steps[0]?.paths[0]?.at(-1)?.to).toEqual({ device: 'sw01', port: '13' });
+  });
+
+  it('shows a server that has nothing to give', () => {
+    const lab = [
+      on('dana', 'ipconfig /release'),
+      { do: 'range', scope: 'Staff', first: '10.20.8.1', last: '10.20.8.1' } as const,
+    ].reduce<Lab>(act, begin());
+    const steps = watch(lab, on('dana', 'ipconfig /renew'));
+    expect(steps.at(-1)).toMatchObject({ stop: true, title: 'DNS01 doesn’t answer' });
+  });
+
+  it('brings back what a router says about it', () => {
+    const steps = watch(begin(), ping('10.20.50.7'));
+    expect(titles(steps)).toEqual(['RM12-TEACH to rt01', 'It stops at rt01', 'rt01 to RM12-TEACH']);
+    expect(steps[1]?.where).toEqual({ device: 'rt01', port: '0' });
+    expect(head(steps[2], 'Inside')).toBe('ICMP: Destination host unreachable');
+  });
+
   it('says where it stops, and not why', () => {
     const steps = watch(begin(), { do: 'rule', at: 0, on: false }, ping('10.20.4.32'));
     expect(steps.at(-1)).toMatchObject({ stop: true, title: 'It stops at fw01', at: 'fw01' });

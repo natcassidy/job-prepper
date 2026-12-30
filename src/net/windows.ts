@@ -1,5 +1,6 @@
 import { isAddress, lastOf, mask, networkOf, number } from './address';
 import {
+  type Asked,
   arpTable,
   ask,
   fullName,
@@ -8,6 +9,7 @@ import {
   type Lookup,
   lit,
   lookUp,
+  type Moved,
   type Outcome,
   release,
   remember,
@@ -36,7 +38,7 @@ interface Call {
   words: string[];
   line: string;
   get: (param: string) => string | undefined;
-  log: Sent[]; // what it sends goes in here
+  log: Moved[]; // what it sends goes in here
 }
 
 interface Command {
@@ -53,11 +55,14 @@ const docs = 'https://learn.microsoft.com/windows-server/administration/windows-
 const setting = (label: string, value: string) => `   ${label} : ${value}`;
 const failed = 'PING: transmit failed. General failure.';
 
+/** Windows makes one of these up. It isn't the trouble, only a sign of it. */
+const madeUp =
+  '169.254 is an address that Windows makes up when it asks for one and gets no answer.';
+
 const commands: Command[] = [
   {
     name: 'ipconfig',
-    summary:
-      'See this computer’s address. /all shows everything, /release and /renew get a new one',
+    summary: 'See its address. Also /all, /release and /renew',
     example: 'ipconfig /all',
     source: `${docs}/ipconfig`,
     run: ({ net, on, words, log }) => {
@@ -85,10 +90,12 @@ const commands: Command[] = [
         }[done];
         return { text: [...head, why].join('\n') };
       }
+      const auto = using(net, on)?.itself;
       if (option === '/all') {
+        const without = 'We’ve left out the IPv6 lines, and when a lease began and runs out.';
         return {
           text: [...head, ...everything(net, on)].join('\n'),
-          note: 'We’ve left out the IPv6 lines, and when a lease began and runs out.',
+          note: auto ? `${madeUp} ${without}` : without,
         };
       }
       if (option === '/flushdns') {
@@ -96,7 +103,10 @@ const commands: Command[] = [
       }
       if (option)
         return { text: '', note: 'This console knows /all, /release, /renew and /flushdns.' };
-      return { text: [...head, ...brief(net, on)].join('\n') };
+      return {
+        text: [...head, ...brief(net, on)].join('\n'),
+        ...(auto && { note: madeUp }),
+      };
     },
   },
   {
@@ -137,7 +147,7 @@ const commands: Command[] = [
   },
   {
     name: 'tracert',
-    summary: 'See each router on the way to an address, and where the replies stop',
+    summary: 'See each router on the way, and where the replies stop',
     example: 'tracert 10.20.4.32',
     source: `${docs}/tracert`,
     run: ({ net, on, words, log }) => {
@@ -155,7 +165,7 @@ const commands: Command[] = [
   },
   {
     name: 'arp',
-    summary: 'See the neighbours this computer has found, and their MAC addresses',
+    summary: 'See the neighbours it has found, by MAC address',
     example: 'arp -a',
     source: `${docs}/arp`,
     run: ({ net, on, words }) => {
@@ -279,7 +289,7 @@ const commands: Command[] = [
       }
       const { ip } = found;
       // It only pings when the port gave no answer, or when there's no port.
-      const pinging: Sent[] = [];
+      const pinging: Moved[] = [];
       const ping = pingOnce(net, on, ip, pinging);
       if (ping.reply === failed) {
         return {
@@ -362,8 +372,23 @@ function find(typed: string): Command | undefined {
   );
 }
 
+/** The line with its last word finished, when only one thing fits: a command, or one of its options. */
+export function complete(line: string): string {
+  const begun = /\S+$/.exec(line)?.[0] ?? '';
+  const before = line.slice(0, line.length - begun.length);
+  const [first] = before.trim().split(/\s+/);
+  const all =
+    !first || first.toLowerCase() === 'help'
+      ? commandNames
+      : (find(first)?.params ?? []).map(({ name }) => `-${name}`);
+  const fits = begun
+    ? all.filter((each) => each.toLowerCase().startsWith(begun.toLowerCase()))
+    : [];
+  return fits.length === 1 ? `${before}${fits[0]}` : line;
+}
+
 /** Types one line on one computer. */
-export function type(net: Net, on: HostId, typed: string, log: Sent[] = []): Printed {
+export function type(net: Net, on: HostId, typed: string, log: Moved[] = []): Printed {
   const { line, stages } = parse(typed);
   const [first, ...pipes] = stages;
   if (!first) return { text: '' };
@@ -408,7 +433,7 @@ function target(
   net: Net,
   on: HostId,
   words: string[],
-  log: Sent[],
+  log: Moved[],
   usage: string, // what to say about an option
   unknown: (name: string) => string,
 ): Printed | { name: string; ip: string } {
@@ -423,7 +448,7 @@ function target(
 }
 
 /** Looking a name up sends something too. */
-function looked(net: Net, { asked }: Lookup, server: string, log: Sent[]) {
+function looked(net: Net, { asked }: Lookup, server: string, log: Moved[]) {
   if (asked) remember(net, asked, 'DNS', server, log);
 }
 
@@ -438,7 +463,7 @@ interface Pinged {
  * One ping, and what Windows prints for it. A router that can't pass something on says so, if it
  * knows the way back.
  */
-function pingOnce(net: Net, on: HostId, ip: string, log: Sent[]): Pinged {
+function pingOnce(net: Net, on: HostId, ip: string, log: Moved[]): Pinged {
   if (ip.startsWith('127.')) {
     const reply = `Reply from ${ip}: bytes=32 time<1ms TTL=128`;
     return { reply, ok: true, received: true, status: 'Success' };
@@ -479,8 +504,12 @@ function pingOnce(net: Net, on: HostId, ip: string, log: Sent[]): Pinged {
   }
   const what = unreachable(end, last?.device);
   if (last && (what || end.is === 'loop')) {
-    const heard = hearsFrom(net, on, last, source);
-    if (!heard.ok) return silence;
+    const { ok, trip } = hearsFrom(net, on, last, source);
+    const sent = log.at(-1);
+    if (what && sent && 'asked' in sent) {
+      sent.report = { trip, says: `Destination ${what} unreachable` };
+    }
+    if (!ok) return silence;
     const says = what ? `Destination ${what} unreachable.` : 'TTL expired in transit.';
     return {
       ...silence,
@@ -518,7 +547,7 @@ function trace(
   net: Net,
   on: HostId,
   { name, ip }: { name: string; ip: string },
-  log: Sent[],
+  log: Moved[],
 ): Printed {
   const head =
     name === ip
@@ -526,9 +555,10 @@ function trace(
       : ['', `Tracing route to ${name} [${ip}]`, 'over a maximum of 30 hops:', ''];
   const row = (n: number, text: string) => `${String(n).padStart(3)}  ${text}`;
   const asked = ask(net, on, ip, 'Ping');
-  remember(net, asked, 'Ping', ip, log);
+  remember(net, asked, 'Ping', ip);
   const { there } = asked;
   const { end, hops, source } = there;
+  log.push(...probes(net, on, ip, asked));
   if (end.is === 'offline' || (end.is === 'no route' && hops.length === 0)) {
     return { text: [...head, row(1, 'General failure.'), '', 'Trace complete.'].join('\n') };
   }
@@ -571,6 +601,36 @@ function trace(
           note: 'fw01 answers a trace. Many firewalls don’t, and show up as a row of stars.',
         }),
   };
+}
+
+/**
+ * What a trace sends: one that may go a single hop, then two, and so on. Each router throws away
+ * the one that runs out there, and says so. A real one sends three of each.
+ */
+function probes(net: Net, on: HostId, ip: string, asked: Asked): Sent[] {
+  const { hops, legs, end, source } = asked.there;
+  // A router looks for a route first, and a loop would go on to 30.
+  const short =
+    end.is === 'loop'
+      ? hops.slice(0, 3)
+      : end.is === 'arrived' || end.is === 'no route'
+        ? hops.slice(0, -1)
+        : hops;
+  const spent = short.map((hop, n): Sent => {
+    const there = { ...asked.there, legs: legs.slice(0, n + 1), end: { is: 'arrived' as const } };
+    const { trip } = hearsFrom(net, on, hop, source);
+    const report = { trip, says: 'TTL expired in transit' };
+    return { service: 'Ping', to: ip, ttl: n + 1, asked: { ok: false, there }, report };
+  });
+  if (end.is === 'loop') return spent;
+  const last = hops.at(-1);
+  const what = last && unreachable(end, last.device);
+  const report = what && {
+    trip: hearsFrom(net, on, last, source).trip,
+    says: `Destination ${what} unreachable`,
+  };
+  const whole: Sent = { service: 'Ping', to: ip, ttl: short.length + 1, asked };
+  return [...spent, { ...whole, ...(report && { report }) }];
 }
 
 function brief(net: Net, on: HostId): string[] {

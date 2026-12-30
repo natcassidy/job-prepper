@@ -72,7 +72,7 @@ export function Terminal({
     // biome-ignore lint/a11y/useKeyWithClickEvents: the prompt is right there for the keyboard
     <div
       className={styles.terminal}
-      data-wide={ask ? '' : undefined}
+      data-wide={ask ? '' : undefined} // a switch's tables fit, and Windows' lines wrap
       onClick={() => {
         if (!window.getSelection()?.toString()) input.current?.focus({ preventScroll: true });
       }}

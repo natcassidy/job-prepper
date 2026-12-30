@@ -54,14 +54,16 @@ export const Building = memo(function Building() {
       />
 
       {/* The tray that carries every room's cables to the rack. */}
-      <rect x={40} y={tray - 12} width={1116} height={24} className={styles.tray} />
-      <rect x={riser - 12} y={tray - 12} width={24} height={560} className={styles.tray} />
-      <path
-        d={`M54 ${tray}H1156`}
-        strokeWidth={24}
-        strokeDasharray="4 25"
-        className={styles.rung}
-      />
+      <g data-say="A cable tray. The cables in the walls run along it to the rack.">
+        <rect x={40} y={tray - 12} width={1116} height={24} className={styles.tray} />
+        <rect x={riser - 12} y={tray - 12} width={24} height={560} className={styles.tray} />
+        <path
+          d={`M54 ${tray}H1156`}
+          strokeWidth={24}
+          strokeDasharray="4 25"
+          className={styles.rung}
+        />
+      </g>
 
       <text x={room.x + 20} y={room.y + room.h - 8} className={styles.roomName}>
         Room 12

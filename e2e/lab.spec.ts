@@ -62,8 +62,16 @@ test.describe('the building', () => {
     await open(page);
     await button(page, /^Pull cable Desk S-07 out of wall socket S-07/).press('Enter');
     await expect(state(page)).toHaveText('Something is cut off');
+    // The focus is never lost: it stays at the socket, or goes to the end that hangs loose.
+    await expect(button(page, 'Plug it into wall socket S-07')).toBeFocused();
+    await expect(page.getByText(/in your hand\. Click a free socket/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    const loose = button(page, 'Pick up the loose end of cable Desk S-07');
+    await expect(loose).toBeFocused();
+    await loose.press('Enter');
     await button(page, 'Plug it into wall socket S-07').press('Enter');
     await expect(state(page)).toHaveText('Everything works');
+    await expect(button(page, /^Pull cable Desk S-07 out of wall socket S-07/)).toBeFocused();
     await button(page, /^Use RM12-TEACH/).press('Enter');
     await expect(page.getByLabel('Type a command on RM12-TEACH')).toBeFocused();
     // What it goes to next comes into view.
@@ -81,6 +89,38 @@ test.describe('the building', () => {
     await button(page, 'Pick up the loose end of cable SR-3').click();
     await button(page, 'Plug it into the network port of LMS01').click();
     await expect(state(page)).toHaveText('Everything works');
+  });
+
+  test('a plug can be dragged to another socket, and the picture can be dragged', async ({
+    page,
+  }) => {
+    await open(page);
+    await button(page, 'Rack').click();
+    const middle = async (name: string) => {
+      const box = await button(page, name).boundingBox();
+      if (!box) throw new Error(`${name} isn’t in the picture`);
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    const plug = 'Pull cable S-07 out of sw01 Gi1/0/13';
+    const home = await middle(plug);
+    await page.mouse.move(...home);
+    await page.mouse.down();
+    await page.mouse.move(home[0] + 20, home[1] - 40, { steps: 3 });
+    await page.mouse.move(...(await middle('Plug it into sw01 Gi1/0/15')), { steps: 3 });
+    await page.mouse.up();
+    await expect(state(page)).toHaveText('Something is cut off');
+    await expect(button(page, 'Pull cable S-07 out of sw01 Gi1/0/15')).toBeVisible();
+
+    const view = page.getByRole('group', { name: /^The building/ });
+    const before = await view.getAttribute('viewBox');
+    const [x, y] = await middle('Open the console of rt01, the router');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y, { steps: 4 });
+    await page.mouse.up();
+    expect(await view.getAttribute('viewBox')).not.toBe(before);
+    await expect(page.getByLabel(/^Type a command/)).toBeHidden(); // it wasn't a click
+    await expect(button(page, 'Rack')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('a trackpad moves and zooms it, and a view puts it back', async ({ page }) => {
@@ -113,9 +153,12 @@ test.describe('something broken', () => {
     await expect(answer.getByRole('heading', { name: 'What’s wrong' })).toBeVisible();
     await expect(state(page)).toHaveText('One thing is broken'); // it still is
     await expectSound(page);
-    await button(page, 'Reset').click();
+    await button(page, 'Start over').click();
     await expect(answer).toBeHidden();
     await expect(state(page)).toHaveText('One thing is broken'); // the same one, from the start
+    await button(page, 'Break something').click();
+    await button(page, 'Nothing: make it all work').click();
+    await expect(state(page)).toHaveText('Everything works');
   });
 
   test('is found and mended on the switch', async ({ page }) => {
@@ -141,6 +184,7 @@ test.describe('something broken', () => {
     await button(page, 'Show the answer').click();
     await button(page, 'Close').click();
     await expect(page.getByRole('region', { name: 'What was wrong' })).toBeHidden();
+    await expect(button(page, 'Show the answer')).toBeFocused(); // it can be read again
     await button(page, /^Pick up the loose end/).click();
     await button(page, 'Plug it into patch panel 12-05').click();
     await expect(state(page)).toHaveText('Fixed');
@@ -196,6 +240,10 @@ test.describe('the screens', () => {
     await page.mouse.up();
     expect((await browser.boundingBox())?.y).not.toBe(before?.y);
 
+    await button(page, 'Maximize Browser').click();
+    const area = await page.getByRole('region', { name: 'Browser' }).boundingBox();
+    expect(area?.width).toBeGreaterThan((before?.width ?? 0) * 1.2);
+    await button(page, 'Restore Browser').click();
     await button(page, 'Close Browser').click();
     await expect(browser).toBeHidden();
     await page.getByRole('toolbar', { name: 'Taskbar' }).getByText('Browser').click();
@@ -237,6 +285,9 @@ test.describe('the screens', () => {
       await button(page, part).click();
       await expect(page.getByRole('heading', { name: part })).toBeVisible();
     }
+    await page.setViewportSize({ width: 1100, height: 850 });
+    await expect(button(page, 'Move Ping down')).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 850 });
     await expectSound(page);
     await page.getByLabel('Rule Learning site').uncheck();
     await expect(state(page)).toHaveText('Something is cut off');
@@ -250,14 +301,56 @@ test.describe('the screens', () => {
     await button(page, /Watch the packets/).click();
     const replay = page.getByRole('region', { name: 'Watch the last packets' });
     await expect(replay.getByRole('heading')).toHaveText('LT-DANA to rt01');
+    const tall = (await replay.boundingBox())?.height;
     await expect(replay).toContainText('8, on the trunk');
     await button(page, 'Next').click();
     await expect(replay.getByRole('heading')).toHaveText('rt01 to fw01');
     await expect(replay).toContainText('127');
+    expect((await replay.boundingBox())?.height).toBe(tall); // or the building would jump
     await expectSound(page);
     await picture(page, 'packet');
-    await button(page, 'Stop watching').click();
+    // Pulling a cable ends it, and the picture stays where it was.
+    const view = page.getByRole('group', { name: /^The building/ });
+    const before = await view.getAttribute('viewBox');
+    await button(page, 'Pull cable UP-1 out of rt01 Gi0/0').click();
     await expect(replay.getByRole('heading')).toBeHidden();
+    expect(await view.getAttribute('viewBox')).toBe(before);
+  });
+
+  test('a packet that’s stopped is drawn where it was stopped', async ({ page }) => {
+    await open(page);
+    await button(page, /web page of fw01/).click();
+    await page.getByLabel('Rule Ping').uncheck();
+    await button(page, 'Building').click();
+    await button(page, /^Use RM12-TEACH/).click();
+    await type(page, 'ping 10.20.4.32');
+    await button(page, /Watch the packets/).click();
+    await button(page, 'Next').click();
+    await button(page, 'Next').click();
+    await expect(page.getByRole('heading', { name: 'It stops at fw01' })).toBeVisible();
+    await picture(page, 'stopped');
+    await button(page, 'Stop watching').click();
+    await expect(button(page, /Watch the packets/)).toBeVisible();
+  });
+
+  test('PowerShell finishes words, and wraps what doesn’t fit', async ({ page }) => {
+    await open(page);
+    await button(page, /^Use RM12-TEACH/).click();
+    const input = page.getByLabel('Type a command on RM12-TEACH');
+    await input.fill('test');
+    await input.press('Tab');
+    await expect(input).toHaveValue('Test-NetConnection');
+    await input.pressSequentially(' 10.20.4.32 -p');
+    await input.press('Tab');
+    await expect(input).toHaveValue('Test-NetConnection 10.20.4.32 -Port');
+    await expect(input).toBeFocused();
+    await input.fill('help');
+    await input.press('Enter');
+    const over = await page
+      .getByRole('log')
+      .evaluate(({ parentElement: it }) => (it ? it.scrollWidth - it.clientWidth : -1));
+    expect(over).toBe(0);
+    await picture(page, 'powershell');
   });
 });
 

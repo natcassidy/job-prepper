@@ -130,6 +130,13 @@ export function hears(net: Net, from: End, vlan: number | undefined): Neighbour[
   return follow(from, vlan, [], []);
 }
 
+/** Everywhere a broadcast gets to, or only its first stop when nobody is behind that. */
+function reach(net: Net, from: End, vlan: number | undefined): Wire[][] {
+  const heard = hears(net, from, vlan).map(({ wires }) => wires);
+  if (heard.length > 0 || !lit(net, from)) return heard;
+  return [(run(net, from) ?? []).map((wire) => ({ ...wire, ...(vlan && { vlan }) }))];
+}
+
 /** The VLAN a frame is in once the switch has it. None means that the switch drops it. */
 function belongs(net: Net, port: string, tag: number | undefined): number | undefined {
   const { trunk, vlan } = net.ports[port] ?? { vlan: 0 };
@@ -257,10 +264,9 @@ export function travel(
     const next = route.via ?? to;
     const found = neighbours(net, at, route.out).find((each) => each.at.ip === next);
     if (!found) {
-      const heard = hears(net, { device: at, port: route.out.port }, route.out.vlan);
       return {
         ...done({ is: 'no neighbour', missing: next }),
-        asked: heard.map(({ wires }) => wires),
+        asked: reach(net, { device: at, port: route.out.port }, route.out.vlan),
       };
     }
     legs.push({ from: at, out: route.out, to: found.device, at: found.at, wires: found.wires });
@@ -324,15 +330,9 @@ function serves(device: DeviceId, service: Service): boolean {
 
 /** Whether what a router on the way says can get back to whoever asked. */
 export function hearsFrom(net: Net, from: DeviceId, hop: Trip['hops'][number], source: string) {
-  const { end, hops, path, met } = travel(net, hop.device, source, 'Ping', {
-    source: hop.ip,
-    reply: true,
-  });
-  return {
-    ok: end.is === 'arrived' && (hops.at(-1)?.device ?? hop.device) === from,
-    path,
-    met,
-  };
+  const trip = travel(net, hop.device, source, 'Ping', { source: hop.ip, reply: true });
+  const { end, hops } = trip;
+  return { ok: end.is === 'arrived' && (hops.at(-1)?.device ?? hop.device) === from, trip };
 }
 
 /** How many routers a packet may still pass, as its sender sets it. */
@@ -343,15 +343,33 @@ export interface Sent {
   service: Service;
   to: string;
   asked: Asked;
+  ttl?: number; // tracert sets its own
+  report?: { trip: Trip & { source: string }; says: string }; // what a router said about it
+  silent?: true; // it got there, and the server had nothing to give
 }
+
+/** DHCP between a computer and the router: a question to everyone, or what comes back. */
+export type Handout = { id: HostId; paths: Wire[][] } & (
+  | { handout: 'ask'; by: DeviceId | undefined; had: string | undefined } // who passes it on
+  | { handout: 'give'; by: DeviceId; mac: string; ip: string }
+);
+
+export type Moved = Sent | Handout;
 
 /**
  * Keeps what the devices themselves would remember: neighbours, and what the firewall stopped.
  * `log` is where the caller collects what went over the cables.
  */
-export function remember(net: Net, asked: Asked, service: Service, to: string, log?: Sent[]) {
+export function remember(
+  net: Net,
+  asked: Asked,
+  service: Service,
+  to: string,
+  log?: Moved[],
+  more: Partial<Sent> = {},
+) {
   const { there, back } = asked;
-  log?.push({ service, to, asked });
+  log?.push({ service, to, asked, ...more });
   for (const [device, ip] of [...there.met, ...(back?.met ?? [])]) {
     const known = net.met[device] ?? [];
     if (!known.includes(ip)) net.met[device] = [...known, ip];
@@ -364,39 +382,70 @@ export function remember(net: Net, asked: Asked, service: Service, to: string, l
 
 export type Renewed = 'ok' | 'offline' | 'typed' | 'no answer';
 
-/** Asks for an address, through the router, as a computer does when its cable goes in. */
-export function renew(net: Net, id: HostId, log?: Sent[]): Renewed {
-  const host = net.hosts[id];
-  if (host.typed) return 'typed';
+/** What `ipconfig /renew` does: it asks the server directly if it can, and everyone if it can't. */
+export function renew(net: Net, id: HostId, log?: Moved[]): Renewed {
+  const { typed, lease } = net.hosts[id];
+  if (typed) return 'typed';
   if (!lit(net, nic(id))) return 'offline';
+  if (lease) {
+    const asked = ask(net, id, servers.dns, 'DHCP');
+    const given = asked.ok && give(net, id, lease.ip);
+    remember(net, asked, 'DHCP', servers.dns, log, asked.ok && !given ? { silent: true } : {});
+    if (given) return 'ok';
+  }
+  return discover(net, id, log) ? 'ok' : 'no answer';
+}
+
+/** Asks everyone for an address, as a computer does when its cable goes in. A router passes it on. */
+function discover(net: Net, id: HostId, log?: Moved[]): boolean {
+  const host = net.hosts[id];
   delete host.released;
-  for (const { device, at } of hears(net, nic(id), undefined)) {
-    const heard = (at.relay ?? []).filter((server) => {
+  const heard = hears(net, nic(id), undefined);
+  const relays = heard.filter(({ at }) => at.relay);
+  const [first] = relays;
+  log?.push({
+    handout: 'ask',
+    id,
+    by: first?.device,
+    had: host.lease?.ip,
+    paths: reach(net, nic(id), undefined),
+  });
+  for (const { device, at, wires } of relays) {
+    for (const server of at.relay ?? []) {
       const asked = ask(net, device, server, 'DHCP', at.ip);
-      remember(net, asked, 'DHCP', server, log);
-      return asked.ok;
-    });
-    if (heard.length === 0) continue;
-    const scope = net.scopes.find((each) => isIn(at.ip, each.network, each.length));
-    const ip = scope && pick(net, id, scope.first, scope.last);
-    if (!ip) continue;
+      const ip = asked.ok ? give(net, id, at.ip) : undefined;
+      remember(net, asked, 'DHCP', server, log, asked.ok && !ip ? { silent: true } : {});
+      if (!ip) continue;
+      const back = wires.map((wire) => ({ ...wire, from: wire.to, to: wire.from })).reverse();
+      log?.push({ handout: 'give', id, by: device, mac: at.mac, ip, paths: [back] });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The server picks from the scope for the network that the question came from. */
+function give(net: Net, id: HostId, from: string): string | undefined {
+  const host = net.hosts[id];
+  const scope = net.scopes.find((each) => isIn(from, each.network, each.length));
+  const ip = scope && pick(net, id, scope.first, scope.last);
+  if (ip) {
     const { length, gateway, dns } = scope;
     host.lease = { ip, length, gateway, dns };
     net.leases = [
       ...net.leases.filter((each) => each.mac !== host.mac || !isIn(each.ip, ip, length)),
       { ip, name: host.name, mac: host.mac },
-    ].sort((a, b) => number(a.ip) - number(b.ip));
-    return 'ok';
+    ];
   }
   net.leases.sort((a, b) => number(a.ip) - number(b.ip));
-  return 'no answer';
+  return ip;
 }
 
 /** Whether the server itself hears a computer that has an address. No router has to pass that on. */
 export const hasServer = (net: Net, id: HostId) => ask(net, id, servers.dns, 'DHCP').ok;
 
 /** Gives the address back. The server only finds out if it can be reached. */
-export function release(net: Net, id: HostId, log?: Sent[]): 'ok' | 'offline' | 'typed' | 'none' {
+export function release(net: Net, id: HostId, log?: Moved[]): 'ok' | 'offline' | 'typed' | 'none' {
   const host = net.hosts[id];
   if (host.typed) return 'typed';
   if (!lit(net, nic(id))) return 'offline';
@@ -438,7 +487,7 @@ function pick(net: Net, id: HostId, first: string, last: string): string | undef
  */
 export function reconnect(net: Net, id: HostId) {
   const host = net.hosts[id];
-  if (host.typed || renew(net, id) !== 'no answer' || !host.lease) return;
+  if (host.typed || !lit(net, nic(id)) || discover(net, id) || !host.lease) return;
   if (!ask(net, id, host.lease.gateway, 'Ping').ok) delete host.lease;
 }
 

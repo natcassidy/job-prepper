@@ -4,11 +4,11 @@ import {
   ask,
   hearsFrom,
   lit,
+  type Moved,
   macTable,
   remember,
   routes,
   run as runOf,
-  type Sent,
 } from './flow';
 import type { Interface, Net, SwitchPort } from './net';
 
@@ -38,7 +38,7 @@ interface Call {
   box: Box;
   cli: Cli;
   args: string[];
-  log: Sent[];
+  log: Moved[];
 }
 
 type Result = string | { text: string; note?: string } | { go: Cli; text?: string };
@@ -881,7 +881,7 @@ export function complete(net: Net, box: Box, { mode }: Cli, line: string): strin
   return ends.size === 1 && only ? `${before}${only} ` : line;
 }
 
-export function type(net: Net, box: Box, cli: Cli, line: string, log: Sent[] = []): Reply {
+export function type(net: Net, box: Box, cli: Cli, line: string, log: Moved[] = []): Reply {
   const stay = (text: string, note?: string): Reply => ({ text, cli, ...(note && { note }) });
   if (!line.trim()) return stay('');
   const inner = cli.mode === 'user' || cli.mode === 'exec' ? null : /^\s*do\s+/i.exec(line);

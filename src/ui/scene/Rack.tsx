@@ -130,6 +130,9 @@ const Vents = ({ x, y, w, h }: Box) => (
   <rect x={x} y={y} width={w} height={h} rx={2} fill="url(#vents)" />
 );
 
+const consolePort =
+  'A console port. A laptop with a cable in here gets the command line, even when the network is down. Click to use it.';
+
 /**
  * The boxes in the rack. A click on one opens what you'd manage it with. Each button holds only its own
  * name: the small print is drawn on top.
@@ -150,8 +153,10 @@ export function Gear({ net, onOpen }: { net: Net; onOpen: (device: DeviceId) => 
           sw01
         </text>
         <Led x={sw01.x + 172} y={sw01.y + 30} on big />
-        <rect x={sw01.x + 806} y={sw01.y + 22} width={78} height={42} rx={3} fill="#182c34" />
-        <path d={`M${sw01.x + 834} ${sw01.y + 46}h22v11h-22z`} fill="#000" stroke="#5fb3d4" />
+        <g data-say={consolePort}>
+          <rect x={sw01.x + 806} y={sw01.y + 22} width={78} height={42} rx={3} fill="#182c34" />
+          <path d={`M${sw01.x + 834} ${sw01.y + 46}h22v11h-22z`} fill="#000" stroke="#5fb3d4" />
+        </g>
       </Use>
       <text x={sw01.x + 44} y={sw01.y + 60} fontSize={14} fill="#bfd3db">
         Switch, 24 ports
@@ -190,8 +195,10 @@ export function Gear({ net, onOpen }: { net: Net; onOpen: (device: DeviceId) => 
         </text>
         <Led x={rt01.x + 172} y={rt01.y + 30} on big />
         <Vents x={rt01.x + 210} y={rt01.y + 14} w={220} h={58} />
-        <rect x={rt01.x + 806} y={rt01.y + 22} width={78} height={42} rx={3} fill="#24282d" />
-        <path d={`M${rt01.x + 834} ${rt01.y + 46}h22v11h-22z`} fill="#000" stroke="#5fb3d4" />
+        <g data-say={consolePort}>
+          <rect x={rt01.x + 806} y={rt01.y + 22} width={78} height={42} rx={3} fill="#24282d" />
+          <path d={`M${rt01.x + 834} ${rt01.y + 46}h22v11h-22z`} fill="#000" stroke="#5fb3d4" />
+        </g>
       </Use>
       <text x={rt01.x + 44} y={rt01.y + 60} fontSize={14} fill="#c9ced4">
         Router

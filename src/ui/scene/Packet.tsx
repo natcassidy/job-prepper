@@ -69,9 +69,11 @@ export function Packet({ net, step, onDone }: { net: Net; step: Step; onDone: ()
 
   useEffect(() => {
     const tracks = step.paths.map((wires) => trackOf(drawn.current, wires));
+    if (tracks.length === 0) setSpots([socketAt(step.where)]); // it stays where it was stopped
     const longest = Math.max(0, ...tracks.map(({ length }) => length));
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const place = (distance: number) =>
+      tracks.length > 0 &&
       setSpots(
         tracks.map(({ at, tag, length }) => {
           const here = Math.min(distance, length);

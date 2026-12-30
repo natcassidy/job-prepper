@@ -2,7 +2,7 @@
 
 **Spoilers.** Where the output and the behaviour come from, what nobody has confirmed, and what's simpler than the real thing.
 
-Checked in December 2026 from a build machine that can't open cisco.com, learn.microsoft.com or rfc-editor.org. So three grades:
+Checked in December 2026, from a build machine that can't open cisco.com, learn.microsoft.com or rfc-editor.org. So three grades:
 
 - **Opened:** the page or file was read.
 - **Extract:** only a search result's words were seen. Open the page before relying on it for something new.
@@ -78,6 +78,8 @@ All opened, in Chromium's source: [strings](https://raw.githubusercontent.com/ch
 ## Simpler than the real thing
 
 - The switch has no spanning tree delay. A port works the moment its light is on.
+- A replay shows DHCP as one question and one answer. Without an address, a real one has two of each. The last step says so.
+- A replay shows one packet for each hop of a trace. A real one sends three.
 - Tables never age. A neighbour is remembered for as long as it's there.
 - fw01 answers a trace, and says “unreachable”. Many firewalls do neither. fw01 is no maker's in particular.
 - fw01 passes a request on before it finds that there's no way back. Some check first, and drop it on arrival.

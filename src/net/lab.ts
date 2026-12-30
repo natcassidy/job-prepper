@@ -7,12 +7,12 @@ import {
   interfaces,
   lit,
   lookUp,
+  type Moved,
   neighbours,
   opens,
   reconnect,
   remember,
   renew,
-  type Sent,
   using,
 } from './flow';
 import { type Box, type Cli, events, type as typeIos } from './ios';
@@ -40,7 +40,7 @@ export interface Lab {
   cli: Record<Box, Cli>;
   typed: Partial<Record<HostId | Box, Line[]>>;
   pages: Partial<Record<HostId, Page>>;
-  sent: { from: string; all: Sent[] }; // the last things that went over the cables
+  sent: { from: string; all: Moved[] }; // the last things that went over the cables
   said?: string; // why a change in a window wasn't made
 }
 
@@ -111,7 +111,7 @@ export function act(before: Lab, action: Do): Lab {
       return { ...lab, typed: { ...lab.typed, [action.on]: [] } };
   }
   const net = structuredClone(lab.net);
-  const log: Sent[] = [];
+  const log: Moved[] = [];
   const next: Lab = { ...lab, net, cli: { ...lab.cli } };
   if (action.do === 'type') {
     const { on, line, prompt } = action;
@@ -137,7 +137,7 @@ export function act(before: Lab, action: Do): Lab {
   return next;
 }
 
-function commandBox(next: Lab, box: Box, line: string, log: Sent[]) {
+function commandBox(next: Lab, box: Box, line: string, log: Moved[]) {
   const reply = typeIos(next.net, box, next.cli[box], line, log);
   next.cli[box] = reply.cli;
   return reply;
@@ -284,7 +284,7 @@ const noInternet = {
 };
 
 /** Opens an address in the browser, and leaves the traces that doing so would. */
-export function visit(net: Net, on: HostId, typed: string, log?: Sent[]): Page {
+export function visit(net: Net, on: HostId, typed: string, log?: Moved[]): Page {
   const address = typed
     .trim()
     .replace(/^https?:\/\//i, '')

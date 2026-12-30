@@ -713,3 +713,17 @@ Two checkers read the network, one for Cisco and one for Windows, the browser an
 **Because:** wrong output is worse than none. The primary sites don't open from a build machine, so the grades say how far to trust each line.
 **Changed in tests:** two expected values were wrong: the browser's code for an unknown name, and the words when an address is taken.
 **To undo:** easy, each by itself.
+
+## D78. What the playtest of D73 changed
+Somebody who hadn't seen the app played three breaks. They found all three without the answer.
+**Decided:**
+- **The replay shows the whole trip.** DHCP starts at the computer that asks, a trace goes one hop further each time, and a packet that's stopped is drawn where it was stopped.
+- **There's a way back to a network that works.** *Reset* put the same trouble back, and nothing else did better. It's called *Start over* while something is broken, and *Nothing: make it all work* is under *Break something*. The answer can be opened again after it's closed.
+- **A fix that leaves something odd isn't called “Fixed”.** It says that it works, but not as it was.
+- **PowerShell** finishes words with Tab, wraps long lines, and its windows can fill the screen.
+- **Dragging works,** for plugs and for the picture. Everybody tries it.
+- Cables, console ports and the cable tray say what they are.
+- A made-up address gets a note about what it means. D75 allows that: it explains a reading, and not the trouble.
+**Not changed:** with a screen open, the whole building is small during a replay. Following the packet with the camera would lose the overview, and a pinch zooms in at any time.
+**Changed in tests:** *Reset* became *Start over* in the test that breaks something.
+**To undo:** easy, each by itself.

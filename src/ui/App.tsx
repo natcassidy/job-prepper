@@ -70,6 +70,10 @@ export function App() {
     if (at === device) setAt(left.at(-1) ?? null);
     if (left.length === 0) go('building');
   };
+  const watch = () => {
+    go('building'); // a packet can go anywhere, so they see all of it
+    setReplay({ i: 0, going: true });
+  };
   const go = (view: View) => {
     setPlan(false);
     setPlace(view);
@@ -104,11 +108,15 @@ export function App() {
     );
   }, [steps.length]);
 
-  const broken = fault && !fixed && !shown;
   const out = useMemo(() => cutOff(net), [net]); // what anybody could see from the doorway
   const cut = (fault && !fixed) || out.length > 0; // by a fault, or by whatever they pulled
   const result = fault && (fixed || shown) && !quiet;
   const holding = hand && net.cables[hand.cable];
+  const different = useMemo(() => leftOver(net), [net]);
+  const answer = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (quiet) answer.current?.focus(); // the card had it, and that's gone
+  }, [quiet]);
 
   return (
     <div className={styles.app} data-split={at ? '' : undefined}>
@@ -141,12 +149,22 @@ export function App() {
             : cut
               ? 'Something is cut off'
               : fixed
-                ? 'Fixed'
+                ? different.length > 0
+                  ? 'Works, but not as it was'
+                  : 'Fixed'
                 : 'Everything works'}
         </p>
-        {broken && (
-          <button type="button" className={styles.button} onClick={() => act({ do: 'show' })}>
-            Show the answer
+        {fault && !result && (
+          <button
+            ref={answer}
+            type="button"
+            className={styles.button}
+            onClick={() => {
+              setQuiet(false);
+              act({ do: 'show' });
+            }}
+          >
+            {fixed ? 'What was wrong' : 'Show the answer'}
           </button>
         )}
         <button
@@ -154,16 +172,16 @@ export function App() {
           className={styles.button}
           onClick={() => restart(fault && !fixed ? 'again' : 'nothing')}
         >
-          Reset
+          {fault && !fixed ? 'Start over' : 'Reset'}
         </button>
-        <Break onPick={restart} />
+        <Break onPick={restart} mend={!!fault && !fixed} />
       </header>
 
       <main className={styles.stage}>
         <div className={styles.picture}>
           <Scene
             net={net}
-            look={replay ? views.building : look}
+            look={look}
             hand={hand}
             step={step}
             onHand={setHand}
@@ -171,12 +189,19 @@ export function App() {
             onOpen={show}
             onSay={setSay}
             onArrive={arrive}
+            onMoved={() => setPlace(null)}
             onLost={() => go('building')}
           />
           {plan && <Diagram />}
           {result && fault && (
             <section className={styles.result} aria-label="What was wrong">
-              <h2>{fixed ? 'Fixed. Every screen has the site again.' : 'What’s wrong'}</h2>
+              <h2>
+                {!fixed
+                  ? 'What’s wrong'
+                  : different.length > 0
+                    ? 'It works again, but not the way it was.'
+                    : 'Fixed. Every screen has the site again.'}
+              </h2>
               <p>{fault.was}</p>
               <h3>Where it shows</h3>
               <ul>
@@ -193,11 +218,11 @@ export function App() {
               </ul>
               <h3>The usual fix</h3>
               <p>{fault.fix}</p>
-              {fixed && leftOver(net).length > 0 && (
+              {fixed && different.length > 0 && (
                 <>
-                  <h3>It works, and this is different now</h3>
+                  <h3>What’s different now</h3>
                   <ul>
-                    {leftOver(net).map((each) => (
+                    {different.map((each) => (
                       <li key={each}>{each}</li>
                     ))}
                   </ul>
@@ -217,7 +242,7 @@ export function App() {
           )}
         </div>
 
-        {steps.length > 0 && !plan && (
+        {!plan && (
           <section className={styles.replay} aria-label="Watch the last packets">
             {step && replay ? (
               <>
@@ -275,9 +300,12 @@ export function App() {
               <button
                 type="button"
                 className={styles.button}
-                onClick={() => setReplay({ i: 0, going: true })}
+                disabled={steps.length === 0}
+                onClick={watch}
               >
-                ▶ Watch the packets: {sent.from}, {sent.all.map(nameOf).join(', then ')}
+                {steps.length === 0
+                  ? 'No packets to watch yet'
+                  : `▶ Watch the packets: ${sent.from}, ${nameOf(sent.all)}`}
               </button>
             )}
           </section>
@@ -286,8 +314,10 @@ export function App() {
           <p>
             {holding
               ? `Cable ${holding.label} is in your hand. ${say || 'Click a free socket to plug it in, or anywhere else to let go.'}`
-              : say ||
-                'Point at anything to see what it is. Click a computer or a box to use it, or a plug to pull it.'}
+              : plan
+                ? 'The same network, drawn the way a network diagram is.'
+                : say ||
+                  'Point at anything to see what it is. Click a computer or a box to use it, or a plug to pull it.'}
           </p>
           {out.length > 0 && (
             <p className={styles.trouble}>
@@ -316,7 +346,13 @@ export function App() {
 }
 
 /** Breaks one thing. They can choose what kind, which is how to practise one part. */
-function Break({ onPick }: { onPick: (topic?: Topic) => void }) {
+function Break({
+  onPick,
+  mend,
+}: {
+  onPick: (topic?: Topic | 'nothing') => void;
+  mend: boolean; // something is broken now, so there's a way back
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -337,7 +373,7 @@ function Break({ onPick }: { onPick: (topic?: Topic) => void }) {
       window.removeEventListener('keydown', away);
     };
   }, [open]);
-  const choose = (topic?: Topic) => {
+  const choose = (topic?: Topic | 'nothing') => {
     setOpen(false);
     onPick(topic);
   };
@@ -360,6 +396,13 @@ function Break({ onPick }: { onPick: (topic?: Topic) => void }) {
               </button>
             </li>
           ))}
+          {mend && (
+            <li>
+              <button type="button" className={styles.choice} onClick={() => choose('nothing')}>
+                Nothing: make it all work
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

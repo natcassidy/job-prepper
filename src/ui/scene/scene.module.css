@@ -89,6 +89,12 @@
 .through {
   pointer-events: none;
 }
+.sheath {
+  pointer-events: stroke; /* a cable can be pointed at, and what's under its shadow as well */
+}
+.scene[data-holding] .sheath {
+  pointer-events: none;
+}
 .shadow {
   fill: none;
   stroke: #0003;
